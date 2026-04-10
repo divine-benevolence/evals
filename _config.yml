@@ -1,0 +1,46 @@
+title: "Model Evals — The Complete Guide"
+description: "Comprehensive guide to LLM and VLM evaluation benchmarks. From Perplexity to MMLU — understanding every metric, dataset, and methodology."
+baseurl: "/evals"
+url: "https://karam-nus.github.io"
+
+markdown: kramdown
+highlighter: rouge
+
+kramdown:
+  input: GFM
+  hard_wrap: false
+  syntax_highlighter: rouge
+  syntax_highlighter_opts:
+    css_class: "highlight"
+    span:
+      line_numbers: false
+    block:
+      line_numbers: true
+
+plugins:
+  - jekyll-relative-links
+
+relative_links:
+  enabled: true
+  collections: false
+
+include:
+  - README.md
+
+navigation:
+  - title: "Home"
+    url: "/"
+  - title: "01 — Wikitext Perplexity"
+    url: "/01_wikitext_perplexity"
+  - title: "02 — MMLU"
+    url: "/02_mmlu"
+  - title: "03 — MMMU"
+    url: "/03_mmmu"
+  - title: "04 — RealWorldQA"
+    url: "/04_realworldqa"
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: "default"
