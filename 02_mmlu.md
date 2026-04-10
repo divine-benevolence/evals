@@ -303,6 +303,11 @@ Difficulty ranges from elementary (e.g., "What is the capital of France?") to ad
 
 ---
 
+<img src="{{ '/assets/images/mmlu_prompt_construction.svg' | relative_url }}" alt="MMLU 5-Shot Prompt Construction and Answer Extraction" class="eval-diagram" />
+<span class="eval-diagram-caption">Figure 1 — MMLU prompt structure: the system header and 5 few-shot examples from the dev split are prepended to each test question. The model's logits for tokens A, B, C, D at the last position determine the answer.</span>
+
+---
+
 ## Tensor Shapes at Every Stage
 
 The full pipeline from raw text to accuracy score, with tensor shapes annotated at every step. We use LLaMA-3-8B as a concrete example (vocab size = 128,256).
@@ -870,6 +875,51 @@ prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_
 
 ---
 
+### 10. Macro-Average vs. Micro-Average
+
+There are two ways to compute the "overall" MMLU score:
+
+- **Micro-average**: `total_correct / total_questions` — treats all 14,042 questions equally regardless of subject
+- **Macro-average**: `mean(per_subject_accuracy)` — averages the accuracy of each of the 57 subjects equally
+
+These give **different numbers** because subjects have different numbers of questions. A subject with 1,000 questions has much more weight in micro-average but equal weight in macro-average.
+
+| Method | Score Example | Used By |
+|--------|-------------|---------|
+| Micro-average | 72.4% | HuggingFace leaderboard, most papers |
+| Macro-average | 73.1% | Some papers and frameworks |
+
+**Always clarify which averaging method was used.** The original MMLU paper uses macro-average. lm-eval-harness defaults to macro-average for MMLU.
+
+### 11. Answer Calibration / Normalization
+
+Some evaluation frameworks normalize logits by the token length of each choice before comparing. For example:
+
+```python
+# Unnormalized (most common):
+score = logit["A"]
+
+# Length-normalized (some frameworks):
+score = logit["A"] / len(tokenizer.encode("A"))
+```
+
+For MMLU, where all choices are single letters (A, B, C, D), this makes no difference. But for benchmarks with free-text choices (e.g., "True" vs "False" vs "None of the above"), normalization matters significantly. Be aware of this distinction when comparing across frameworks.
+
+### 12. Tied Logits
+
+Occasionally, two or more choices may have nearly identical logits. Different frameworks handle ties differently:
+- **Random tiebreak**: randomly choose among tied options → adds noise
+- **Lexicographic tiebreak**: pick "A" over "B" over "C" over "D" → systematic bias
+- **First-occurrence tiebreak**: pick the first tied option in the ordering
+
+Ties are rare but can affect a few questions per run. This is another reason PPL-based scores may vary slightly between frameworks even with identical models.
+
+### 13. Wrong Split for Dev Examples
+
+The `dev` split (5 examples per subject, 285 total) contains the **answers**. Some implementations accidentally use the validation or test split for few-shot examples. Using test examples as few-shot demonstrations is **data leakage** — those questions will appear in the evaluation set, and the model effectively sees the answer. Always use **only** the `dev` split for few-shot examples.
+
+---
+
 ## Leaderboard Reference
 
 > **Note**: All scores below are approximate and based on publicly reported 5-shot results. Scores may vary by 1–3% depending on the evaluation framework and prompt format used.
@@ -938,18 +988,182 @@ prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_
 
 ---
 
-## Configurability
+## Parameters: Deep Dive
 
-| Parameter | Typical Values | Impact on Accuracy | Impact on Speed |
-|-----------|---------------|-------------------|-----------------|
-| `num_fewshot` | 0, 1, 5 | 0-shot is 5–15% lower than 5-shot | 0-shot is faster (shorter prompts) |
-| `prompt_format` | Standard, custom | 2–5% variation | Minimal |
-| `method` | log-likelihood, generate | Different results; not directly comparable | Generate is slower (autoregressive decoding) |
-| `subjects` | All 57, subset | Subset may not be representative | Subset is proportionally faster |
-| `chat_template` | None, model-specific | Critical for instruct models; wrong template drops 10–20% | Minimal overhead |
-| `batch_size` | 1, 4, 8, auto | No impact (deterministic) | Larger batches are faster on GPU |
-| `dtype` | float32, float16, bfloat16 | Minimal (<0.5%) between float16/bfloat16 and float32 | float16/bfloat16 is ~2× faster, half memory |
-| `max_length` | 2048, 4096 | Rarely matters (most prompts <1024 tokens) | Shorter is faster |
+Every parameter in MMLU evaluation has a clear reason for existing and measurable effects on results. This section explains each one in depth.
+
+---
+
+### `num_fewshot` (Number of Few-Shot Examples)
+
+**Why it exists**: MMLU questions are standalone multiple-choice questions with no inherent context. Few-shot examples from the `dev` split (5 per subject, 285 total) serve as in-context demonstrations showing the model the expected format: question → choice listing → "Answer: X".
+
+**Values**: 0 (zero-shot), 1, 2, 3, 5 (standard), 10, 25
+
+| `num_fewshot` | Typical Accuracy (7B model) | Prompt Length | Use Case |
+|--------------|---------------------------|--------------|---------|
+| 0 | ~48–58% | ~150 tokens | Testing pure memorization; very fast |
+| 1 | ~52–60% | ~280 tokens | Minimal format demonstration |
+| 5 | ~55–65% | ~500–700 tokens | **Standard** — widely reported |
+| 10 | ~56–66% | ~900–1200 tokens | Diminishing returns |
+
+**Why 5-shot is standard**: The dev split provides exactly 5 examples per subject. Using 5-shot ensures every subject has the same number of demonstrations. More than 5 requires examples from other splits, introducing variance.
+
+**Impact of 0-shot vs 5-shot**: The gap is **5–15 percentage points** for most models. This is mostly a formatting effect — the model needs to see the "Answer: X" pattern to know it should output a single letter. Without demonstrations, some models output long explanations rather than a single letter.
+
+**Pitfall**: Comparing a 0-shot result against a 5-shot result without noting this in your analysis is a common mistake that makes models appear weaker or stronger than they are. **Always report the few-shot count.**
+
+---
+
+### `prompt_format` (Question Formatting Template)
+
+**Why it exists**: There is no single canonical MMLU prompt — the original paper defined a format, but different frameworks implement subtle variations.
+
+**Standard format** (from the original paper):
+```
+The following are multiple choice questions (with answers) about {subject}.
+
+Question: {question}
+A. {choice_A}
+B. {choice_B}
+C. {choice_C}
+D. {choice_D}
+Answer:
+```
+
+**Common variations and their impact**:
+
+| Variation | Impact |
+|-----------|--------|
+| Omitting subject name | −1 to −3% accuracy |
+| "Answer the following..." vs "The following are..." | ±1–2% |
+| Lettering: "A)" vs "A." vs "(A)" | ±0.5–1% (tokenizer-dependent) |
+| Adding "Please answer with a single letter." | ±1–2% for some models |
+| Newlines between choices vs. inline | ±0.5% |
+
+**Pitfall**: If you use a different prompt format than the reference comparison, results can differ by 2–5%. The lm-eval-harness format is the de facto standard for reproducible comparisons. Check the exact format used before comparing results.
+
+---
+
+### `method` (Log-Likelihood vs. Generation)
+
+**Why it exists**: There are two fundamentally different ways to extract an answer from an LLM:
+
+**Log-Likelihood Method** (base models):
+- Run ONE forward pass over the full prompt
+- Extract logits at the last token position (after "Answer:")
+- Compare `logit["A"]` vs `logit["B"]` vs `logit["C"]` vs `logit["D"]`
+- This is equivalent to the model "choosing" the most likely continuation
+- Fast: single forward pass per question
+
+**Generation Method** (instruct/chat models):
+- Run autoregressive generation starting from "Answer:"
+- Parse the first generated token (or first letter in the output)
+- Slower: multiple forward passes per question
+- Can incorporate chain-of-thought: let the model reason before answering
+
+**Why they produce different results**: The log-likelihood method measures the model's raw probability for continuation tokens. The generation method can produce better results for instruct models because:
+1. Instruct fine-tuning shifts the probability mass toward answering after "Answer:" in chat context
+2. Chain-of-thought generation allows the model to "think" before committing to an answer
+
+**Impact**: For instruct models, generation can be 3–8% higher than log-likelihood. **Results from different methods are NOT directly comparable.**
+
+| Method | Speed (7B, A100) | Best For | Notes |
+|--------|-----------------|---------|-------|
+| log-likelihood | ~40 min for 14K Q | Base models | Standard, reproducible |
+| generate | ~2–4× slower | Instruct models | Requires answer parsing |
+
+---
+
+### `chat_template` (Instruct Model Wrapping)
+
+**Why it exists**: Instruction-tuned models are fine-tuned to respond in a specific dialogue format. Without the correct template, the model sees an unusual input distribution and may produce garbage or reduced-quality outputs.
+
+**Example — LLaMA-3 Instruct template**:
+```python
+# Without template (WRONG for instruct models):
+prompt = "The following are multiple choice questions about physics...\nAnswer:"
+
+# With template (CORRECT for instruct models):
+messages = [{"role": "user", "content": "The following are multiple choice questions about physics...\nAnswer:"}]
+prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+# Produces: "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\nThe following...<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n"
+```
+
+**Impact**: Wrong or missing chat template → **10–20% accuracy drop** for instruct models. This is the single largest source of "my model performs badly on MMLU" reports.
+
+**Values**:
+- `None` / no template: for base (non-instruct) models
+- Model-specific template: apply via `tokenizer.apply_chat_template()`
+- Manual templates: custom system prompts (use with caution — may not match training)
+
+---
+
+### `token_id_extraction` (A/B/C/D Token IDs)
+
+**Why it exists**: Different tokenizers encode the letters "A", "B", "C", "D" as different token IDs. The log-likelihood method needs to know exactly which token IDs to compare.
+
+**Values depend on tokenizer**:
+
+| Tokenizer | `encode("A")` | `encode(" A")` | Recommended |
+|-----------|--------------|----------------|------------|
+| LLaMA-2 | `[319]` | `[319]` | `319` |
+| LLaMA-3 | `[32]` | `[362]` | `32` |
+| GPT-2 | `[32]` | `[317]` | `317` (with space) |
+| Mistral | `[330]` | `[330]` | `330` |
+
+The "Answer: " prefix means the letter appears after a space, so `" A"` is the correct context in most cases. The right approach is to check which single-token ID appears in the context of a fully tokenized prompt.
+
+**Pitfall**: Using `encode("A")` without checking context may give you a different token ID than what actually appears after "Answer: ". The lm-eval-harness handles this correctly — if you're rolling your own, always verify with a full prompt tokenization.
+
+---
+
+### `subjects` (Which Subjects to Evaluate)
+
+**Why it exists**: MMLU has 57 subjects with varying difficulty and question counts. You may want to evaluate a subset for speed or targeted analysis.
+
+**Values**: All 57 subjects (default), or any subset by category:
+- STEM only: 16 subjects
+- Humanities only: 13 subjects  
+- Social sciences only: 12 subjects
+- Other (professional): 16 subjects
+
+**Impact on score**: Evaluating only easy subjects inflates the overall score; evaluating only hard subjects deflates it. Subset results are **not representative** of the full benchmark.
+
+**Speed**: Full evaluation (14,042 questions) takes 30–90 minutes for a 7B model. A single subject (~250 questions) takes ~2–5 minutes.
+
+---
+
+### `batch_size`
+
+**Why it exists**: Larger batches improve GPU utilization by processing multiple questions simultaneously.
+
+**Values**: 1, 4, 8, 16, `"auto"` (lm-eval-harness auto-tunes)
+
+| batch_size | Speed | Accuracy | Notes |
+|-----------|-------|---------|-------|
+| 1 | Slowest | Exact | Reference |
+| 4–8 | ~2–4× faster | Identical | Good balance |
+| 16+ | ~4–8× faster | Identical | May OOM for large models |
+| "auto" | Optimal | Identical | Recommended in lm-eval |
+
+**Why it doesn't affect accuracy**: The log-likelihood method is deterministic and independent per question — there is no cross-question interaction. Different batch sizes give identical results (unlike generation-based evals where sampling is stochastic).
+
+**Note**: Padding is needed when batching questions of different lengths. lm-eval-harness handles this correctly with a left-padding strategy (so the "Answer:" position is always the last meaningful token).
+
+---
+
+### `dtype`
+
+**Why it exists**: Controls memory usage and compute speed by trading floating-point precision.
+
+**Values**: `float32`, `float16`, `bfloat16`
+
+**Impact on MMLU**: Minimal — typically <0.5% accuracy difference between float32 and bfloat16. MMLU is a discrete accuracy metric; small probability differences rarely change which option has the highest logit.
+
+**Recommendation**: Use `bfloat16` on Ampere/Hopper GPUs (A100, H100) for best speed/memory trade-off.
+
+---
 
 ### Example Configurations
 
@@ -961,6 +1175,14 @@ lm_eval --model hf --tasks mmlu --num_fewshot 5 --batch_size auto
 **0-shot evaluation (faster, tests memorization more):**
 ```bash
 lm_eval --model hf --tasks mmlu --num_fewshot 0 --batch_size auto
+```
+
+**Instruct model with chat template:**
+```bash
+lm_eval --model hf \
+    --model_args pretrained=meta-llama/Llama-3.1-8B-Instruct,apply_chat_template=True \
+    --tasks mmlu \
+    --num_fewshot 5
 ```
 
 **Single-subject deep dive:**

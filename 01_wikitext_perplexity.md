@@ -236,6 +236,9 @@ Step 6: Aggregate across all chunks
 
 **Step 5 → 6 (Aggregation)**: We weight each chunk's mean loss by the number of tokens it evaluated (to handle stride overlap masking and the last shorter chunk correctly), then divide by total tokens to get the overall mean NLL. A single `exp()` call converts to PPL.
 
+<img src="{{ '/assets/images/ppl_forward_pass.svg' | relative_url }}" alt="PPL Forward Pass Tensor Pipeline" class="eval-diagram" />
+<span class="eval-diagram-caption">Figure 2 — Tensor shape transformations through the full PPL forward pass. Note: the entire operation is a single prefill pass — no autoregressive decoding occurs.</span>
+
 ---
 
 ## Evaluation Procedure (Pseudocode)
@@ -296,6 +299,9 @@ function compute_wikitext_perplexity(model, tokenizer, dataset, max_length, stri
 ```
 
 > **Why the overlap masking matters**: When `stride < max_length`, the beginning of each window overlaps with the end of the previous window. Without masking, those overlapping tokens would be counted twice — once with less context (at the start of the previous window) and once with more context (at the start of the current window). The masking ensures each token is evaluated exactly once, and specifically with the *maximum available* context.
+
+<img src="{{ '/assets/images/ppl_sliding_window.svg' | relative_url }}" alt="PPL Sliding Window Evaluation Strategy" class="eval-diagram" />
+<span class="eval-diagram-caption">Figure 1 — Sliding window evaluation: stride controls overlap between windows. Only new (non-overlapping) tokens contribute to the NLL sum. The orange window is Window 1; cyan is Window 2 showing the overlap region (context only) and new evaluated tokens.</span>
 
 ---
 
@@ -508,6 +514,57 @@ This is the most critical section for understanding perplexity evaluation. Subtl
 
 **Float precision**: The softmax operation is numerically sensitive. BF16 has less mantissa precision than FP32, which can cause slight differences in the probability distribution and therefore in the log-likelihood computation. For rigorous comparisons, use the same dtype across all models.
 
+### 7. `labels = input_ids` Shortcut — How It Works
+
+A common pattern in HuggingFace code is `outputs = model(input_ids, labels=input_ids)`. This seems circular — why pass the inputs as labels? Here's what's happening internally:
+
+- HuggingFace's `CausalLM` models **automatically shift** the labels: `labels[i]` is used as the target for position `i-1`
+- So `labels[i] = input_ids[i]` means "token at position i is the target for the prediction made at position i-1"
+- This is equivalent to: `logits[:, :-1, :]` predicting `input_ids[:, 1:]`
+- The model internally computes: `loss = CrossEntropy(logits[:, :-1, :].reshape(-1, V), input_ids[:, 1:].reshape(-1))`
+
+**Pitfall**: If you manually implement the loss without understanding this shift, you'll compute loss over the wrong (off-by-one) position pairs, producing slightly wrong PPL values.
+
+### 8. The "Last Chunk" Truncation Problem
+
+When the total sequence length `T` is not a multiple of `stride`, the final chunk is shorter than `max_length`. Implementations that don't handle this correctly may:
+- **Pad the last chunk** to `max_length` without properly masking the padding → inflated loss
+- **Skip the last chunk** if it's shorter than `max_length` → slightly lower reported token count → marginally deflated PPL
+- **Evaluate it as-is** (correct approach) → the last chunk simply has a smaller `chunk_len` and contributes proportionally
+
+**Always verify** that your implementation handles the final partial chunk correctly and that `total_tokens` accounts for all tokens including the final chunk.
+
+### 9. Vocabulary-Normalized Comparison: Bits-Per-Byte (BPB)
+
+Raw PPL is **tokenizer-dependent**. Two models with identical quality but different tokenizers (e.g., 32K BPE vs 128K BPE) will produce different PPL values because they tokenize the same text into different numbers of tokens.
+
+**Solution**: Normalize by the average number of bits per byte of text:
+
+$$
+\text{BPB} = \frac{\log_2 e \cdot \text{NLL (nats per token)} \cdot \text{num tokens}}{\text{num bytes of text}}
+$$
+
+This converts from "nats per token" to "bits per byte of raw text", which is comparable across tokenizers. Some papers and frameworks report BPB instead of (or in addition to) PPL.
+
+**When to use BPB**: Any time you're comparing models with different tokenizers. When comparing models with the same tokenizer family, raw PPL is fine.
+
+### 10. Chat Template Applying to Eval Text
+
+Some evaluation scripts incorrectly wrap the WikiText evaluation text in a chat template (e.g., `<|begin_of_text|><|start_header_id|>user<|end_header_id|>...`). This:
+- Adds extra tokens (template tokens) that the model wasn't optimized to predict on raw Wikipedia text
+- Drastically inflates PPL because the model sees an unusual context format
+- Is **wrong** — PPL on WikiText should be evaluated on **raw continuation text**, not chat-formatted text
+
+**Rule**: For PPL evaluation on WikiText, never apply a chat template. Always evaluate raw text directly.
+
+### 11. Model in Training vs. Eval Mode
+
+PyTorch models have `model.train()` and `model.eval()` modes. The key difference for PPL:
+- **Train mode**: Dropout is active — some activations are randomly zeroed. This makes the model "appear worse" because its predictions are stochastic.
+- **Eval mode**: Dropout is disabled — the full model capacity is used. This is correct for evaluation.
+
+**Always call `model.eval()` before running PPL evaluation.** Forgetting this can inflate PPL by 0.3–2.0 points depending on the model's dropout rate (most modern LLMs have dropout=0, so this is a legacy concern, but some fine-tuned models still use it).
+
 ---
 
 ## Leaderboard Reference
@@ -547,30 +604,131 @@ The following tables provide representative WikiText-2 perplexity scores from pu
 
 ---
 
-## Configurability
+## Parameters: Deep Dive
 
-### Key Configuration Options
+This section explains every configurable parameter in PPL evaluation: **why it exists**, **what values it can take**, **how it affects accuracy and speed**, and **what pitfalls to avoid**.
 
-| Parameter | Typical Values | Impact on PPL | Impact on Speed |
-|-----------|---------------|---------------|-----------------|
-| `max_length` | 512, 1024, 2048, 4096 | Lower max_length → higher (worse) PPL | Lower → faster per chunk |
-| `stride` | 1, 512, 1024, max_length | Lower stride → lower (better) PPL | Lower → more chunks → slower |
-| `dtype` | float32, bfloat16, float16 | Minimal impact (~0.01–0.1 PPL) | float16/bf16 faster on GPU |
-| `dataset_config` | wikitext-2-raw-v1, wikitext-103-raw-v1 | Different datasets → different PPL values | Both have same test set size |
-| `batch_size` | 1 | Should always be 1 for PPL | Larger batch not beneficial for sequential PPL |
+---
 
-### How `max_length` Affects Results
+### `max_length` (Window Size)
 
-- **Longer `max_length` = more context for each prediction = lower PPL.** The model can condition on more prior tokens, improving its predictions.
-- If `max_length` **exceeds** the model's positional encoding range → **catastrophic failure**. The model will produce meaningless logits for positions beyond its trained range. For RoPE-based models (LLaMA, Mistral), this manifests as rapidly degrading quality beyond the trained context length.
-- **Diminishing returns**: going from `max_length=512` to `max_length=2048` helps substantially (PPL drops by 1–3 points for 7B models). Going from 2048 to 8192 helps only marginally (~0.1–0.3 PPL improvement), because most useful context for next-token prediction is in the recent few hundred tokens.
+**Why it exists**: Language models have a fixed positional encoding range — they can only attend to a limited number of prior tokens. `max_length` sets the size of each evaluation chunk to stay within this range.
 
-### How `stride` Affects Results
+**Values**: Any positive integer ≤ the model's maximum context length.
 
-- **`stride = max_length`** (non-overlapping chunks): Fastest. Tokens at the beginning of each chunk have minimal context, slightly inflating PPL.
-- **`stride = 1`**: Every token (except those in the first window) gets the full `max_length` of prior context. Gold-standard accuracy, but extremely slow — about `max_length` times more forward passes than non-overlapping.
-- **`stride = max_length // 4`** (e.g., 512 for `max_length=2048`): A widely-used practical compromise. The overlap region (`max_length - stride` = 1536 tokens) provides substantial context for tokens at the start of each new window.
-- **Rule of thumb**: the overlap region (`max_length - stride`) gives "free" context — it is processed by the model but does not contribute to the loss. Only the last `stride` tokens of each window are counted.
+| Value | Effect on PPL | Effect on Speed | When to Use |
+|-------|-------------|----------------|------------|
+| 512 | Higher PPL (less context) | Fastest | Legacy GPT-2 style comparisons |
+| 1024 | Moderate | Fast | GPT-2 max (1024 is its limit) |
+| 2048 | Good | Standard | Most 7B–13B models, published comparisons |
+| 4096 | Better | Slower per chunk | LLaMA-2, Mistral (4096 trained context) |
+| 8192 | Best (if model supports) | Slowest per chunk | LLaMA-3 (8192 base context) |
+
+**Critical rule**: `max_length` must **never** exceed the model's trained context length. Exceeding it causes positional encoding to produce meaningless embeddings, resulting in garbage logits and inflated PPL.
+
+**Why context matters**: With more tokens as context, the model can better predict each next token. Moving from 512→2048 typically improves PPL by 1–3 points for 7B models. Beyond 4096, improvements are marginal (~0.1–0.3 PPL) because most predictive signal is in the recent few hundred tokens.
+
+**Pitfall**: When comparing models, using different `max_length` values (e.g., 4096 for LLaMA-2 but 1024 for GPT-2) is an unfair comparison. Always normalize to the same `max_length` for apples-to-apples results.
+
+---
+
+### `stride`
+
+**Why it exists**: `stride` controls by how many tokens the window advances at each step. Without striding, tokens at the start of each chunk have almost no context, inflating their loss. Overlapping windows give boundary tokens more context.
+
+**Values**: Any integer from 1 to `max_length`.
+
+| stride | Overlap | Forward Passes (100K tokens, max_len=2048) | PPL Accuracy | Speed |
+|--------|---------|---------------------------------------------|--------------|-------|
+| 1 | 2047 tokens | ~100,000 | Gold standard | Extremely slow |
+| 256 | 1792 tokens | ~390 | Near-perfect | Slow |
+| 512 | 1536 tokens | ~195 | Very good | Moderate (standard) |
+| 1024 | 1024 tokens | ~98 | Good | Fast |
+| 2048 (= max_length) | 0 (none) | ~49 | Slightly inflated | Fastest |
+
+**Quantitative impact**: The PPL difference between `stride=2048` and `stride=512` is typically 0.3–0.8 points for 7B models on WikiText-2. Between `stride=512` and `stride=1`, less than 0.1 points.
+
+**Pitfall**: Many older papers and blog posts report results with `stride=max_length` (non-overlapping) without disclosing this. If you compare your `stride=512` result against a published `stride=2048` result, your model will appear to score lower — not because it's worse, but because you gave it more context.
+
+**Recommendation**: Use `stride=512` with `max_length=2048` for standard published results. Match whatever setting your comparison baseline used.
+
+---
+
+### `dtype` (Floating-Point Precision)
+
+**Why it exists**: Controls the numerical precision used for model weights and activations during forward passes.
+
+**Values**: `torch.float32`, `torch.float16`, `torch.bfloat16`
+
+| dtype | PPL Impact | Memory | Speed | Recommended |
+|-------|-----------|--------|-------|-------------|
+| float32 | Baseline (most precise) | 4× fp16 | Slowest | Reference runs, small models |
+| float16 | ±0.01–0.05 vs fp32 | 2× fp16 (baseline) | ~2× faster | Legacy; NaN risk on some ops |
+| bfloat16 | ±0.01–0.05 vs fp32 | Same as fp16 | ~2× faster | **Recommended** for modern GPUs |
+
+**Why dtype affects PPL**: The softmax and log operations are numerically sensitive. Lower precision can cause slight differences in which tokens have the highest probability, especially when multiple tokens have very similar logits. The effect is small but measurable (~0.01–0.05 PPL).
+
+**Pitfall**: Mixing dtypes between models being compared (float32 for one, bfloat16 for another) introduces a confound. Always use the same dtype. For published results, bfloat16 is standard on modern hardware.
+
+---
+
+### `batch_size`
+
+**Why it exists**: GPU throughput increases with larger batches; however, PPL evaluation is inherently sequential per-document.
+
+**Values**: 1 (strongly recommended), or 2+ if padding is handled correctly.
+
+| batch_size | Accuracy | Speed | Notes |
+|-----------|---------|-------|-------|
+| 1 | Exact | Baseline | Standard; no padding needed |
+| >1 | Requires care | Faster | Must mask padding tokens in both inputs AND targets |
+
+**Why batch_size=1 is standard**: PPL is computed as the average NLL over a single long sequence. With `batch_size > 1`, you'd need to pad sequences to equal length, and those padding tokens must be excluded from the loss. If padding is accidentally included, you're computing loss on padding-token predictions, which inflates (worsens) PPL. Getting this right is non-trivial, and the speed gain is marginal for PPL.
+
+**Pitfall**: Using `batch_size > 1` with incorrect padding mask implementation is a common source of silently wrong (inflated) PPL values.
+
+---
+
+### `dataset_config` (WikiText Variant)
+
+**Why it exists**: WikiText has multiple variants: word-level (older) and raw (newer), in WikiText-2 and WikiText-103 sizes.
+
+**Values**:
+- `wikitext-2-v1` — word-level tokenized, 33K vocabulary, `<unk>` for rare words
+- `wikitext-2-raw-v1` — raw untokenized text, preserving case and punctuation
+- `wikitext-103-v1` — word-level, larger training set (103M tokens)
+- `wikitext-103-raw-v1` — raw, larger training set
+
+**Impact**: Word-level versions tokenize text with a 33K word vocabulary and insert `<unk>` tokens for rare words. Modern BPE/SentencePiece tokenizers never produce `<unk>` (every sequence of bytes is representable). This means word-level configs introduce artificial unknowns that modern models have never seen in training, inflating PPL.
+
+**Rule**: Always use `wikitext-2-raw-v1` or `wikitext-103-raw-v1` for modern models (LLaMA, Mistral, GPT-NeoX, etc.).
+
+**Note**: The test split of WikiText-2 and WikiText-103 is the **same** (~245K tokens). Training sets differ dramatically (2M vs 103M), but for evaluation purposes, both variants test on identical text.
+
+---
+
+### `add_special_tokens` (Tokenizer Setting)
+
+**Why it exists**: Tokenizers optionally prepend BOS (beginning-of-sequence) and append EOS tokens. For PPL evaluation over continuous text, adding BOS at every chunk boundary is incorrect.
+
+**Values**: `True` (adds BOS/EOS), `False` (no special tokens)
+
+**Impact on PPL**:
+- With BOS prepended to every chunk: the model's first prediction in each window is conditioned on `<bos>`, giving it an artificial "fresh start" signal. This slightly deflates per-window PPL but is inconsistent with the sliding-window intent.
+- Without BOS: the model treats each chunk as a continuation of text, which is the correct interpretation for PPL evaluation.
+
+**Recommendation**: Set `add_special_tokens=False` when encoding chunks. Only add BOS to the very first chunk if desired. This is what HuggingFace's official PPL evaluation guide does.
+
+---
+
+### Summary: Parameter Impact Matrix
+
+| Parameter | Increasing value → | PPL | Speed |
+|-----------|-------------------|-----|-------|
+| `max_length` ↑ | More context | Lower (better) | Fewer chunks (faster) |
+| `stride` ↑ | Less overlap | Higher (worse) | Fewer passes (faster) |
+| `dtype` fp32→bf16 | Lower precision | ±0.05 | Faster |
+| `batch_size` ↑ | More parallelism | Same (if correct) | Faster |
 
 <div class="diagram">
 <div class="diagram-title">Stride vs. Accuracy vs. Speed Trade-Off</div>

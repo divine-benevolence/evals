@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="360" viewBox="0 0 940 360">
+  <title>MMMU VLM Evaluation Pipeline</title>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#999999" />
+    </marker>
+    <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#a855f7" />
+    </marker>
+    <marker id="arrow-green" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#22c55e" />
+    </marker>
+    <marker id="arrow-orange" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#f97316" />
+    </marker>
+  </defs>
+  <!-- Background -->
+  <rect width="940" height="360" fill="#111111" rx="8"/>
+  <text x="470" y="30" font-family="sans-serif" font-size="15" fill="#e8e8e8" text-anchor="middle" font-weight="600">MMMU — Vision-Language Model Evaluation Pipeline</text>
+  <text x="470" y="48" font-family="sans-serif" font-size="11" fill="#999999" text-anchor="middle" font-weight="normal">Example: InternVL2-8B, 1 image, 1 question, 4 choices</text>
+  <rect x="30" y="70" width="90" height="90" fill="#222222" stroke="#06b6d4" stroke-width="2" rx="6" opacity="1"/>
+  <text x="75" y="108" font-family="sans-serif" font-size="13" fill="#06b6d4" text-anchor="middle" font-weight="600">📷 Image</text>
+  <text x="75" y="125" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">e.g. 448×448</text>
+  <text x="75" y="140" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">RGB photo</text>
+  <line x1="122" y1="115" x2="155" y2="115" stroke="#a855f7" stroke-width="2" marker-end="url(#arrow-accent)"/>
+  <rect x="157" y="70" width="110" height="90" fill="#222222" stroke="#a855f7" stroke-width="1.5" rx="5" opacity="1"/>
+  <text x="212" y="92" font-family="sans-serif" font-size="12" fill="#a855f7" text-anchor="middle" font-weight="600">ViT Encoder</text>
+  <text x="212" y="108" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">patch_size=14</text>
+  <text x="212" y="122" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">(448/14)² = 1024</text>
+  <text x="212" y="136" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">patches/image</text>
+  <text x="212" y="150" font-family="monospace" font-size="10" fill="#06b6d4" text-anchor="middle" font-weight="normal">→ (1,1024,1152)</text>
+  <line x1="269" y1="115" x2="302" y2="115" stroke="#a855f7" stroke-width="2" marker-end="url(#arrow-accent)"/>
+  <rect x="304" y="70" width="110" height="90" fill="#222222" stroke="#14b8a6" stroke-width="1.5" rx="5" opacity="1"/>
+  <text x="359" y="92" font-family="sans-serif" font-size="12" fill="#14b8a6" text-anchor="middle" font-weight="600">MLP Projection</text>
+  <text x="359" y="108" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">vision_dim → llm_dim</text>
+  <text x="359" y="122" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">1152 → 4096</text>
+  <text x="359" y="136" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">image tokens:</text>
+  <text x="359" y="150" font-family="monospace" font-size="10" fill="#14b8a6" text-anchor="middle" font-weight="normal">(1, 1024, 4096)</text>
+  <rect x="30" y="200" width="90" height="70" fill="#222222" stroke="#22c55e" stroke-width="2" rx="6" opacity="1"/>
+  <text x="75" y="226" font-family="sans-serif" font-size="13" fill="#22c55e" text-anchor="middle" font-weight="600">📝 Text</text>
+  <text x="75" y="242" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">Question +</text>
+  <text x="75" y="257" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">choices A-D</text>
+  <line x1="122" y1="235" x2="155" y2="235" stroke="#22c55e" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <rect x="157" y="200" width="110" height="70" fill="#222222" stroke="#22c55e" stroke-width="1.5" rx="5" opacity="1"/>
+  <text x="212" y="222" font-family="sans-serif" font-size="12" fill="#22c55e" text-anchor="middle" font-weight="600">Tokenizer</text>
+  <text x="212" y="240" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">text_tokens:</text>
+  <text x="212" y="256" font-family="monospace" font-size="10" fill="#22c55e" text-anchor="middle" font-weight="normal">(1, ~120, 4096)</text>
+  <line x1="416" y1="115" x2="446" y2="120" stroke="#999999" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <line x1="269" y1="235" x2="446" y2="140" stroke="#999999" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <rect x="450" y="100" width="100" height="60" fill="#222222" stroke="#eab308" stroke-width="1.5" rx="5" opacity="1"/>
+  <text x="500" y="118" font-family="sans-serif" font-size="12" fill="#eab308" text-anchor="middle" font-weight="600">Concatenate</text>
+  <text x="500" y="135" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">[img_toks | txt_toks]</text>
+  <text x="500" y="150" font-family="monospace" font-size="10" fill="#eab308" text-anchor="middle" font-weight="normal">(1, 1144, 4096)</text>
+  <line x1="552" y1="130" x2="570" y2="130" stroke="#999999" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <rect x="572" y="78" width="130" height="100" fill="#222222" stroke="#f97316" stroke-width="2" rx="6" opacity="1"/>
+  <text x="637" y="98" font-family="sans-serif" font-size="13" fill="#f97316" text-anchor="middle" font-weight="600">LLM Backbone</text>
+  <text x="637" y="116" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">32–80 transformer layers</text>
+  <text x="637" y="134" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">hidden_states:</text>
+  <text x="637" y="148" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">(1, 1144, 4096)</text>
+  <text x="637" y="164" font-family="monospace" font-size="10" fill="#f97316" text-anchor="middle" font-weight="normal">logits: (1, 1144, V)</text>
+  <line x1="704" y1="130" x2="727" y2="130" stroke="#999999" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <rect x="729" y="86" width="118" height="84" fill="#a855f722" stroke="#a855f7" stroke-width="2" rx="5" opacity="1"/>
+  <text x="788" y="106" font-family="sans-serif" font-size="13" fill="#a855f7" text-anchor="middle" font-weight="600">Answer</text>
+  <text x="788" y="123" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">last_logits[A,B,C,D]</text>
+  <text x="788" y="140" font-family="monospace" font-size="11" fill="#a855f7" text-anchor="middle" font-weight="600">→ argmax → 'B'</text>
+  <text x="788" y="156" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">(or generate text)</text>
+  <rect x="30" y="302" width="880" height="48" fill="#f9731610" stroke="#f9731644" stroke-width="1" rx="5" opacity="1"/>
+  <text x="40" y="318" font-family="sans-serif" font-size="11" fill="#f97316" text-anchor="start" font-weight="normal">⚠  Memory note: 1 image @ 448px → 1024 image tokens. Question with 7 images → up to 7168 image tokens.</text>
+  <text x="40" y="336" font-family="sans-serif" font-size="10" fill="#999999" text-anchor="start" font-weight="normal">     At bfloat16: 7168 tokens × 4096 dim × 2 bytes ≈ 58 MB of KV cache per layer — memory pressure is real for long MMMU questions.</text>
+
+</svg>

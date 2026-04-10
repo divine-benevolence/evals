@@ -518,6 +518,9 @@ FUNCTION parse_mc_answer(text):
     RETURN match.group(0) IF match ELSE "A"
 ```
 
+<img src="{{ '/assets/images/rwqa_eval_loop.svg' | relative_url }}" alt="RealWorldQA Evaluation Loop" class="eval-diagram" />
+<span class="eval-diagram-caption">Figure 1 — RealWorldQA evaluation loop across 765 questions. Each question provides one real-world photo; the VLM processes image + question text and must select from multiple choice options. Final accuracy has a ±3.5% confidence interval at 60% accuracy.</span>
+
 ---
 
 ## Reference Implementation
@@ -792,6 +795,42 @@ Focused on practical spatial/perceptual understanding. **Does not cover**:
 | Statistical reliability | Lower | Higher | Medium |
 | Per-question impact | ~0.13% | ~0.009% | ~0.03% |
 
+### 10. Answer Format Mismatch
+
+RealWorldQA answer options are sometimes numbers, short phrases, or directional terms rather than just A/B/C/D letters. Examples:
+- "How many red cars are there?" → Options: "1", "2", "3", "4"
+- "Is the pedestrian walking toward or away?" → Options: "Toward", "Away", "Can't tell"
+
+Some evaluation pipelines assume all answers are single letters and break when options are words or numbers. Ensure your answer extraction handles non-letter options correctly.
+
+### 11. Visual Tokenization Failure (Image Not Loaded)
+
+If an image fails to load (file not found, corrupt JPEG, download error), some frameworks silently pass a blank/zeroed image tensor to the model. The model then "answers" based on text alone, which is typically near-random for visual questions. 
+
+Always verify:
+- Image download completed successfully (check `dataset["image"]` is not None)
+- Image dimensions are valid (not 0×0 or degenerate)
+- Image mode is RGB (not grayscale or RGBA, unless your model handles those)
+
+A silent image loading failure can cause 10–20% accuracy degradation without any obvious error messages.
+
+### 12. Confidence Interval vs. Effect Size
+
+A common mistake with RealWorldQA results is claiming significant differences between models based on small score gaps. Example:
+- Model A: 63.1% (480/765 correct)
+- Model B: 61.4% (470/765 correct)
+- Difference: 1.7% (only 10 questions)
+
+With 765 questions, a two-proportion z-test at α=0.05 requires approximately a 4–5% gap to reach statistical significance. **A 1–3% gap on RealWorldQA is statistically indistinguishable.** Use RealWorldQA for rough screening, not fine-grained ranking.
+
+### 13. The "Spatial Reasoning" vs. "Knowledge Recall" Distinction
+
+RealWorldQA is designed to test visual perception, but some questions inadvertently test factual knowledge:
+- "What country does this license plate format belong to?" → knowledge, not perception
+- "What brand is the coffee shop?" → brand recognition (potentially knowledge-contaminated)
+
+Be aware that models with broad world knowledge may outperform genuinely better visual perceivers on a subset of questions. When analyzing failure modes, categorize questions by whether they require pure vision or also factual recall.
+
 ---
 
 ## Leaderboard Reference
@@ -859,41 +898,163 @@ Focused on practical spatial/perceptual understanding. **Does not cover**:
 
 ---
 
-## Configurability
+## Parameters: Deep Dive
 
-| Parameter | Typical Values | Impact on Accuracy | Impact on Speed |
-|-----------|---------------|-------------------|-----------------|
-| `image_resolution` | Model-dependent (224–448px) | Higher resolution can help with fine details (small text, distant objects) | Higher resolution = more tokens = slower |
-| `method` | log-likelihood, generate | Generate is more natural for VLMs; log-likelihood is more stable | Generate is slower (autoregressive) |
-| `max_new_tokens` | 1–50 | For generation: 1–10 is sufficient for letter answers | Higher = slower generation |
-| `prompt_template` | Varies by model | Must match model's expected format; wrong template drops 5–15% | Minimal overhead |
-| `batch_size` | 1, 2, 4, 8 | No accuracy impact | Larger batches faster, easy to batch (1 image/question) |
-| `dtype` | float32, float16, bfloat16 | Minimal (<1%) between float16/bfloat16 and float32 | float16/bfloat16 is ~2× faster, half memory |
-| `do_sample` | True, False | False (greedy) is recommended for reproducibility | Greedy is faster |
+RealWorldQA is simpler to configure than MMMU (only 1 image per question, no few-shot), but parameter choices still matter for reproducibility and fairness.
 
-### Example Configurations
+---
 
-**Standard zero-shot evaluation with VLMEvalKit:**
-```bash
-python run.py --model llava_v1.6_7b --data RealWorldQA
-```
+### `image_resolution` (Processing Resolution)
 
-**Using lm-eval-harness (if VLM tasks are supported):**
-```bash
-lm_eval --model hf \
-    --model_args pretrained=llava-hf/llava-v1.6-mistral-7b-hf \
-    --tasks realworldqa \
-    --batch_size 1
-```
+**Why it exists**: RealWorldQA images are real photographs that may contain small text (road signs, labels, meters), fine spatial details (counting objects, detecting proximity), and varying field-of-view distances. Resolution determines whether these details are preserved.
 
-**Quick evaluation with the standalone script:**
+**Values**: Model-dependent (see table below)
+
+| Model | Default Resolution | Tokens per Image | Recommended |
+|-------|-------------------|-----------------|------------|
+| LLaVA-1.5 | 336×336 | 576 | Minimum viable |
+| LLaVA-NeXT | Up to 1344×336 (tiled) | ~2,880 | Good for text-heavy Q |
+| InternVL2-8B | Up to 448×448 | ~1,024 | Good balance |
+| Qwen2-VL | Dynamic (up to 1280px) | ~256–2,048 | Best for details |
+| Phi-3.5-Vision | 336×336 (HD mode) | ~1,024–2,016 | Good |
+
+**Why it matters for RealWorldQA specifically**:
+- **Sign reading questions**: "What does the road sign say?" — requires sufficient resolution to read text. Low-resolution (224px) models fail on text-heavy questions.
+- **Counting questions**: "How many cars are parked?" — object separation requires decent resolution.
+- **Spatial questions**: "Is the bike to the left or right of the car?" — generally resolution-independent.
+
+**Impact**: High-resolution vs. low-resolution can differ by 4–8% on RealWorldQA, more than on text-heavy benchmarks like MMMU (where questions are often about diagram concepts, not fine details).
+
+**Pitfall**: A model that reports 62% with high-resolution tiling but 55% with standard resolution is not comparable to another model reporting 58% at standard resolution. Always report the processing resolution.
+
+---
+
+### `method` (Log-Likelihood vs. Generation)
+
+**Why it exists**: Two strategies for extracting the model's answer from a multiple-choice prompt.
+
+**Log-likelihood method**:
+- Compute the logit for tokens A, B, C, D at the last position
+- Answer = argmax(logits[A], logits[B], logits[C], logits[D])
+- Single forward pass, deterministic, fast
+
+**Generation method**:
+- Autoregressively generate a short response
+- Parse the first letter from the output
+- Slightly slower, but may work better for instruct-tuned models
+
+**Impact**: For RealWorldQA specifically:
+- Log-likelihood: works well for base and instruction-tuned models
+- Generation: better for models trained with instruction-following objectives that produce "The answer is B" style outputs
+- Difference: typically 1–4% between methods for the same model
+
+**Recommendation**: Use generation for instruct models with max_new_tokens=5–10. Use log-likelihood for base models. Report which method was used.
+
+---
+
+### `prompt_template`
+
+**Why it exists**: RealWorldQA has no canonical prompt template (unlike MMLU, which has an official format). Each framework and model uses slightly different wording.
+
+**Common templates**:
+
 ```python
-accuracy = evaluate_realworldqa(
-    model_id="llava-hf/llava-v1.6-mistral-7b-hf",
-    device="cuda",
-    dtype=torch.bfloat16,
-)
+# Template 1: Simple
+prompt = f"{question}\nA. {choices[0]}\nB. {choices[1]}\nC. {choices[2]}\nD. {choices[3]}\nAnswer:"
+
+# Template 2: With instruction
+prompt = f"Look at the image and answer the following question.\n{question}\nA. {choices[0]}\nB. {choices[1]}\nC. {choices[2]}\nD. {choices[3]}\nAnswer:"
+
+# Template 3: Chat format (for instruct models)
+prompt = f"<image>\nQuestion: {question}\nOptions: A. {choices[0]}, B. {choices[1]}, C. {choices[2]}, D. {choices[3]}\nSelect the best answer."
 ```
+
+**Impact**: Template variations can affect accuracy by 2–5% for instruct models. Base models are typically less sensitive to minor wording changes.
+
+**Pitfall**: Forgetting to include the image reference (`<image>` token or equivalent) in the prompt causes the model to ignore visual input and answer from text alone → near-random performance on visual questions.
+
+---
+
+### `max_new_tokens`
+
+**Why it exists**: When using the generation method, this caps how many tokens the model generates before stopping.
+
+**Values**: 1–100
+
+| max_new_tokens | Effect | Speed |
+|---------------|--------|-------|
+| 1 | Only single-token answer (letter) | Fastest |
+| 5–10 | Short answers: "B" or "The answer is B" | Fast |
+| 50–100 | Allow brief explanation before answer | Slower |
+
+**Pitfall**: Setting `max_new_tokens=1` forces a single-token generation. For models that output "The answer is" before the letter, this truncates the response and may produce a non-answer token (e.g., "The"). Use at least 5–10 tokens and parse the first answer letter from the output.
+
+---
+
+### `do_sample` (Sampling vs. Greedy)
+
+**Why it exists**: Controls whether the model samples from the probability distribution or picks the highest-probability token at each step.
+
+**Values**: `False` (greedy decoding), `True` (sampling with temperature)
+
+| do_sample | Effect | Reproducibility |
+|----------|--------|----------------|
+| False (greedy) | Deterministic, single most-likely output | ✓ Fully reproducible |
+| True (temperature) | Stochastic, varies across runs | ✗ Non-deterministic |
+
+**Recommendation**: Always use `do_sample=False` (greedy) for evaluation. This ensures reproducibility — running the same evaluation twice gives the same score. With sampling, you'd need to average over multiple runs to get a stable estimate.
+
+**Pitfall**: Some model inference APIs default to sampling (temperature > 0). Always explicitly set `do_sample=False` or `temperature=0` for eval runs.
+
+---
+
+### `batch_size`
+
+**Why it exists**: Processing multiple images in parallel improves GPU throughput.
+
+**Values**: 1, 4, 8, 16, auto
+
+**Advantage of RealWorldQA**: Every question has exactly **1 image** of relatively consistent resolution (unlike MMMU with 1–7 variable images). This makes batching straightforward.
+
+| batch_size | Speed | Accuracy | Notes |
+|-----------|-------|---------|-------|
+| 1 | Baseline | Exact | Reference |
+| 4 | ~3× faster | Identical | Good balance |
+| 8 | ~5× faster | Identical | May OOM for large models |
+| 16 | ~7× faster | Identical | Large GPU only |
+
+**Recommendation**: Use `batch_size=4–8` for efficiency. Accuracy is identical since each question is processed independently.
+
+---
+
+### `confidence_interval` Reporting
+
+**Why it matters**: With only 765 questions, RealWorldQA results have substantial statistical uncertainty. Each question is worth 0.13% of the score.
+
+**95% Confidence Interval formula**:
+
+$$\text{CI}_{95} = \pm 1.96 \times \sqrt{\frac{p(1-p)}{n}}$$
+
+| Accuracy (p) | n=765 | CI (95%) | Practical Meaning |
+|-------------|-------|----------|------------------|
+| 50% | 765 | ±3.5% | Models within 7% of each other may not differ significantly |
+| 60% | 765 | ±3.5% | Same |
+| 70% | 765 | ±3.3% | Same |
+
+**Pitfall**: Reporting RealWorldQA scores without confidence intervals overstates the precision of the comparison. A 2% difference between models is statistically meaningless at 765 questions. Always report CIs or at minimum acknowledge the small dataset size.
+
+---
+
+### Summary: Parameter Impact Matrix
+
+| Parameter | Effect on Accuracy | Effect on Speed | Recommendation |
+|-----------|------------------|----------------|---------------|
+| `image_resolution` ↑ | +2–8% on detail Q | Slower | Model's native resolution |
+| `method`: log-lik vs generate | ±1–4% | Generate is slower | Log-lik for base, generate for instruct |
+| `prompt_template` | ±2–5% | Minimal | Report exact template |
+| `max_new_tokens` (generate) | May truncate | Higher = slower | 5–10 for MC answers |
+| `do_sample=False` | Deterministic | Faster | Always False for eval |
+| `batch_size` ↑ | No change | Faster | 4–8 recommended |
 
 ---
 

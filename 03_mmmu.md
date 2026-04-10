@@ -316,6 +316,9 @@ print(dataset[0]["image_1"])  # PIL.Image object
 - **Three evaluation settings**: Standard, Vision (text info moved into images), and a combined setting
 - Designed to better discriminate among frontier models that score similarly on the original MMMU
 
+<img src="{{ '/assets/images/mmmu_vlm_pipeline.svg' | relative_url }}" alt="MMMU VLM Evaluation Pipeline" class="eval-diagram" />
+<span class="eval-diagram-caption">Figure 1 — The MMMU evaluation pipeline: images pass through a ViT encoder and MLP projection to produce image tokens, which are concatenated with text tokens before the LLM backbone. The model answers from final-position logits (MC) or via generation (open-ended).</span>
+
 ---
 
 ## Tensor Shapes at Every Stage
@@ -1047,6 +1050,48 @@ With high-resolution models, these numbers can double or triple. Consider using 
 
 With ~30 questions per subject in the validation set, individual subject scores are **noisy**. A single additional correct/incorrect answer changes a subject's accuracy by ~3.3 percentage points. Always focus on **discipline-level** and **overall** scores for reliable comparisons. Per-subject scores are useful for identifying systematic weaknesses but should not be over-interpreted.
 
+### 10. Image Preprocessing Normalization Constants
+
+Different VLMs use different image normalization constants (mean/std for pixel values). Using the wrong normalization shifts the image representation and can degrade performance by 5–15%:
+
+```python
+# CLIP/LLaVA normalization (ImageNet statistics)
+mean = [0.48145466, 0.4578275, 0.40821073]
+std  = [0.26862954, 0.26130258, 0.27577711]
+
+# SigLIP normalization (used by InternVL, Gemini)
+mean = [0.5, 0.5, 0.5]
+std  = [0.5, 0.5, 0.5]
+```
+
+Always use the normalization constants from the model's processor/feature-extractor config, not ImageNet defaults. The processor object from `AutoProcessor.from_pretrained()` handles this correctly.
+
+### 11. Multi-Image Ordering Matters
+
+When a MMMU question has multiple images, the order in which they are presented to the model affects performance. The standard approach is to present images in the order they appear in the question text (left-to-right, top-to-bottom as labeled `<image 1>`, `<image 2>`, etc.). Incorrect ordering can confuse the model about which image is being referenced.
+
+Some questions reference specific images by number: "In Figure 2, what structure is highlighted?" — if images are reordered, the model's answer will be wrong even if it correctly understands both images.
+
+### 12. Interleaved vs. Prepended Image Tokens
+
+VLMs handle multi-image questions in two ways:
+- **Prepended**: All image tokens come first, then all text tokens: `[img1_tokens][img2_tokens][question_tokens]`
+- **Interleaved**: Image tokens are placed where `<image N>` appears in the text: `[some_text][img1_tokens][more_text][img2_tokens][question]`
+
+Interleaved placement generally gives better results because the model can associate each image with the surrounding text context. However, not all VLM frameworks support interleaving — some always prepend images. Mismatching a model's expected format can degrade performance by 3–8%.
+
+### 13. API Rate Limits for Commercial Models
+
+When evaluating commercial models (GPT-4V, Gemini, Claude) on MMMU, API rate limits become a practical constraint:
+
+| Provider | Typical Rate Limit | Time for 900 val Q | Cost Estimate |
+|----------|---------------------|-------------------|--------------|
+| OpenAI GPT-4o | ~30–60 RPM (varies) | 15–30 min | ~$5–15 |
+| Google Gemini | ~60 RPM (free tier) | ~15 min | Free (limited) |
+| Anthropic Claude | ~50 RPM | ~18 min | ~$5–20 |
+
+Always implement exponential backoff for API calls and parallelize where rate limits allow. Do not run serial single-threaded evaluation against APIs — it will be unnecessarily slow and may hit timeout errors.
+
 ---
 
 ## Leaderboard Reference
@@ -1115,45 +1160,181 @@ With ~30 questions per subject in the validation set, individual subject scores 
 
 ---
 
-## Configurability
+## Parameters: Deep Dive
 
-| Parameter | Typical Values | Impact on Accuracy | Impact on Speed |
-|-----------|---------------|-------------------|-----------------|
-| `split` | validation, test | Val for quick eval; test requires leaderboard submission | Val is ~11× faster (900 vs 10,500 questions) |
-| `num_fewshot` | 0, 5 | 0-shot is most common for VLMs; few-shot may help on some models | More shots = longer prompts = slower |
-| `image_resolution` | Model-dependent | Higher resolution = better accuracy on detail-heavy questions | Higher resolution = more tokens = slower |
-| `max_new_tokens` | 10, 50, 256 | For open-ended: too low truncates answers; too high wastes compute | Higher = slower generation |
-| `question_type` | mc, open, all | Filter by question type for targeted analysis | Fewer questions = faster |
-| `batch_size` | 1, 2, 4 | No accuracy impact | Larger batches faster, but limited by variable image counts |
-| `dtype` | float32, float16, bfloat16 | Minimal (<1%) between float16/bfloat16 and float32 | float16/bfloat16 is ~2× faster, half memory |
-| `subjects` | All 30, subset | Subset may not be representative | Proportionally faster |
+MMMU evaluation introduces additional complexity over text-only benchmarks due to the image processing pipeline. Every parameter has concrete effects on accuracy, speed, and memory.
 
-### Example Configurations
+---
 
-**Standard 0-shot evaluation (most common for VLMs):**
-```bash
-lm_eval --model hf \
-    --model_args pretrained=llava-hf/llava-v1.6-mistral-7b-hf \
-    --tasks mmmu_val \
-    --batch_size 1
+### `split` (Validation vs. Test)
+
+**Why it exists**: The MMMU test set labels are hidden to prevent overfitting. This forces a separation between development evaluation and leaderboard submission.
+
+**Values**: `validation` (900 questions, public labels), `test` (10,500 questions, hidden labels)
+
+| Split | Questions | Labels | Use Case | Time (7B VLM) |
+|-------|----------|--------|---------|--------------|
+| validation | 900 | Public | Development, paper comparisons | 2–4 hours |
+| dev | 150 | Public | Few-shot examples (5/subject) | N/A |
+| test | 10,500 | Hidden | Official leaderboard submission | 24–48 hours |
+
+**Why validation ≠ test scores**: The validation set has 30 questions per subject; the test set has 350. Validation scores have higher variance (±3% per subject) and may not reflect test set difficulty distribution perfectly. Typical gap: 1–3% between validation and test scores.
+
+**Pitfall**: Most papers report validation scores. A model with 55% validation accuracy might have 53% or 57% test accuracy. Do not claim "X% on MMMU" without specifying the split. When comparing, always use the same split.
+
+---
+
+### `image_resolution` (Processing Resolution)
+
+**Why it exists**: VLMs process images by splitting them into patches. The resolution determines patch count, which directly determines the number of image tokens fed to the LLM.
+
+**Values**: Model-specific (cannot be freely set; determined by the model architecture)
+
+| Model | Default Resolution | Image Tokens | Adjustable |
+|-------|-------------------|-------------|-----------|
+| LLaVA-1.5 | 336×336 | 576 | Limited |
+| LLaVA-NeXT | 336×336 + 4 crops | ~2,880 | Via `num_tiles` |
+| InternVL2 | 448×448 (dynamic) | ~1,024 | Via `max_num_patches` |
+| Qwen2-VL | Dynamic | ~256–4,096 | Via `min/max_pixels` |
+| Phi-3.5-Vision | 336×336 | 1,024 | Limited |
+
+**Effect on MMMU accuracy**:
+- Low resolution (224px): misses small text in diagrams, fine molecular structures → significant accuracy drop on STEM questions
+- Standard resolution (336–448px): baseline quality for most MMMU questions
+- High resolution (672px+): better at detailed medical scans, fine circuit diagrams → 2–5% improvement on relevant subjects
+- Dynamic resolution (tiled/high-res): ~3–8% improvement overall
+
+**Effect on speed and memory**:
+- Doubling resolution → 4× image tokens → ~4× memory for that question's image representation
+- For MMMU questions with 7 images at high resolution, this can exceed 24 GB VRAM
+
+**Pitfall**: Comparing a model with high-resolution processing against one with low-resolution is unfair. Always report the resolution/tiling strategy used.
+
+---
+
+### `num_fewshot` (In-Context Examples)
+
+**Why it exists**: Unlike MMLU, MMMU is more commonly evaluated zero-shot because:
+1. Few-shot examples with images require storing multiple images in the context → memory-intensive
+2. VLMs are generally evaluated for zero-shot generalization
+3. The `dev` split has only 5 examples per subject (150 total) — with images, this quickly fills the context
+
+**Values**: 0 (standard), 1–5 (rare, requires careful memory management)
+
+**Impact**: 0-shot vs. 5-shot on MMMU typically shows only 1–3% improvement, much smaller than MMLU's 5–15% gap. This suggests MMMU questions are harder to demonstrate in-context due to image complexity.
+
+**Pitfall**: Including images in few-shot examples significantly increases memory and compute. Some implementations accidentally include few-shot examples without their images (text-only few-shot), which provides format guidance but not visual grounding. This is inconsistent and should be explicitly stated.
+
+---
+
+### `question_type` (Multiple Choice vs. Open-Ended)
+
+**Why it exists**: MMMU contains two question types that require completely different evaluation methods.
+
+**Values**: `multiple_choice` (~92% of questions), `open` (~8% of questions), `all` (both)
+
+| Type | Evaluation Method | Answer Format | Parsing Required |
+|------|-----------------|--------------|-----------------|
+| Multiple Choice | Log-likelihood or generate | Single letter A–D | Minimal |
+| Open-Ended | Generate | Free text (e.g., "42 meters") | Complex |
+
+**Impact on accuracy**:
+- Multiple choice: stable, reproducible, comparable across frameworks
+- Open-ended: sensitive to answer parsing strategy; different implementations can vary by 3–5%
+
+**Pitfall**: Some frameworks skip open-ended questions entirely and only report multiple-choice accuracy. Others report overall accuracy including open-ended. Always specify which question types are included.
+
+---
+
+### `max_new_tokens` (Generation Length Limit)
+
+**Why it exists**: For open-ended questions, the model must generate a free-form answer. `max_new_tokens` caps the generation length.
+
+**Values**: 10 (short answers), 50 (moderate), 256 (allow explanations)
+
+| max_new_tokens | Effect | Speed Impact |
+|---------------|--------|-------------|
+| 5–10 | May truncate complex answers | Fastest |
+| 20–50 | Adequate for most open answers | Standard |
+| 256+ | Allows chain-of-thought reasoning | Significantly slower |
+
+**For multiple-choice questions**, this parameter is irrelevant (you read logits, not generated text).
+
+**Pitfall**: Setting `max_new_tokens=1` for open-ended questions truncates all answers to a single token, severely penalizing models that explain before answering. Set to at least 10–50 for open-ended.
+
+---
+
+### `batch_size`
+
+**Why it exists**: Batch processing improves GPU throughput.
+
+**Values**: 1 (safest), 2, 4
+
+**Challenge with MMMU**: Questions have 1–7 images each, varying in resolution. This makes batching challenging because:
+- Total token counts vary dramatically per question (576 tokens for 1 image vs 4,032 for 7)
+- Padding long to the maximum sequence length wastes memory
+- Different image counts mean variable-length inputs that many frameworks can't batch efficiently
+
+**Recommendation**: `batch_size=1` is the safest choice. Some frameworks support smart batching by grouping questions with similar total token counts. Accuracy is unaffected by batch size.
+
+---
+
+### `dtype`
+
+**Why it exists**: Same as other benchmarks — trades precision for speed and memory.
+
+**Special considerations for VLMs**:
+- The **vision encoder** (ViT) may have different optimal dtype than the **LLM backbone**
+- Some VLMs are quantized (e.g., 4-bit LLM + fp16 ViT) for memory efficiency
+- The vision projection (MLP bridge) is small but precision-sensitive
+
+**Values and effects**:
+
+| dtype | Vision Quality | LLM Quality | Memory (7B VLM) | Speed |
+|-------|--------------|------------|----------------|-------|
+| float32 | Reference | Reference | ~28 GB | Slowest |
+| bfloat16 | −0.3–1% MMMU | −0.5% | ~14 GB | ~2× faster |
+| float16 | −0.3–1% MMMU | −0.5% | ~14 GB | ~2× faster |
+| int8/4-bit LLM | −0.5–2% | −1–3% | ~8–10 GB | ~2.5× faster |
+
+**Recommendation**: `bfloat16` for the entire model on A100/H100 GPUs.
+
+---
+
+### `answer_parsing` (Open-Ended Answer Extraction)
+
+**Why it exists**: For open-ended questions, the model generates text that must be parsed to extract the actual answer. Different parsing strategies yield different accuracy scores.
+
+**Common strategies**:
+```python
+# Strategy 1: First letter/word
+answer = generated_text.split()[0].strip(".,;:")
+
+# Strategy 2: Extract after "Answer:" keyword
+import re
+match = re.search(r"(?i)answer:?\s*(.+?)(?:\.|$)", generated_text)
+answer = match.group(1) if match else generated_text[:50]
+
+# Strategy 3: LLM-based answer extraction (used by some papers)
+answer = ask_gpt4(f"Extract the answer from: {generated_text}")
 ```
 
-**Single-discipline evaluation:**
-```bash
-lm_eval --model hf \
-    --model_args pretrained=llava-hf/llava-v1.6-mistral-7b-hf \
-    --tasks mmmu_val_science \
-    --batch_size 1
-```
+**Impact**: Strategy can change open-ended accuracy by 3–5%. The official MMMU toolkit uses a carefully designed multi-step parser.
 
-**Using the official toolkit for test-set submission:**
-```bash
-python run_eval.py \
-    --model_name your_model \
-    --split test \
-    --output_path ./submission/
-# Then upload ./submission/results.json to the MMMU leaderboard
-```
+**Recommendation**: Always use the official MMMU evaluation toolkit for open-ended questions to ensure comparability.
+
+---
+
+### Summary: Parameter Impact Matrix
+
+| Parameter | Effect on Accuracy | Effect on Speed | Effect on Memory |
+|-----------|------------------|----------------|----------------|
+| `split=test` vs `val` | ~1–3% difference | 11× slower | Same |
+| Higher `image_resolution` | +2–5% on detail Q | Slower | +2–4× |
+| `num_fewshot` 0→5 | +1–3% | Much slower | +High |
+| `batch_size` 1→4 | No change | 2–3× faster | +More |
+| `dtype` fp32→bf16 | −0.5% | 2× faster | −50% |
+| `max_new_tokens` (open Q) | Depends | Higher = slower | Minimal |
 
 ---
 
