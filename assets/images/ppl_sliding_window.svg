@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="390" viewBox="0 0 920 390">
+  <title>PPL Sliding Window Evaluation</title>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#999999" />
+    </marker>
+    <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#a855f7" />
+    </marker>
+    <marker id="arrow-green" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#22c55e" />
+    </marker>
+    <marker id="arrow-orange" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#f97316" />
+    </marker>
+  </defs>
+  <!-- Background -->
+  <rect width="920" height="390" fill="#111111" rx="8"/>
+  <text x="460" y="34" font-family="sans-serif" font-size="16" fill="#e8e8e8" text-anchor="middle" font-weight="600">PPL Evaluation: Sliding Window Strategy</text>
+  <text x="460" y="52" font-family="sans-serif" font-size="12" fill="#999999" text-anchor="middle" font-weight="normal">How stride and max_length control which tokens contribute to the loss</text>
+  <rect x="24" y="96" width="336" height="44" fill="#f9731622" stroke="#f97316" stroke-width="2" rx="6" opacity="1"/>
+  <rect x="192" y="160" width="336" height="44" fill="#06b6d422" stroke="#06b6d4" stroke-width="2" rx="6" opacity="1"/>
+  <rect x="360" y="224" width="336" height="44" fill="#22c55e22" stroke="#22c55e" stroke-width="2" rx="6" opacity="1"/>
+  <rect x="28" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="47" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t0</text>
+  <rect x="70" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="89" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t1</text>
+  <rect x="112" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="131" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t2</text>
+  <rect x="154" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="173" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t3</text>
+  <rect x="196" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="215" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t4</text>
+  <rect x="238" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="257" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t5</text>
+  <rect x="280" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="299" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t6</text>
+  <rect x="322" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="341" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t7</text>
+  <rect x="364" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="383" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t8</text>
+  <rect x="406" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="425" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t9</text>
+  <rect x="448" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="467" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t10</text>
+  <rect x="490" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="509" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t11</text>
+  <rect x="532" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="551" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t12</text>
+  <rect x="574" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="593" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t13</text>
+  <rect x="616" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="635" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t14</text>
+  <rect x="658" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="677" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t15</text>
+  <rect x="700" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="719" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t16</text>
+  <rect x="742" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="761" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t17</text>
+  <rect x="784" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="803" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t18</text>
+  <rect x="826" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="845" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t19</text>
+  <rect x="868" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="887" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t20</text>
+  <rect x="910" y="100" width="38" height="36" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1" rx="3" opacity="1"/>
+  <text x="929" y="123" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">t21</text>
+  <text x="194.0" y="84" font-family="sans-serif" font-size="11" fill="#f97316" text-anchor="middle" font-weight="600">Window 1 (max_length=8)</text>
+  <text x="362.0" y="148" font-family="sans-serif" font-size="11" fill="#06b6d4" text-anchor="middle" font-weight="600">Window 2 — stride=4 shifts right</text>
+  <text x="530.0" y="212" font-family="sans-serif" font-size="11" fill="#22c55e" text-anchor="middle" font-weight="600">Window 3</text>
+  <line x1="47" y1="148" x2="207" y2="148" stroke="#f97316" stroke-width="2" marker-end="url(#arrow-orange)"/>
+  <text x="131" y="162" font-family="monospace" font-size="10" fill="#f97316" text-anchor="middle" font-weight="600">stride = 4</text>
+  <line x1="196" y1="210" x2="360" y2="210" stroke="#555555" stroke-width="1.5"/>
+  <line x1="196" y1="206" x2="196" y2="214" stroke="#555555" stroke-width="1.5"/>
+  <line x1="360" y1="206" x2="360" y2="214" stroke="#555555" stroke-width="1.5"/>
+  <text x="278" y="224" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">overlap (context only, not counted)</text>
+  <line x1="364" y1="210" x2="528" y2="210" stroke="#06b6d4" stroke-width="1.5"/>
+  <line x1="364" y1="206" x2="364" y2="214" stroke="#06b6d4" stroke-width="1.5"/>
+  <line x1="528" y1="206" x2="528" y2="214" stroke="#06b6d4" stroke-width="1.5"/>
+  <text x="446" y="224" font-family="monospace" font-size="10" fill="#06b6d4" text-anchor="middle" font-weight="normal">new tokens → counted in loss</text>
+  <rect x="80" y="330" width="14" height="14" fill="#f9731644" stroke="#f97316" stroke-width="1.5" rx="3" opacity="1"/>
+  <text x="100" y="341" font-family="sans-serif" font-size="11" fill="#999999" text-anchor="start" font-weight="normal">Window boundary</text>
+  <rect x="250" y="330" width="14" height="14" fill="#06b6d444" stroke="#06b6d4" stroke-width="1.5" rx="3" opacity="1"/>
+  <text x="270" y="341" font-family="sans-serif" font-size="11" fill="#999999" text-anchor="start" font-weight="normal">Current window</text>
+  <rect x="420" y="330" width="14" height="14" fill="#22c55e44" stroke="#22c55e" stroke-width="1.5" rx="3" opacity="1"/>
+  <text x="440" y="341" font-family="sans-serif" font-size="11" fill="#999999" text-anchor="start" font-weight="normal">Next window</text>
+  <rect x="590" y="330" width="14" height="14" fill="#99999944" stroke="#999999" stroke-width="1.5" rx="3" opacity="1"/>
+  <text x="610" y="341" font-family="sans-serif" font-size="11" fill="#999999" text-anchor="start" font-weight="normal">Token (any)</text>
+  <text x="460" y="372" font-family="sans-serif" font-size="11" fill="#555555" text-anchor="middle" font-weight="normal">With stride &lt; max_length, the overlap region provides free context; only new tokens contribute to NLL.</text>
+
+</svg>

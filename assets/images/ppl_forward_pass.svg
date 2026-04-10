@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="300" viewBox="0 0 940 300">
+  <title>PPL Forward Pass Tensor Pipeline</title>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#999999" />
+    </marker>
+    <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#a855f7" />
+    </marker>
+    <marker id="arrow-green" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#22c55e" />
+    </marker>
+    <marker id="arrow-orange" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#f97316" />
+    </marker>
+  </defs>
+  <!-- Background -->
+  <rect width="940" height="300" fill="#111111" rx="8"/>
+  <text x="470" y="32" font-family="sans-serif" font-size="15" fill="#e8e8e8" text-anchor="middle" font-weight="600">PPL Forward Pass — Tensor Shape Pipeline</text>
+  <text x="470" y="50" font-family="sans-serif" font-size="11" fill="#999999" text-anchor="middle" font-weight="normal">Example: LLaMA-3-8B, batch_size=1, seq_len=2048, vocab_size=128256</text>
+  <rect x="64" y="80" width="104" height="74" fill="#a855f71a" stroke="#a855f7" stroke-width="1.5" rx="5" opacity="1"/>
+  <text x="116" y="104" font-family="monospace" font-size="11" fill="#a855f7" text-anchor="middle" font-weight="600">input_ids</text>
+  <text x="116" y="136" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">(1, 2048)</text>
+  <line x1="170" y1="117" x2="179" y2="117" stroke="#999999" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <rect x="182" y="80" width="104" height="74" fill="#3b82f61a" stroke="#3b82f6" stroke-width="1.5" rx="5" opacity="1"/>
+  <text x="234" y="98" font-family="monospace" font-size="11" fill="#3b82f6" text-anchor="middle" font-weight="600">Embedding</text>
+  <text x="234" y="110" font-family="monospace" font-size="11" fill="#3b82f6" text-anchor="middle" font-weight="600">Layer</text>
+  <text x="234" y="129" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">(1, 2048,</text>
+  <text x="234" y="143" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">4096)</text>
+  <line x1="288" y1="117" x2="297" y2="117" stroke="#999999" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <rect x="300" y="80" width="104" height="74" fill="#22c55e1a" stroke="#22c55e" stroke-width="1.5" rx="5" opacity="1"/>
+  <text x="352" y="98" font-family="monospace" font-size="11" fill="#22c55e" text-anchor="middle" font-weight="600">Transformer</text>
+  <text x="352" y="110" font-family="monospace" font-size="11" fill="#22c55e" text-anchor="middle" font-weight="600">Layers</text>
+  <text x="352" y="129" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">(1, 2048,</text>
+  <text x="352" y="143" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">4096)</text>
+  <line x1="406" y1="117" x2="415" y2="117" stroke="#999999" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <rect x="418" y="80" width="104" height="74" fill="#f973161a" stroke="#f97316" stroke-width="1.5" rx="5" opacity="1"/>
+  <text x="470" y="104" font-family="monospace" font-size="11" fill="#f97316" text-anchor="middle" font-weight="600">LM Head</text>
+  <text x="470" y="129" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">(1, 2048,</text>
+  <text x="470" y="143" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">128256)</text>
+  <line x1="524" y1="117" x2="533" y2="117" stroke="#999999" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <rect x="536" y="80" width="104" height="74" fill="#14b8a61a" stroke="#14b8a6" stroke-width="1.5" rx="5" opacity="1"/>
+  <text x="588" y="104" font-family="monospace" font-size="11" fill="#14b8a6" text-anchor="middle" font-weight="600">log_softmax</text>
+  <text x="588" y="129" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">(1, 2048,</text>
+  <text x="588" y="143" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">128256)</text>
+  <line x1="642" y1="117" x2="651" y2="117" stroke="#999999" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <rect x="654" y="80" width="104" height="74" fill="#eab3081a" stroke="#eab308" stroke-width="1.5" rx="5" opacity="1"/>
+  <text x="706" y="98" font-family="monospace" font-size="11" fill="#eab308" text-anchor="middle" font-weight="600">Index &amp;</text>
+  <text x="706" y="110" font-family="monospace" font-size="11" fill="#eab308" text-anchor="middle" font-weight="600">Mean NLL</text>
+  <text x="706" y="129" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">(2048,) →</text>
+  <text x="706" y="143" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">scalar</text>
+  <line x1="760" y1="117" x2="769" y2="117" stroke="#999999" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <rect x="772" y="80" width="104" height="74" fill="#ec48991a" stroke="#ec4899" stroke-width="1.5" rx="5" opacity="1"/>
+  <text x="824" y="98" font-family="monospace" font-size="11" fill="#ec4899" text-anchor="middle" font-weight="600">exp(·) =</text>
+  <text x="824" y="110" font-family="monospace" font-size="11" fill="#ec4899" text-anchor="middle" font-weight="600">PPL</text>
+  <text x="824" y="129" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">scalar</text>
+  <text x="824" y="143" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">≥ 1.0</text>
+  <text x="116" y="182" font-family="sans-serif" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">Token IDs</text>
+  <text x="116" y="196" font-family="sans-serif" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">from text</text>
+  <text x="234" y="182" font-family="sans-serif" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">Lookup table</text>
+  <text x="234" y="196" font-family="sans-serif" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">→ dense vecs</text>
+  <text x="352" y="182" font-family="sans-serif" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">Self-attn +</text>
+  <text x="352" y="196" font-family="sans-serif" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">FFN × 32</text>
+  <text x="470" y="182" font-family="sans-serif" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">Project to</text>
+  <text x="470" y="196" font-family="sans-serif" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">vocab size</text>
+  <text x="588" y="182" font-family="sans-serif" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">Log-prob over</text>
+  <text x="588" y="196" font-family="sans-serif" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">vocab</text>
+  <text x="706" y="182" font-family="sans-serif" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">Target token</text>
+  <text x="706" y="196" font-family="sans-serif" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">log-probs → avg</text>
+  <text x="824" y="182" font-family="sans-serif" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">Exponentiate</text>
+  <text x="824" y="196" font-family="sans-serif" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">→ perplexity</text>
+  <rect x="60" y="256" width="820" height="30" fill="#a855f715" stroke="#a855f7" stroke-width="1" rx="5" opacity="1"/>
+  <text x="470" y="268" font-family="sans-serif" font-size="11" fill="#a855f7" text-anchor="middle" font-weight="normal">⚡ This is entirely PREFILL — all 2048 positions computed in ONE forward pass in parallel. No autoregressive decoding. No KV-cache.</text>
+  <text x="470" y="282" font-family="sans-serif" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">Cross-entropy loss = mean(-log_prob[target_token]) per position; PPL = exp(loss)</text>
+
+</svg>

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="320" viewBox="0 0 920 320">
+  <title>RealWorldQA Evaluation Loop</title>
+  <defs>
+    <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#999999" />
+    </marker>
+    <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#a855f7" />
+    </marker>
+    <marker id="arrow-green" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#22c55e" />
+    </marker>
+    <marker id="arrow-orange" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#f97316" />
+    </marker>
+  </defs>
+  <!-- Background -->
+  <rect width="920" height="320" fill="#111111" rx="8"/>
+  <text x="460" y="30" font-family="sans-serif" font-size="15" fill="#e8e8e8" text-anchor="middle" font-weight="600">RealWorldQA — Evaluation Pipeline (765 Questions)</text>
+  <rect x="54" y="65" width="122" height="88" fill="#06b6d41a" stroke="#06b6d4" stroke-width="2" rx="6" opacity="1"/>
+  <text x="115" y="83" font-family="sans-serif" font-size="12" fill="#06b6d4" text-anchor="middle" font-weight="600">Load Image</text>
+  <text x="115" y="97" font-family="sans-serif" font-size="12" fill="#06b6d4" text-anchor="middle" font-weight="600">&amp; Question</text>
+  <text x="115" y="115" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">PIL.Image +</text>
+  <text x="115" y="129" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">question text</text>
+  <text x="115" y="143" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">+ choices A–D</text>
+  <line x1="178" y1="109" x2="189" y2="109" stroke="#999999" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <rect x="192" y="65" width="122" height="88" fill="#14b8a61a" stroke="#14b8a6" stroke-width="2" rx="6" opacity="1"/>
+  <text x="253" y="83" font-family="sans-serif" font-size="12" fill="#14b8a6" text-anchor="middle" font-weight="600">Preprocess</text>
+  <text x="253" y="97" font-family="sans-serif" font-size="12" fill="#14b8a6" text-anchor="middle" font-weight="600">Image</text>
+  <text x="253" y="115" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">Resize → patches</text>
+  <text x="253" y="129" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">(1, num_patches,</text>
+  <text x="253" y="143" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">vision_dim)</text>
+  <line x1="316" y1="109" x2="327" y2="109" stroke="#999999" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <rect x="330" y="65" width="122" height="88" fill="#22c55e1a" stroke="#22c55e" stroke-width="2" rx="6" opacity="1"/>
+  <text x="391" y="83" font-family="sans-serif" font-size="12" fill="#22c55e" text-anchor="middle" font-weight="600">Build</text>
+  <text x="391" y="97" font-family="sans-serif" font-size="12" fill="#22c55e" text-anchor="middle" font-weight="600">Prompt</text>
+  <text x="391" y="115" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">Chat template</text>
+  <text x="391" y="129" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">+ image tokens</text>
+  <text x="391" y="143" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">+ question text</text>
+  <line x1="454" y1="109" x2="465" y2="109" stroke="#999999" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <rect x="468" y="65" width="122" height="88" fill="#a855f71a" stroke="#a855f7" stroke-width="2" rx="6" opacity="1"/>
+  <text x="529" y="83" font-family="sans-serif" font-size="12" fill="#a855f7" text-anchor="middle" font-weight="600">VLM Forward</text>
+  <text x="529" y="97" font-family="sans-serif" font-size="12" fill="#a855f7" text-anchor="middle" font-weight="600">Pass</text>
+  <text x="529" y="115" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">logits:</text>
+  <text x="529" y="129" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">(1, seq_len,</text>
+  <text x="529" y="143" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">vocab_size)</text>
+  <line x1="592" y1="109" x2="603" y2="109" stroke="#999999" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <rect x="606" y="65" width="122" height="88" fill="#f973161a" stroke="#f97316" stroke-width="2" rx="6" opacity="1"/>
+  <text x="667" y="83" font-family="sans-serif" font-size="12" fill="#f97316" text-anchor="middle" font-weight="600">Extract</text>
+  <text x="667" y="97" font-family="sans-serif" font-size="12" fill="#f97316" text-anchor="middle" font-weight="600">Answer</text>
+  <text x="667" y="115" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">choice_logits: (4,)</text>
+  <text x="667" y="129" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">argmax → idx</text>
+  <text x="667" y="143" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">→ letter A/B/C/D</text>
+  <line x1="730" y1="109" x2="741" y2="109" stroke="#999999" stroke-width="1.5" marker-end="url(#arrowhead)"/>
+  <rect x="744" y="65" width="122" height="88" fill="#eab3081a" stroke="#eab308" stroke-width="2" rx="6" opacity="1"/>
+  <text x="805" y="83" font-family="sans-serif" font-size="12" fill="#eab308" text-anchor="middle" font-weight="600">Compare &amp;</text>
+  <text x="805" y="97" font-family="sans-serif" font-size="12" fill="#eab308" text-anchor="middle" font-weight="600">Accumulate</text>
+  <text x="805" y="115" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">pred == gt?</text>
+  <text x="805" y="129" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">correct_count</text>
+  <text x="805" y="143" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">+= 1</text>
+  <line x1="54" y1="173" x2="866" y2="173" stroke="#555555" stroke-width="1.5"/>
+  <line x1="54" y1="167" x2="54" y2="179" stroke="#555555" stroke-width="1.5"/>
+  <line x1="866" y1="167" x2="866" y2="179" stroke="#555555" stroke-width="1.5"/>
+  <text x="460" y="187" font-family="sans-serif" font-size="11" fill="#999999" text-anchor="middle" font-weight="normal">Repeat for all 765 questions  (zero-shot, no few-shot examples)</text>
+  <rect x="300" y="205" width="320" height="32" fill="#a855f722" stroke="#a855f7" stroke-width="1" rx="5" opacity="1"/>
+  <text x="460" y="219" font-family="sans-serif" font-size="12" fill="#a855f7" text-anchor="middle" font-weight="normal">Final Score: correct_count / 765 × 100 = Accuracy %</text>
+  <text x="460" y="233" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">95% CI ≈ ±1.96 × √(p·(1−p)/765)  →  at p=0.6: ±3.5%</text>
+  <text x="460" y="306" font-family="sans-serif" font-size="11" fill="#22c55e" text-anchor="middle" font-weight="normal">⚡ Speed: ~10–30 min on A100 for 7B VLM  (fastest multimodal eval in this guide)</text>
+
+</svg>
