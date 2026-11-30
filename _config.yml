@@ -1,7 +1,7 @@
 title: "Model Evals — The Complete Guide"
 description: "Comprehensive guide to LLM and VLM evaluation benchmarks. From Perplexity to MMLU — understanding every metric, dataset, and methodology."
 baseurl: "/evals"
-url: "https://karam-nus.github.io"
+url: "https://divine-benevolence.github.io"
 
 markdown: kramdown
 highlighter: rouge
