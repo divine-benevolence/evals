@@ -1,0 +1,104 @@
+slug: widesearch
+n: 57
+sym: Ws
+name: WideSearch
+full: "WideSearch: Benchmarking Agentic Broad Info-Seeking"
+dek: 200 requests that need dozens of facts gathered into a table — wide, tedious search where any missing cell fails the task.
+dim: swarm
+stage: swarm
+used: [agent, swarm]
+family: so
+sub: Wide information gathering
+year: 2025
+by: Wong et al. · ByteDance Seed
+status: active
+status_s: Active · multi-agent systems lead
+powers: [team, computer]
+measures: Collecting many facts completely and correctly at scale
+format: An answer table, checked cell by cell
+items: "200 questions (100 English · 100 Chinese)"
+metric: Success rate (whole table correct); row and item F1
+metric_s: Success rate
+gate_s: "Every required cell correct"
+best: "5.1% success at launch (paper's best, multi-agent)"
+links:
+  source: { u: "https://github.com/ByteDance-Seed/WideSearch", t: "ByteDance-Seed/WideSearch" }
+  paper: { u: "https://arxiv.org/abs/2508.07999", t: "arXiv 2508.07999" }
+  data: { u: "https://huggingface.co/datasets/ByteDance-Seed/WideSearch", t: "ByteDance-Seed/WideSearch" }
+overview: |
+  BrowseComp is *deep* (one hard fact); WideSearch is **wide**: many easy-to-find facts that must all be collected — "list every university in the top five of each QS subject ranking, with their overall QS and THE ranks, home page, application deadline and fee". The answer is a **table** with required columns, checked cell by cell (exact match, normalised strings, numeric tolerance, or an LLM judge for free text).
+
+  The headline **success rate** requires the **whole table** to be right; row-level and item-level F1 give partial credit. At launch the best system — a **multi-agent** setup that splits the work — succeeded on only 5.1% of tasks, though item-level F1 was much higher: agents find most facts but almost never all of them. This is exactly the shape of task where **swarms** (parallel sub-agents) help.
+why: |
+  Wide gathering is a common real request and a natural fit for parallel agents; WideSearch shows completeness, not difficulty, is the bottleneck.
+scope_in:
+  - >-
+    Breadth: dozens to hundreds of facts per task
+  - Structured output and consistency
+scope_out:
+  - Single hard facts (see BrowseComp)
+defs:
+  - t: Unique columns
+    d: Columns that identify a row (e.g. subject + university), used to align the agent's table with the key.
+  - t: Item F1
+    d: F1 over individual cells — partial credit for each correct fact.
+stats:
+  - { v: "200", l: "questions" }
+  - { v: "2", l: "languages" }
+  - { v: "15+", l: "domains" }
+  - { v: "5.1%", l: "best success at launch" }
+samples_intro: A real task from the dataset (shortened).
+samples:
+  - t: University applications
+    id: ws_en_001
+    kind: real
+    q: "My son is about to start his university applications in 2025 for postgraduates but he’s still uncertain about both his major and which universities to apply to. Could you help me find the top five universities in each of the five broad subjects from the QS World University Rankings by Subject 2025, and also check their standings in the QS World University Rankings 2025 and the Times Higher Education World University Rankings 2025? And I need the home page of the university's official website, application deadline and application fee…"
+    a: "A 25-row table; required columns: subject, university, three rankings, homepage, deadline, fee — each checked by its own rule."
+    ak: Graded by
+run:
+  - t: Ask
+    d: The request with the required table schema.
+  - t: Search
+    d: Single or multi-agent system with search and browsing.
+  - t: Align
+    d: Match rows by unique columns; normalise cells.
+  - t: Score
+    d: Success (all correct), row F1 and item F1; several runs averaged.
+settings:
+  - ["Per-column metrics", "exact, normalised, numeric tolerance, URL, LLM judge"]
+cmd:
+  lang: bash
+  code: |
+    git clone https://github.com/ByteDance-Seed/WideSearch && cd WideSearch
+    python scripts/run_infer_and_eval_batching.py --model_config_name <model> --trial_num 3
+formula:
+  - "\\mathrm{SR} = \\frac{1}{200}\\sum_{q}\\mathbb{1}\\left[\\hat{T}_q \\equiv T_q\\right], \\qquad F1_{\\text{item}} = \\frac{2PR}{P + R}"
+vars:
+  - ["\\hat{T}_q, T_q", "agent's table and the key"]
+  - ["P, R", "precision and recall over cells"]
+metrics:
+  - { n: Success rate, head: true, d: "Whole table correct.", r: "0–100% · higher" }
+  - { n: Row F1 / Item F1, d: "Partial credit by row or cell.", r: "0–100% · higher" }
+gate:
+  pass: "**Task:** every required cell correct and no extra wrong rows."
+  fail: "**Task:** one missing or wrong cell fails the success metric."
+  marks:
+    - { v: 5.1, l: "best success at launch", k: gate }
+board:
+  prov: reported
+  src: "WideSearch paper (2025)"
+  date: "2025"
+  unit: "%"
+  tiers:
+    frontier: "The paper's best system reached 5.1% success (multi-agent mode); item-level F1 was far higher. No maintained leaderboard found."
+    large: See the paper for open-model results.
+    medium: No maintained leaderboard.
+    small: No maintained leaderboard.
+takeaways:
+  - >-
+    WideSearch tests **breadth and completeness**: many simple facts, all of them, in a table.
+  - Agents find most cells but rarely all — **success rate stays tiny** while F1 looks decent.
+  - It is a natural benchmark for **parallel swarms**.
+refs:
+  - ["Wong et al., WideSearch (2025)", "https://arxiv.org/abs/2508.07999"]
+  - ["ByteDance-Seed/WideSearch", "https://github.com/ByteDance-Seed/WideSearch"]

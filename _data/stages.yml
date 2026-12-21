@@ -1,0 +1,73 @@
+# The phases of a model's life, left to right. `life: true` ones form the ribbon on every eval card.
+- id: pre
+  k: Phase 1
+  short: Pre-training
+  name: Pre-training
+  life: true
+  q: Did the base model soak up language, facts and patterns?
+  d: >-
+    Trillions of tokens of next-token prediction. Evals here are cheap, run on checkpoints every few
+    thousand steps, and read the raw model through log-likelihoods: perplexity, cloze completion,
+    few-shot multiple choice. They tell you whether the run is healthy and how the data mix is working.
+- id: mid
+  k: Phase 2
+  short: Mid-training
+  name: Mid-training
+  life: true
+  q: Did annealing, long-context extension and new modalities stick?
+  d: >-
+    A shorter phase between pre- and post-training: high-quality and synthetic data are up-weighted,
+    the learning rate is annealed, the context window is stretched, vision or audio encoders are
+    attached and reasoning traces are mixed in. Evals check that each new skill arrived without
+    breaking the old ones: harder knowledge sets, maths, long-context retrieval, multilingual and
+    multimodal suites.
+- id: post
+  k: Phase 3
+  short: Post-training
+  name: Post-training
+  life: true
+  q: Does the assistant follow instructions, reason, stay truthful and please people?
+  d: >-
+    Supervised fine-tuning, preference tuning (RLHF, DPO), reinforcement learning on verifiable
+    rewards for reasoning, and safety training. Evals switch from log-likelihoods to generated
+    answers graded by exact match, programs or judges: instruction following, preference arenas,
+    competition maths, expert exams, factuality.
+- id: agent
+  k: Phase 4
+  short: Agent
+  name: Single agent
+  life: true
+  q: Can the model act — call tools, edit code, use a computer — and finish the job?
+  d: >-
+    The model runs in a loop inside a harness, with tools, a sandbox and a step budget. Evals
+    grade the final state of the world, not the text: tests pass, the database row changed, the
+    file was produced, the rubric was met. Scores depend on the harness as much as the model.
+- id: swarm
+  k: Phase 5
+  short: Swarm
+  name: Agent swarm
+  life: true
+  q: Can many agents divide the work, coordinate, and not fail each other?
+  d: >-
+    Several agents — copies of one model or different ones — share a task, a world or a market.
+    Evals score collective outcomes (welfare, coverage, profit), coordination quality, and the ways
+    multi-agent systems fail: lost information, role drift, collusion.
+- id: deploy
+  k: Phase 6
+  short: Deployment
+  name: Deployment & monitoring
+  life: true
+  q: Does it hold up for real users, over time, against regressions?
+  d: >-
+    After release, evals become monitors: preference arenas, private regression suites,
+    contamination-free refreshes and independent indexes that re-run every new model under one
+    harness.
+- id: senses
+  k: Beyond text
+  short: Other senses
+  name: Other senses
+  life: false
+  q: Can it hear, speak, imagine and act in the physical world?
+  d: >-
+    Audio, image generation and robotics have their own evals and arenas. They sit outside the
+    text pipeline but map onto the same superpowers.

@@ -1,0 +1,114 @@
+slug: mmlu-pro
+n: 7
+sym: Mp
+name: MMLU-Pro
+full: "MMLU-Pro: A More Robust and Challenging Multi-Task Language Understanding Benchmark"
+dek: 12,032 harder, reasoning-heavy questions across 14 subjects, with ten options instead of four.
+dim: llm
+stage: mid
+used: [mid, post]
+family: kn
+sub: Knowledge & reasoning
+year: 2024
+by: Wang et al. · TIGER-Lab (Waterloo)
+status: retired
+status_s: Retired by AA (index v2 → v3) · near ceiling (~90%)
+powers: [reason]
+measures: Broad knowledge plus multi-step reasoning
+format: 10-option multiple choice, chain of thought
+items: "12,032 test · 70 validation"
+metric: Accuracy
+metric_s: Accuracy
+gate_s: "Letter = key"
+best: "Gemini 3 Pro Preview 89.8% (AA, final snapshot)"
+aa: { span: "v2–v3", cat: "Knowledge" }
+links:
+  source: { u: "https://github.com/TIGER-AI-Lab/MMLU-Pro", t: "TIGER-AI-Lab/MMLU-Pro" }
+  paper: { u: "https://arxiv.org/abs/2406.01574", t: "arXiv 2406.01574 (NeurIPS 2024)" }
+  data: { u: "https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro", t: "TIGER-Lab/MMLU-Pro" }
+  board: { u: "https://artificialanalysis.ai/evaluations/mmlu-pro", t: "Artificial Analysis" }
+overview: |
+  MMLU-Pro is MMLU rebuilt for the reasoning era. The authors removed trivial and noisy MMLU questions, added harder exam-style problems from STEM websites, TheoremQA and SciBench, and **expanded every question to ten options** using GPT-4 distractors checked by experts. Random guessing falls from 25% to 10%, and scores became far less sensitive to prompt wording (about 2% variation across 24 prompt styles, against 4–5% for MMLU).
+
+  Unlike MMLU, chain of thought clearly *helps* here — a sign the questions need reasoning, not only recall. It was a pillar of the Artificial Analysis index in v2 and v3 and of the Hugging Face Open LLM Leaderboard v2. Today it is mostly a **mid-training and post-training check** for reasoning-heavy knowledge; frontier models sit near 90%.
+why: |
+  It is the natural successor to MMLU for comparing instruct and reasoning models of all sizes, and the gap between CoT and direct answering tells you how much a model actually reasons.
+scope_in:
+  - Knowledge across 14 broad subjects (maths, physics, law, business…)
+  - Multi-step reasoning on exam problems
+scope_out:
+  - Free-form answers (still multiple choice)
+  - Expert frontier knowledge (see GPQA, HLE)
+defs:
+  - t: Distractor
+    d: A wrong option written to look plausible. MMLU-Pro adds six per question, so elimination by guessing pays off less.
+  - t: CoT vs direct
+    d: CoT lets the model reason before giving the letter; direct asks for the letter at once. On MMLU-Pro CoT adds up to ~20 points, on MMLU only a few.
+  - t: Regex extraction
+    d: "The harness looks for a pattern such as `answer is (X)`; if the pattern is missing, the item counts as wrong (or a random letter is used, in the original code)."
+stats:
+  - { v: "12,032", l: "test questions" }
+  - { v: "14", l: "subject categories" }
+  - { v: "10", l: "options per question (some 3–9 after cleaning)" }
+  - { v: "~56%", l: "of questions carried over from MMLU" }
+  - { v: "10%", l: "random-guess floor" }
+comp:
+  title: Where the questions come from
+  cap: Approximate share of the 12,032 test questions by source, from the paper.
+  unit: questions
+  parts: [["Original MMLU (filtered)", 6810], ["STEM websites", 4083], ["TheoremQA", 598], ["SciBench", 541]]
+samples_intro: Real test items from `TIGER-Lab/MMLU-Pro`. The highlighted option is the key.
+samples:
+  - t: Business ethics
+    id: test · question_id 71
+    kind: real
+    q: "Managers are entrusted to run the company in the best interest of ________. Specifically, they have a duty to act for the benefit of the company, as well as a duty of ________ and of _______."
+    ch: ["Shareholders, Diligence, Self-interest", "Shareholders, Self-interest, Care and Skill", "Stakeholders, Care and skill, Self-interest", "Stakeholders, Diligence, Care and Skill", "Customers, Care and Skill, Diligence", "Shareholders, Care and Skill, Diligence", "Shareholders, Self-interest, Diligence", "Employees, Care and Skill, Diligence", "Stakeholders, Self-interest, Diligence", "Stakeholder, Care and Skill, Diligence"]
+    ok: 5
+    a: "F. Nine near-identical distractors — the new options test careful reading, not only recall."
+run:
+  - t: Prompt
+    d: 5-shot CoT from the validation set (original), or 0-shot with an instruction to end with "The answer is (X)" (chat and reasoning models).
+  - t: Generate
+    d: Up to a few thousand tokens of reasoning, then a letter A–J.
+  - t: Extract
+    d: Regex for "answer is (X)", with fall-backs; no letter → wrong.
+  - t: Score
+    d: Accuracy over 12,032 questions, reported overall and per subject.
+settings:
+  - ["Shots", "5-shot CoT (paper) · 0-shot (AA, simple-evals style)"]
+  - ["Temperature", "0 (AA: 0 non-reasoning, 0.6 reasoning)"]
+  - ["Harness", "TIGER-Lab scripts; lm-eval `mmlu_pro`; AA in-house"]
+cmd:
+  lang: bash
+  code: |
+    lm_eval --model vllm --model_args pretrained=Qwen/Qwen2.5-7B-Instruct \
+            --tasks mmlu_pro --num_fewshot 5 --apply_chat_template
+formula:
+  - "\\mathrm{Acc} = \\frac{1}{12032}\\sum_{j} \\mathbb{1}\\left[\\hat{y}_j = y_j\\right], \\qquad \\hat{y}_j = \\mathrm{regex}\\big(f_\\theta(x_j)\\big) \\in \\{A,\\dots,J\\}"
+vars:
+  - ["\\hat{y}_j", "the letter extracted from the model's reasoning"]
+  - ["y_j", "the key"]
+metrics:
+  - { n: Accuracy, head: true, d: "Share of questions with the right letter.", r: "10–100% · higher" }
+  - { n: Per-subject accuracy, d: "14 sub-scores; maths and physics gain the most from CoT.", r: "0–100%" }
+gate:
+  pass: "**Item:** the extracted letter equals the key. **Model:** ~70% was frontier in mid-2024; above ~85% the benchmark separates models poorly."
+  fail: "**Item:** wrong letter or no parsable answer. **Model:** a big gap between MMLU and MMLU-Pro suggests recall without reasoning — or MMLU contamination."
+  marks:
+    - { v: 10, l: "random guessing", k: chance }
+    - { v: 72.6, l: "GPT-4o at release of the paper", k: gate }
+    - { v: 89.8, l: "best on AA (Gemini 3 Pro Preview)", k: sota }
+board:
+  prov: aa
+  aa: mmlu-pro
+  note: Final snapshot — Artificial Analysis stopped running MMLU-Pro when it left the index in v4.0, so the newest models are absent.
+takeaways:
+  - MMLU-Pro is **MMLU with ten options and harder, reasoning-heavy questions**; guessing drops to 10% and prompt sensitivity halves.
+  - Chain of thought **helps a lot** here, unlike on MMLU — the questions test reasoning, not only recall.
+  - It was in the AA index in v2 and v3; at ~90% it is now a **mid- and post-training check**, not a frontier discriminator.
+refs:
+  - ["Wang et al., MMLU-Pro (NeurIPS 2024 Datasets & Benchmarks)", "https://arxiv.org/abs/2406.01574"]
+  - ["TIGER-Lab MMLU-Pro leaderboard (Hugging Face space)", "https://huggingface.co/spaces/TIGER-Lab/MMLU-Pro"]
+  - ["Artificial Analysis — MMLU-Pro results", "https://artificialanalysis.ai/evaluations/mmlu-pro"]
+  - ["Open LLM Leaderboard v2 (uses MMLU-Pro)", "https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard"]

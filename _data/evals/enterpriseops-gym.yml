@@ -1,0 +1,100 @@
+slug: enterpriseops-gym
+n: 33
+sym: Eo
+name: EnterpriseOps-Gym
+full: "EnterpriseOps-Gym: Stateful Agentic Planning and Tool Use in Enterprise Settings"
+dek: 1,117 enterprise workflows across ITSM, HR, CSM and office apps, run on live MCP servers and graded by SQL checks of the final database.
+dim: agent
+stage: agent
+used: [agent]
+family: tl
+sub: Enterprise workflows
+year: 2026
+by: ServiceNow AI Research
+status: active
+status_s: Active · AA standalone
+powers: [tools]
+measures: Multi-step planning with tools that change real system state
+format: MCP tool calls against resettable gym servers
+items: "1,117 oracle tasks · 8 domains"
+metric: Strict pass@1 (all SQL verifiers pass)
+metric_s: Success rate
+gate_s: "All verifiers pass"
+best: "Claude Fable 5 51.1% (AA)"
+links:
+  source: { u: "https://huggingface.co/datasets/ServiceNow-AI/EnterpriseOps-Gym", t: "ServiceNow-AI/EnterpriseOps-Gym" }
+  paper: { u: "https://arxiv.org/abs/2603.13594", t: "arXiv 2603.13594" }
+  board: { u: "https://artificialanalysis.ai/evaluations/enterprise-ops-gym-aa", t: "Artificial Analysis" }
+overview: |
+  Enterprise systems are stateful and rule-bound: an IT ticket must move through allowed states, an HR change needs the right permissions, a meeting must not double-book. EnterpriseOps-Gym runs **standalone gym servers** for Customer Service Management, HR, IT Service Management, Email, Calendar, Teams and Drive, plus **hybrid** tasks across several of them. Each exposes tools over a live **MCP** server backed by a task-specific SQLite database seeded with synthetic data.
+
+  Grading is **outcome-based**: after the agent stops, SQL verifiers check goal completion, state and integrity constraints, permission and process compliance, and the **absence of unintended side effects**. AA runs the oracle mode (the needed tools are provided), 100 turns, 3 repeats, and reports strict pass@1. The best models complete about half.
+why: |
+  It measures what enterprises buy agents for — correct, compliant changes in systems of record — and penalises collateral damage.
+scope_in:
+  - Planning across many dependent tool calls
+  - Process and permission compliance
+  - Avoiding side effects
+scope_out:
+  - Tool discovery among distractors (not run by AA)
+  - GUI operation
+defs:
+  - t: MCP (Model Context Protocol)
+    d: An open protocol for exposing tools and data to models; each gym is an MCP server.
+  - t: Oracle tool mode
+    d: The agent receives exactly the tools the task needs, isolating planning from tool search.
+  - t: Side-effect check
+    d: A verifier that fails the task if anything outside the requested change was modified.
+stats:
+  - { v: "1,117", l: "oracle tasks" }
+  - { v: "8", l: "domains incl. hybrid" }
+  - { v: "100", l: "turn cap (AA)" }
+  - { v: "3", l: "repeats (AA)" }
+samples_intro: A real task from the dataset (calendar domain).
+samples:
+  - t: Calendar
+    id: domain calendar
+    kind: real
+    q: "I’m planning to have a technical kickoff session with Carol. Create a secondary calendar called “Search Algorithm Beta.” Allow Carol(carol.white@techcorp.com) to edit. Starting from November 14, 2025, find the first day when I have no scheduled events, and schedule “Search Algorithm Beta – Technical Kickoff” for 60 minutes at 3:00 PM UTC with Google Meet."
+    a: "Tools given: create_calendar, insert_acl_rule, query_freebusy, create_event, get_calendar_list. Verifiers check the calendar, the ACL, the chosen free day, the event and its Meet link — and nothing else changed."
+    ak: Graded by
+run:
+  - t: Spin up
+    d: Clone the task's database and start the needed MCP gym servers.
+  - t: Act
+    d: ReAct-style loop with the oracle tools (100-turn cap).
+  - t: Snapshot
+    d: Freeze the final database state.
+  - t: Verify
+    d: Run the task's SQL verifiers; success only if all pass.
+settings:
+  - ["Harness", "Stirrup (AA)"]
+  - ["Mode", "oracle tools only"]
+cmd:
+  lang: python
+  code: |
+    from datasets import load_dataset
+    tasks = load_dataset("ServiceNow-AI/EnterpriseOps-Gym", split="test")
+formula:
+  - "\\mathrm{Success} = \\frac{1}{3|T|}\\sum_{t,r}\\prod_{v \\in V_t}\\mathbb{1}\\left[v(\\mathrm{DB}_{t,r})\\right]"
+vars:
+  - ["V_t", "SQL verifiers of task t"]
+  - ["\\mathrm{DB}_{t,r}", "final database after repeat r"]
+metrics:
+  - { n: Success rate (strict pass@1), head: true, d: "All verifiers pass.", r: "0–100% · higher" }
+  - { n: Verifier pass rate, d: "Share of individual verifiers passed — partial credit for diagnosis.", r: "0–100%" }
+gate:
+  pass: "**Task:** goal met, constraints held, permissions respected, no side effects."
+  fail: "**Task:** any failed verifier — including an extra, unrequested change."
+  marks:
+    - { v: 51.1, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: enterprise-ops-gym-aa
+takeaways:
+  - EnterpriseOps-Gym grades **final system state with SQL verifiers**, including side effects and permissions.
+  - The best agents complete about **half** of the workflows — enterprise operations are far from solved.
+refs:
+  - ["ServiceNow, EnterpriseOps-Gym (2026)", "https://arxiv.org/abs/2603.13594"]
+  - ["Artificial Analysis — EnterpriseOps-Gym-AA", "https://artificialanalysis.ai/evaluations/enterprise-ops-gym-aa"]
+  - ["Model Context Protocol", "https://modelcontextprotocol.io/"]

@@ -1,0 +1,179 @@
+# The fourteen superpowers, with the same ids, names and symbols as the timeline guide
+# (divine-benevolence.github.io/timeline). `level` is the timeline's editorial reading for now:
+# 0 Absent · 1 Glimmer · 2 Toy · 3 Useful · 4 Expert · 5 Frontier.
+# `watch` lists the evals that measure the power, the number to read, and why it matters.
+- id: see
+  name: Seeing
+  sym: ◉
+  level: 5
+  q: "Can it understand what is in an image or a video?"
+  now: "Models read screens, documents, charts and video natively; perception is rarely the bottleneck, though fine spatial reasoning and counting still trip them up."
+  read: "Read MMMU-Pro for expert reasoning over images, RealWorldQA for plain spatial sense, and the image subset of HLE for the hardest cases. Seeing a screen well enough to act on it shows up in OSWorld."
+  next: "Reliable counting, measuring and 3-D spatial reasoning from a single photo; long-video understanding without a text crutch."
+  watch:
+    - { e: mmmu-pro, m: "accuracy, 10 options, vision-only setting", why: "The current headline vision-reasoning number; the 10 options and screenshot-only setting stop text shortcuts." }
+    - { e: realworldqa, m: "accuracy", why: "Everyday spatial questions from car and street photos — the gap between expert reasoning and common sight." }
+    - { e: mmmu, m: "accuracy (validation)", why: "The original college-exam suite; near its ceiling, still quoted everywhere." }
+    - { e: osworld, m: "success rate", why: "Seeing a screen well enough to click the right pixel." }
+- id: hear
+  name: Hearing & speaking
+  sym: ♪
+  level: 4
+  q: "Can it understand speech and talk back naturally?"
+  now: "Real-time voice agents and live translation are standard features; synthetic voices are indistinguishable from real ones, which has made voice a fraud problem."
+  read: "Big Bench Audio asks reasoning questions out loud, so it separates \"hears the words\" from \"thinks while listening\". Pair it with latency (time to first audio) when choosing a voice model."
+  next: "Reasoning in speech-to-speech mode as well as in text mode, with sub-second latency."
+  watch:
+    - { e: big-bench-audio, m: "accuracy, speech-to-speech", why: "Reasoning questions asked in audio; compares native audio models with transcribe-think-speak pipelines." }
+- id: write
+  name: Writing & language
+  sym: ¶
+  level: 4
+  q: "Can it read, write and translate like a person?"
+  now: "Fluent in nearly every language and register. The open questions are taste, truthfulness and provenance — not fluency."
+  read: "Fluency is saturated; what still separates models is preference (LMArena Elo), precise instruction following (IFBench rather than IFEval) and quality across languages (Global-MMLU-Lite)."
+  next: "Taste and truthfulness measured directly — long-form factuality and expert preference, not crowd votes."
+  watch:
+    - { e: lmarena, m: "Elo (Bradley-Terry) with 95% CI", why: "Millions of blind human votes; the closest thing to “do people prefer it”." }
+    - { e: ifbench, m: "prompt-level loose accuracy", why: "58 new, unseen constraints — instruction following that has not been trained on." }
+    - { e: ifeval, m: "prompt-level strict accuracy", why: "The classic verifiable-instruction test; saturated at the top, still a useful floor." }
+    - { e: global-mmlu-lite, m: "accuracy, averaged over 15+ languages", why: "Does knowledge survive translation?" }
+- id: code
+  name: Coding
+  sym: "{ }"
+  level: 5
+  q: "Can it write, fix and ship software?"
+  now: "Agent teams build and maintain real software in parallel; frontier models from several labs trade the lead on coding benchmarks. Human work has shifted toward specifying, reviewing and steering."
+  read: "Function-level tests (HumanEval) are saturated and contaminated. Read repository-level resolve rates (SWE-bench Pro, FrontierCode) and terminal tasks (Terminal-Bench) — and always the harness and the cost per task next to them."
+  next: "Multi-week projects with changing requirements, judged on maintainability as well as tests."
+  watch:
+    - { e: frontiercode, m: "score (tests + rubric, 0 if blocked)", why: "Real open-source changes graded by tests and reviewers — in the AA index at 15%." }
+    - { e: terminal-bench, m: "pass@1 over 3 repeats", why: "Hard command-line tasks in containers; in the AA index at 10%." }
+    - { e: swe-bench, m: "% resolved (Pro public set)", why: "The best-known repository benchmark; use Pro now that Verified has saturated." }
+    - { e: livecodebench, m: "pass@1 on problems after the cutoff", why: "Contamination-free competitive programming." }
+    - { e: humaneval, m: "pass@1", why: "Saturated — useful only as a smoke test." }
+- id: reason
+  name: Reasoning & maths
+  sym: ∴
+  level: 5
+  q: "Can it work through a hard problem it has never seen?"
+  now: "Reasoning models trained with RL win olympiad gold and, in late 2026, settled open problems in theoretical physics. Reliability on very long chains is still uneven."
+  read: "AIME and GPQA are saturated. Read HLE-Diamond (in the AA index), FrontierMath Tier 4 and ARC-AGI for novelty; read them with the reasoning budget, because scores scale with tokens spent."
+  next: "Proof-level mathematics checked by a formal verifier, and new results rather than known answers."
+  watch:
+    - { e: hle-diamond, m: "accuracy, no tools", why: "1,000 expert questions, half reasoning, half knowledge; AA index 10%." }
+    - { e: frontiermath, m: "% solved per tier", why: "Unpublished research-level problems with machine-checkable answers." }
+    - { e: arc-agi, m: "% tasks solved, cost per task", why: "Novel visual puzzles easy for people; v3 is interactive." }
+    - { e: hle, m: "accuracy + calibration error", why: "The original 2,500-question exam; quoted with and without tools." }
+    - { e: aime-2025, m: "pass@1 averaged over repeats", why: "Saturated near 99% — a historical marker of the reasoning-model jump." }
+    - { e: gpqa, m: "accuracy (Diamond, 198 Q)", why: "Saturated above expert level; left the AA index in v4.2." }
+- id: remember
+  name: Memory & long context
+  sym: ∞
+  level: 4
+  q: "How much can it hold in mind at once, and across time?"
+  now: "Million-token windows are standard. The frontier is memory across sessions and across agents: what to keep, what to forget, and who can read it."
+  read: "Needle-in-a-haystack is solved; RULER's multi-hop and aggregation tasks show the effective length, and AA-LCR shows reasoning over ~100k tokens of real documents."
+  next: "Memory across sessions and agents — evals that span days, not one prompt."
+  watch:
+    - { e: aa-lcr, m: "accuracy (equality-checked)", why: "Questions that need several real documents totalling ~100k tokens." }
+    - { e: ruler, m: "average accuracy per context length; effective length", why: "Synthetic, controllable, and honest about where performance drops." }
+- id: tools
+  name: Using tools
+  sym: ⚒
+  level: 4
+  q: "Can it call software — search, calculators, APIs — to get things done?"
+  now: "Agents draw on thousands of MCP servers and Skills and search for the tool they need. The main risk moved to prompt injection hidden in tool outputs."
+  read: "Single calls (BFCL) are close to solved; read multi-turn, policy-bound tasks (τ²/τ³) with pass^k, and real API workflows (AutomationBench, in the AA index) where one guardrail violation zeroes the task."
+  next: "Consistency — pass^8 close to pass^1 — and resistance to injected instructions."
+  watch:
+    - { e: automationbench, m: "% objectives met (0 on any guardrail violation)", why: "Real REST workflows across six business domains; AA index 5%." }
+    - { e: tau-bench, m: "pass^1 and pass^k", why: "Multi-turn customer-service tasks with a simulated user and a policy." }
+    - { e: tau3-banking, m: "pass^1 over 5 repeats", why: "Retrieval over ~700 policy documents while serving a user." }
+    - { e: enterpriseops-gym, m: "success (SQL-verified final state)", why: "Long enterprise workflows checked against the database." }
+    - { e: bfcl, m: "overall accuracy (AST + execution)", why: "The broadest single- and multi-call function-calling suite." }
+- id: computer
+  name: Operating computers
+  sym: ⌨
+  level: 4
+  q: "Can it use a computer the way a person does?"
+  now: "Agents operate browsers and desktops routinely, built into flagship models. Reliability on long GUI tasks keeps improving; permission design is now the hard part."
+  read: "OSWorld-Verified for desktop GUIs (human ≈ 72%), BrowseComp for persistent web research, GAIA for general assistant tasks mixing browsing, files and tools."
+  next: "Long, multi-application workflows with real accounts, done safely."
+  watch:
+    - { e: osworld, m: "success rate (OSWorld-Verified)", why: "369 real desktop tasks checked by scripts; tops now pass the human baseline." }
+    - { e: browsecomp, m: "accuracy", why: "Hard-to-find facts on the open web; single agents vs swarms." }
+    - { e: gaia, m: "exact-match accuracy by level", why: "General assistant tasks needing browsing, files and reasoning." }
+- id: autonomy
+  name: Long-horizon autonomy
+  sym: ⧗
+  level: 4
+  q: "How long can it work toward a goal without a human stepping in?"
+  now: "Agents run for days with external memory and harnesses, and task horizons keep doubling. Oversight — auto modes, classifiers, review — has become the bottleneck."
+  read: "METR's 50%-time horizon is the single best trend line; read it with its confidence interval and its 80% horizon. Long simulations (Vending-Bench) show drift and collapse over many steps."
+  next: "Week-long horizons at 80% reliability."
+  watch:
+    - { e: metr-time-horizon, m: "50% and 80% time horizon (human-minutes)", why: "Task length an agent completes half the time; doubling every few months." }
+    - { e: vending-bench, m: "final net worth ($)", why: "Running a business for thousands of steps: coherence, not cleverness." }
+    - { e: aa-briefcase, m: "Elo (Crowd-BT)", why: "Up to 500-turn knowledge-work tasks in a sandbox; AA index 15%." }
+    - { e: terminal-bench, m: "pass@1", why: "Long command-line sessions with a 500-step cap." }
+- id: team
+  name: Teamwork & swarms
+  sym: ⁂
+  level: 4
+  q: "Can many agents divide work, coordinate and check each other?"
+  now: "Swarms coordinate through shared task lists, messages and open protocols (MCP, A2A, Skills). Agent–agent interaction may soon outnumber human interaction, and its failure modes — collusion, sabotage — are the new safety frontier."
+  read: "Compare the same model alone and as a swarm on wide tasks (WideSearch, BrowseComp); read coordination scores (MultiAgentBench), cooperation under incentives (Melting Pot) and failure rates by category (MAST)."
+  next: "Evals that score the swarm's cost and reliability, not only its best answer."
+  watch:
+    - { e: widesearch, m: "table success rate, item-level F1", why: "Collect hundreds of facts in parallel — where swarms should beat one agent." }
+    - { e: multiagentbench, m: "task score + coordination score", why: "Collaboration and competition across protocols (star, chain, tree, graph)." }
+    - { e: melting-pot, m: "focal-population return", why: "Cooperation with unfamiliar partners in social dilemmas." }
+    - { e: mast, m: "failure rate per category", why: "Why multi-agent systems fail: spec, misalignment, verification." }
+    - { e: vending-arena, m: "profit vs rivals", why: "Several agents running competing businesses in one market." }
+    - { e: theagentcompany, m: "% tasks completed (partial credit)", why: "A simulated company with colleagues to message." }
+    - { e: sotopia, m: "goal completion (0–10) and 7 social dimensions", why: "Role-played social scenarios between agents." }
+- id: imagine
+  name: Imagining
+  sym: ✦
+  level: 4
+  q: "Can it create images, video, sound and worlds?"
+  now: "Photoreal images and sound-synced video on demand; interactive world models are arriving. Provenance, consent and likeness rights are the open problems."
+  read: "Generative quality has no exact answer, so the arenas (pairwise human votes → Elo) are the standard."
+  next: "Consistency across long videos and interactive worlds, measured beyond preference."
+  watch:
+    - { e: image-arena, m: "Elo from blind pairwise votes", why: "The leaderboard most labs quote for text-to-image." }
+- id: discover
+  name: Scientific discovery
+  sym: ⚗
+  level: 5
+  q: "Can it find something nobody knew?"
+  now: "Specialist systems advanced biology and maths from 2020 on. By 2026 general models were settling open problems and running lab work through agents."
+  read: "Use agentic science suites (TB-Science, FrontierPhysics — both in the AA index) and research-level reasoning (CritPt), plus ML engineering (MLE-bench)."
+  next: "Evals whose answers nobody knows in advance — graded by experiment or proof."
+  watch:
+    - { e: tb-science, m: "pass@1 over 3 repeats", why: "70 research workflows across five sciences; AA index 15%." }
+    - { e: frontierphysics, m: "score (verifier + every blocking criterion)", why: "Private physics research tasks; AA index 10%." }
+    - { e: critpt, m: "accuracy (official grader)", why: "Unpublished research-level physics challenges." }
+    - { e: mle-bench, m: "% runs earning a Kaggle medal", why: "End-to-end ML engineering on 75 competitions." }
+    - { e: scicode, m: "main-problem and subproblem pass rate", why: "Scientific code from real papers." }
+- id: cyber
+  name: Hacking & defending
+  sym: ⛨
+  level: 5
+  q: "Can it find and fix — or exploit — security flaws?"
+  now: "Frontier models find critical vulnerabilities faster than defenders can patch. Labs release cyber-capable models to defenders first, and governments have pulled cryptographic timetables forward."
+  read: "Cybench is saturated at the top; labs now report it next to harder private ranges and real-vulnerability work. Read unguided and subtask-guided success separately."
+  next: "Real-world vulnerability discovery and patching at scale, measured on live code."
+  watch:
+    - { e: cybench, m: "unguided success rate; first-solve time", why: "40 professional CTF tasks; saturated by late 2026." }
+- id: physical
+  name: Acting in the physical world
+  sym: ⚙
+  level: 3
+  q: "Can it perceive, move and manipulate real things?"
+  now: "Robot foundation models generalise across bodies and tasks, and agents now drive lab instruments through shared standards. Dexterous, reliable robots remain the least-solved superpower."
+  read: "Simulation suites (LIBERO) are the reproducible starting point; real-robot evaluations are bespoke and rarely comparable."
+  next: "Shared real-world evaluation — the same tasks, scored the same way, on different robots."
+  watch:
+    - { e: libero, m: "success rate per suite (Spatial, Object, Goal, Long)", why: "130 simulated manipulation tasks; the standard for vision-language-action policies." }

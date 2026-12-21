@@ -1,0 +1,109 @@
+slug: scicode
+n: 17
+sym: Sc
+name: SciCode
+full: "SciCode: A Research Coding Benchmark Curated by Scientists"
+dek: 80 research problems from 16 science subfields, split into 338 coding steps that scientists checked with tests.
+dim: llm
+stage: post
+used: [post]
+family: co
+sub: Scientific coding
+year: 2024
+by: Tian et al. · UIUC and partners
+status: active
+status_s: Left the AA index in v5.0 · still run
+powers: [code, discover]
+measures: Turning scientific knowledge into correct numerical code
+format: Python functions, step by step, run against tests
+items: "80 main problems · 338 sub-problems (65 main in test)"
+metric: Sub-problem pass rate; main-problem resolve rate
+metric_s: Sub-problem pass rate
+gate_s: "All tests of a step pass"
+best: "Claude Fable 5.2 (max) 67.7% (AA)"
+aa: { span: "v2–v4.3.2", cat: "Coding" }
+links:
+  source: { u: "https://github.com/scicode-bench/SciCode", t: "scicode-bench/SciCode" }
+  paper: { u: "https://arxiv.org/abs/2407.13168", t: "arXiv 2407.13168 (NeurIPS 2024)" }
+  data: { u: "https://huggingface.co/datasets/SciCode1/SciCode", t: "SciCode1/SciCode" }
+  board: { u: "https://scicode-bench.github.io/", t: "SciCode site" }
+overview: |
+  Scientists in physics, mathematics, chemistry, biology and materials science took problems from their own research — often from papers or Nobel-winning methods — and broke each into **sub-problems**: a function to write, with a docstring, dependencies on earlier steps, and tests checked against the scientists' reference code. A main problem counts as solved only if **every step** passes.
+
+  It tests whether a model can combine domain knowledge (which equation, which boundary condition) with careful numerics. Optional scientist-written **background** text can be given; the realistic setting gives none. At launch the best model solved 4.6% of main problems. AA reported the sub-problem pass rate in its index until v5.0 (300 s execution timeout per step).
+why: |
+  It sits between textbook coding and autonomous science agents: real research steps, but with the decomposition done for the model.
+scope_in:
+  - Numerical methods, simulations and analysis in 16 subfields
+  - Chaining many dependent functions correctly
+scope_out:
+  - Planning the research or running experiments (see TB-Science, FrontierPhysics)
+defs:
+  - t: Sub-problem (step)
+    d: One function in a chain; later steps call earlier ones, so an early mistake breaks the rest.
+  - t: Background
+    d: Optional scientist-written explanation of the method; scores are reported with and without it.
+  - t: Main-problem resolve rate
+    d: Share of the 80 problems where all steps pass — much lower than the step pass rate.
+stats:
+  - { v: "80", l: "main problems" }
+  - { v: "338", l: "sub-problems" }
+  - { v: "16", l: "subfields in 5 domains" }
+  - { v: "4.6%", l: "best main-problem rate at launch" }
+  - { v: "300 s", l: "AA execution timeout per step" }
+comp:
+  title: Main problems by domain (approximate)
+  unit: problems
+  parts: [["Physics", 37], ["Mathematics", 14], ["Materials science", 11], ["Chemistry", 10], ["Biology", 8]]
+samples:
+  - t: Optics step (format)
+    id: illustrative · physics
+    kind: illustrative
+    mono: true
+    q: |
+      def propagate_gaussian_beam(w0, wavelength, z, n=1.0):
+          """Return the beam radius w(z) and radius of curvature R(z) of a
+          Gaussian beam with waist w0 (m) at distance z (m) in a medium of index n."""
+    a: "Graded by the scientists' tests, e.g. w(0) = w0 and w(z_R) = √2·w0 at the Rayleigh range."
+    ak: Graded by
+run:
+  - t: Prompt step by step
+    d: Each step's docstring plus the code of previous steps (gold or model-written, by setting).
+  - t: Generate
+    d: The model writes one function at a time.
+  - t: Execute
+    d: Run each step's tests with numerical tolerances; 300 s timeout (AA).
+  - t: Score
+    d: Sub-problem pass rate and main-problem resolve rate.
+settings:
+  - ["Background", "with or without scientist-written background"]
+  - ["Shots", "0"]
+  - ["Harness", "SciCode repository; inspect_evals `scicode`; AA in-house"]
+cmd:
+  lang: bash
+  code: |
+    inspect eval inspect_evals/scicode --model openai/gpt-4o
+formula:
+  - "\\mathrm{Step} = \\frac{1}{338}\\sum_{s} \\mathbb{1}[\\text{tests}_s\\ \\text{pass}], \\qquad \\mathrm{Main} = \\frac{1}{80}\\sum_{p} \\prod_{s \\in p} \\mathbb{1}[\\text{tests}_s\\ \\text{pass}]"
+vars:
+  - ["s \\in p", "the steps of main problem p"]
+metrics:
+  - { n: Sub-problem pass rate, head: true, d: "Share of steps whose tests pass (AA's number).", r: "0–100% · higher" }
+  - { n: Main-problem resolve rate, d: "All steps of a problem pass.", r: "0–100% · higher" }
+gate:
+  pass: "**Step:** every test passes within tolerance. **Problem:** every step passes."
+  fail: "**Model:** a high step rate with a low main rate means it cannot chain long computations reliably."
+  marks:
+    - { v: 4.6, l: "best main-problem rate at launch (2024)", k: chance }
+    - { v: 67.7, l: "best sub-problem rate on AA", k: sota }
+board:
+  prov: aa
+  aa: scicode
+takeaways:
+  - SciCode decomposes **real research code into tested steps** written by scientists.
+  - Distinguish the **step pass rate** (AA) from the **whole-problem** rate — the second is far lower.
+  - It left the AA index in v5.0 as agentic science evals (TB-Science, FrontierPhysics) took over.
+refs:
+  - ["Tian et al., SciCode (NeurIPS 2024 D&B)", "https://arxiv.org/abs/2407.13168"]
+  - ["SciCode project site and leaderboard", "https://scicode-bench.github.io/"]
+  - ["Artificial Analysis — SciCode", "https://artificialanalysis.ai/evaluations/scicode"]

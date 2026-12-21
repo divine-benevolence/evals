@@ -1,0 +1,113 @@
+slug: mle-bench
+n: 48
+sym: Ml
+name: MLE-bench
+full: "MLE-bench: Evaluating Machine Learning Agents on Machine Learning Engineering"
+dek: 75 Kaggle competitions run offline; an agent earns a medal if its submission would have placed on the real human leaderboard.
+dim: agent
+stage: agent
+used: [agent]
+family: sc
+sub: ML engineering
+year: 2024
+by: Chan et al. · OpenAI
+status: active
+status_s: Leaderboard frozen since 24 Apr 2026 · top ~64% any medal
+powers: [discover, code, autonomy]
+measures: End-to-end ML engineering — data prep, training, tuning, submission
+format: Agent in a GPU container produces a submission file
+items: "75 competitions (22 in the Lite split)"
+metric: Any-medal rate
+metric_s: Any medal (%)
+gate_s: "Bronze or better vs Kaggle humans"
+best: "Famou-Agent 2.0 64.44% any medal (official board)"
+links:
+  source: { u: "https://github.com/openai/mle-bench", t: "openai/mle-bench" }
+  paper: { u: "https://arxiv.org/abs/2410.07095", t: "arXiv 2410.07095 (ICLR 2025)" }
+  board: { u: "https://github.com/openai/mle-bench#leaderboard", t: "MLE-bench leaderboard (README)" }
+overview: |
+  OpenAI took **75 real Kaggle competitions** — tabular, vision, NLP, time series — with their data, rules and grading code, and re-created them offline. The agent gets the description and data in a container with a GPU, and has **24 hours** to produce a submission. The submission is scored with the competition's own metric and placed against the **real human leaderboard**: a score that would have earned bronze, silver or gold counts as a medal.
+
+  At launch the best setup (o1-preview with the AIDE scaffold) earned a medal in 16.9% of competitions. Two years later the top entries — agent systems on frontier models — exceed 60%. The official leaderboard stopped taking submissions on 24 April 2026 while a fairer submission process is designed.
+why: |
+  Training models is itself a key research skill; MLE-bench measures it against real human competitors with real metrics.
+scope_in:
+  - Data cleaning, feature engineering, model training and tuning
+  - Working within a compute and time budget
+scope_out:
+  - Novel research ideas (the tasks are known competitions)
+defs:
+  - t: Medal threshold
+    d: The score that would have placed bronze, silver or gold on the competition's private leaderboard at the time.
+  - t: Any-medal rate
+    d: Share of competitions where the agent's submission reaches at least bronze.
+  - t: Lite split
+    d: 22 low-complexity competitions for cheaper runs.
+stats:
+  - { v: "75", l: "competitions" }
+  - { v: "22", l: "in MLE-bench Lite" }
+  - { v: "24 h", l: "per competition (default)" }
+  - { v: "1 GPU", l: "A10 class in the paper" }
+  - { v: "16.9%", l: "best at launch" }
+samples:
+  - t: A competition
+    id: illustrative (format)
+    kind: illustrative
+    q: "\"Predict the probability that each customer will churn. Data: train.csv (1.2M rows), test.csv. Metric: ROC-AUC. Submit submission.csv with id,prob.\""
+    a: "The grader computes ROC-AUC on held-out labels and compares with the original leaderboard's medal cut-offs."
+    ak: Graded by
+run:
+  - t: Prepare
+    d: Competition data split as in the original, offline, with the grader.
+  - t: Agent works
+    d: Scaffold (AIDE, OpenHands, custom) with GPU and 24 h.
+  - t: Grade
+    d: Competition metric on held-out labels.
+  - t: Place
+    d: Compare with the human leaderboard's medal thresholds.
+settings:
+  - ["Seeds", "several per competition (paper used 3+)"]
+  - ["Hardware", "reported with the score"]
+cmd:
+  lang: bash
+  code: |
+    git clone https://github.com/openai/mle-bench && cd mle-bench && pip install -e .
+    mlebench prepare --lite && mlebench grade --submission submissions.jsonl --output-dir results/
+formula:
+  - "\\mathrm{AnyMedal} = \\frac{1}{75}\\sum_{c=1}^{75}\\mathbb{1}\\left[\\mathrm{score}_c(\\hat{y}) \\succeq \\tau_c^{\\text{bronze}}\\right]"
+vars:
+  - ["\\tau_c^{\\text{bronze}}", "bronze threshold of competition c (direction depends on the metric)"]
+metrics:
+  - { n: Any medal, head: true, d: "Share of competitions with ≥ bronze.", r: "0–100% · higher" }
+  - { n: Gold medal rate, d: "Share reaching gold.", r: "0–100% · higher" }
+  - { n: Valid submission rate, d: "Share producing a gradable file at all.", r: "0–100% · higher" }
+gate:
+  pass: "**Competition:** submission reaches the bronze threshold."
+  fail: "**Competition:** no valid submission, or below bronze."
+  marks:
+    - { v: 16.9, l: "o1-preview + AIDE (2024)", k: gate }
+    - { v: 64.44, l: "top of the frozen board", k: sota }
+board:
+  prov: reported
+  src: "openai/mle-bench README leaderboard; AlphaSignal summary (2026)"
+  date: "Feb–Apr 2026"
+  unit: "%"
+  tiers:
+    frontier:
+      - ["Famou-Agent 2.0 (Baidu)", 64.44, "Gemini 3 Pro Preview per some sources — verify"]
+      - ["AIBuildAI (Claude Opus 4.6)", 63.11, "official board"]
+      - ["MARS+ (Google Cloud AI Research)", 62.67, "official board"]
+    large: "Entries are agent systems on closed models; no open-weights-only entry near the top."
+    medium: No reliable result found.
+    small: No reliable result found.
+  note: The board has not accepted submissions since 24 Apr 2026, so newer models are absent.
+hist:
+  - ["2024-10", 16.9, "o1-preview + AIDE"]
+  - ["2026-02", 64.44, "Famou-Agent 2.0"]
+takeaways:
+  - MLE-bench places agents on **real Kaggle leaderboards** — a medal means beating many human teams.
+  - Scores depend heavily on the **scaffold, hardware and time**; compare like with like.
+  - The board is **frozen**; the frontier was above 60% any-medal in early 2026.
+refs:
+  - ["Chan et al., MLE-bench (ICLR 2025)", "https://arxiv.org/abs/2410.07095"]
+  - ["openai/mle-bench (leaderboard in README)", "https://github.com/openai/mle-bench"]

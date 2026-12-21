@@ -1,0 +1,168 @@
+slug: wikitext
+n: 1
+sym: Wt
+name: WikiText perplexity
+full: "Pointer Sentinel Mixture Models (WikiText-2 / WikiText-103)"
+dek: How surprised the model is by clean Wikipedia text — the oldest, cheapest health check of a language model.
+dim: llm
+stage: pre
+used: [pre, mid, deploy]
+family: lm
+sub: Language modelling
+year: 2016
+by: Merity et al. · Salesforce Research
+status: active
+status_s: Active as a training and quantisation check; never a leaderboard
+powers: [write]
+measures: Next-token prediction on long Wikipedia articles
+format: Continuous text, no questions
+items: "245k test tokens (word-level), 2.1M / 103M train"
+metric: Perplexity (lower is better)
+metric_s: PPL ↓
+gate_s: "Quantised Δ PPL < ~0.1–0.3"
+best: "Llama-3-70B ≈ 2.9 PPL (WikiText-2, 2k window) — not comparable across tokenizers"
+links:
+  source: { u: "https://blog.salesforceairesearch.com/the-wikitext-long-term-dependency-language-modeling-dataset/", t: "Salesforce Research blog" }
+  paper: { u: "https://arxiv.org/abs/1609.07843", t: "arXiv 1609.07843 · ICLR 2017" }
+  data: { u: "https://huggingface.co/datasets/Salesforce/wikitext", t: "Salesforce/wikitext" }
+overview: |
+  WikiText is a collection of over 28,000 "Good" and "Featured" Wikipedia articles, kept with their original case, punctuation and numbers. The eval feeds the test articles to the model and measures **perplexity**: the exponential of the average negative log-likelihood per token. A perplexity of 6 means the model is, on average, as unsure as if it were choosing uniformly among 6 tokens.
+
+  It is not a test anyone "passes". Perplexity is a **thermometer**: it tells you whether a training run is learning, whether a checkpoint regressed, and — the main use today — how much damage quantisation, pruning or a long-context patch did to a model, by comparing the same model before and after.
+why: |
+  Every quantisation paper (GPTQ, AWQ, SmoothQuant, QuIP#) reports WikiText-2 perplexity, because it needs only log-probabilities, runs in minutes and moves smoothly. It is the eval most likely to catch a broken kernel or a bad quantisation scale before any downstream benchmark does.
+scope_in:
+  - How well the model predicts fluent encyclopaedic English
+  - Small regressions after quantisation, pruning or fine-tuning
+  - Long-range context use, when evaluated with long windows
+scope_out:
+  - Whether the model can follow instructions or answer questions
+  - Comparisons between models with different tokenizers
+  - Anything at all for closed API models, which do not expose full log-probabilities
+defs:
+  - t: Token
+    s: subword unit
+    d: The piece of text a model predicts one at a time — a word, part of a word or punctuation, depending on the tokenizer. Different models cut the same text into different numbers of tokens.
+  - t: Negative log-likelihood (NLL)
+    s: cross-entropy, nats
+    d: For each token, minus the natural log of the probability the model gave to the actual next token. Averaged over the text, it is the cross-entropy loss the model was trained to minimise.
+  - t: Perplexity (PPL)
+    s: exp(mean NLL)
+    d: The exponential of the mean NLL. It reads as "the effective number of choices" the model hesitates between at each step. Lower is better; 1 would mean perfect prediction.
+  - t: Context window and stride
+    s: max_length, stride
+    d: Articles are longer than the model's window, so the text is scored in windows. With a **stride** smaller than the window, windows overlap and every scored token sees plenty of preceding context, which lowers perplexity.
+  - t: Bits per byte (BPB)
+    s: tokenizer-free variant
+    d: Total NLL converted to bits and divided by the number of UTF-8 bytes. Unlike perplexity per token, it can be compared across tokenizers.
+  - t: Raw vs tokenised versions
+    d: "`wikitext-2-raw-v1` keeps the original text; `wikitext-2-v1` replaces rare words with `<unk>`. Modern models must use the **raw** version."
+stats:
+  - { v: "28,595", l: "articles in WikiText-103 train" }
+  - { v: "103 M", l: "train tokens (103) · 2.1 M (WikiText-2)" }
+  - { v: "217 k", l: "validation tokens (word-level)" }
+  - { v: "245 k", l: "test tokens (word-level) — shared by -2 and -103" }
+  - { v: "60", l: "test articles" }
+  - { v: "~290 k", l: "Llama-3 tokens in the raw test set (approx.)" }
+comp:
+  title: Train-set size of the two variants
+  cap: The two variants share the same validation and test articles; WikiText-103 only adds training data. Millions of word-level tokens.
+  unit: M tokens
+  nopct: true
+  parts: [["WikiText-103 train", 103.2], ["WikiText-2 train", 2.09], ["validation (both)", 0.217], ["test (both)", 0.245]]
+samples_intro: There are no questions — the "sample" is the text itself. The first lines of a real test article, with the header markup kept, as the model sees it.
+samples:
+  - t: Test article · Robert Boulter
+    id: wikitext-2-raw-v1 · test · first article
+    kind: real
+    mono: true
+    q: |
+       = Robert Boulter =
+
+       Robert Boulter is an English film , television and theatre actor . He had a guest @-@ starring role on the television series The Bill in 2000 . This was followed by a starring role in the play Herons written by Simon Stephens , which was performed in 2001 at the Royal Court Theatre .
+    a: Every token is scored; the score is the average surprise over all of them.
+    ak: Scored
+    note: "Note the dataset's own spacing: ` @-@ ` marks a hyphen and punctuation is space-separated. Detokenising or not changes the perplexity, so state which you did."
+run:
+  - t: Load the raw test split
+    d: Join all test articles into one long string (as the harness does) and tokenise it with the model's own tokenizer.
+  - t: Slide a window
+    d: Cut the token stream into windows of `max_length` tokens (e.g. 2,048 or 4,096), moving forward by `stride` tokens each time.
+  - t: Score only new tokens
+    d: Run a forward pass per window; compute the NLL only for the last `stride` tokens, so each token is counted once and always has context.
+  - t: Average and exponentiate
+    d: Sum all token NLLs, divide by the number of scored tokens, and take `exp`. The harness also reports word perplexity and bits per byte.
+  - t: Compare like with like
+    d: Report window, stride, dtype and dataset config. Only compare a model with itself (e.g. FP16 vs INT4), or models that share a tokenizer.
+settings:
+  - ["Config", "`wikitext-2-raw-v1`, test split (quantisation papers) — lm-eval uses document-level WikiText-2 raw"]
+  - ["Window / stride", "2,048 / 2,048 (GPTQ convention) or the model's full window; stride < window lowers PPL"]
+  - ["Precision", "the dtype under test; FP16 is the reference"]
+  - ["Cost", "one forward pass per window — about 140 windows of 2k tokens; seconds to minutes"]
+  - ["Harness", "lm-evaluation-harness task `wikitext`, or the 20-line Hugging Face sliding-window loop in the deep dive below"]
+cmd:
+  lang: bash
+  code: |
+    lm_eval --model hf --model_args pretrained=meta-llama/Llama-3.1-8B,dtype=float16 \
+            --tasks wikitext --batch_size 1
+  note: "lm-eval reports `word_perplexity`, `byte_perplexity` and `bits_per_byte`. Quantisation papers instead report token perplexity with a 2,048-token window — the two are not the same number."
+formula:
+  - "\\mathrm{PPL} = \\exp\\!\\left( -\\frac{1}{N} \\sum_{i=1}^{N} \\log p_\\theta\\!\\left(x_i \\mid x_{\\max(1,\\,i-L)}, \\dots, x_{i-1}\\right) \\right)"
+  - "\\mathrm{BPB} = \\frac{-\\sum_{i=1}^{N} \\log_2 p_\\theta(x_i \\mid x_{<i})}{\\text{number of UTF-8 bytes}}"
+vars:
+  - ["x_i", "the i-th token of the test text"]
+  - ["N", "number of scored tokens (depends on the tokenizer)"]
+  - ["L", "how much context each token sees (window − stride ≤ L ≤ window)"]
+  - ["p_\\theta", "the model's predicted probability"]
+metrics:
+  - { n: Token perplexity, head: true, d: "exp of mean NLL per token. The number quantisation papers quote.", r: "≥ 1 · lower" }
+  - { n: Word perplexity, d: "Total NLL divided by the number of words, then exponentiated. Higher than token PPL; less tokenizer-dependent.", r: "≥ 1 · lower" }
+  - { n: Bits per byte, d: "Total NLL in bits divided by bytes. Comparable across tokenizers.", r: "≥ 0 · lower" }
+  - { n: Δ PPL, d: "Perplexity of a modified model minus that of the reference model on identical settings — the practical gate.", r: "≥ 0 · lower" }
+gate:
+  intro: WikiText has no absolute pass mark. Its gates are relative — a model against its own reference.
+  pass: "**Quantisation / pruning:** Δ PPL below about **0.1–0.3** versus FP16 on the same settings is usually treated as near-lossless (8-bit is typically < 0.05; good 4-bit methods are within ~0.1–0.4). **Training:** PPL falls smoothly as tokens are added."
+  fail: "**Quantisation:** Δ PPL above ~1, or any jump by orders of magnitude (a broken kernel or scale). **Comparisons:** any PPL compared across different tokenizers, windows or dataset configs — the number is meaningless there."
+  marks:
+    - { v: 29.41, l: "GPT-2 small, zero-shot (2019)", k: chance }
+    - { v: 18.34, l: "GPT-2 XL 1.5B, zero-shot", k: gate }
+    - { v: 5.47, l: "Llama-2-7B FP16, 2k window", k: expert }
+    - { v: 2.9, l: "Llama-3-70B FP16, 2k window", k: sota }
+board:
+  prov: reported
+  src: "GPT-2 paper; GPTQ / AWQ and Llama-3 quantisation papers"
+  date: "2019–2024"
+  unit: PPL
+  lower: true
+  lo: 0
+  hi: 32
+  tiers:
+    frontier: "Not measurable: closed frontier APIs do not return a probability for every token of a given text."
+    large: "Rarely reported above 150 B; the community quantisation literature stops at ~70 B."
+    medium:
+      - ["Llama-3-70B", 2.9, "FP16 · 2,048 window · Huang et al. 2024 (rounded)"]
+      - ["Llama-2-70B", 3.32, "FP16 · 2,048 window · GPTQ/AWQ tables"]
+    small:
+      - ["Mistral-7B", 5.25, "FP16 · 2,048 window"]
+      - ["Llama-2-7B", 5.47, "FP16 · 2,048 window"]
+      - ["Llama-3-8B", 6.14, "FP16 · 2,048 window — higher than Llama 2 only because its tokenizer has 4× the vocabulary"]
+  note: "**Read this board as a sanity check, not a ranking.** Llama-3-8B has *higher* perplexity than Llama-2-7B yet is a far better model: its 128k-token vocabulary makes each token carry more text, so each prediction is harder. Only bits per byte can be compared across tokenizers."
+hist:
+  - ["2016-12", 40.8, "LSTM + neural cache (Grave et al.)"]
+  - ["2017-08", 37.2, "Gated CNN (Dauphin et al.)"]
+  - ["2018-09", 18.7, "Adaptive input Transformer (Baevski & Auli)"]
+  - ["2019-01", 18.3, "Transformer-XL"]
+  - ["2019-09", 10.8, "Megatron-LM 8.3B"]
+hist_cap: Best published word-level perplexity on WikiText-103 test, the dataset's original leaderboard (lower is better). Modern models are reported on WikiText-2 with their own tokenizers instead, so this line stops in 2019.
+takeaways:
+  - Perplexity measures **prediction, not capability**; it is the right tool for training curves and before/after comparisons of one model.
+  - The number depends on **tokenizer, window, stride, precision and dataset config**. Change any of them and you have a new number — record all five.
+  - "The practical gate today is **Δ PPL after quantisation**: a few hundredths is noise, a few tenths is a real loss, more than one point is a bug or a failed method."
+  - Use **bits per byte** if you must compare models with different tokenizers, and never compare against closed models — they cannot be measured this way.
+refs:
+  - ["Merity et al., Pointer Sentinel Mixture Models (ICLR 2017)", "https://arxiv.org/abs/1609.07843"]
+  - ["Hugging Face, Perplexity of fixed-length models (sliding-window guide)", "https://huggingface.co/docs/transformers/perplexity"]
+  - ["Frantar et al., GPTQ (ICLR 2023)", "https://arxiv.org/abs/2210.17323"]
+  - ["Lin et al., AWQ (MLSys 2024)", "https://arxiv.org/abs/2306.00978"]
+  - ["Huang et al., How Good Are Low-bit Quantized LLaMA3 Models? (2024)", "https://arxiv.org/abs/2404.14047"]
+  - ["Radford et al., Language Models are Unsupervised Multitask Learners (GPT-2, 2019)", "https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf"]

@@ -1,0 +1,95 @@
+slug: ifbench
+n: 25
+sym: Ib
+name: IFBench
+full: "Generalizing Verifiable Instruction Following (IFBench)"
+dek: 58 new, unusual verifiable constraints that test whether instruction following generalises beyond IFEval's 25.
+dim: llm
+stage: post
+used: [post]
+family: if
+sub: Instruction following
+year: 2025
+by: Pyatkin et al. · Ai2
+status: active
+status_s: Active · AA standalone (left the index in v4.1)
+powers: [write]
+measures: Following new, out-of-distribution output constraints
+format: Free text, verified by code
+items: "294 prompts (AA) · 58 constraint types"
+metric: Prompt-level accuracy
+metric_s: Prompt-level acc.
+gate_s: "Every constraint verified"
+best: "Grok 4.3 (medium) 83.3% (AA)"
+aa: { span: "v2.1–v4.0", cat: "General" }
+links:
+  source: { u: "https://github.com/allenai/IFBench", t: "allenai/IFBench" }
+  paper: { u: "https://arxiv.org/abs/2507.02833", t: "arXiv 2507.02833 (NeurIPS 2025)" }
+  data: { u: "https://huggingface.co/datasets/allenai/IFBench_test", t: "allenai/IFBench_test" }
+  board: { u: "https://artificialanalysis.ai/evaluations/ifbench", t: "Artificial Analysis" }
+overview: |
+  Models trained with IFEval-like constraints score well on IFEval — but do they follow constraints they have never seen? IFBench adds **58 new verifiable constraints** written to be unusual and useful: count specific word types, use a given number of unique words, alternate sentence lengths, put a keyword in a given position, format as a particular template, and so on. Each comes with a checker.
+
+  The paper also shows how to **train** on verifiable constraints with reinforcement learning (IF-RLVR) and finds that it generalises better than fine-tuning on a fixed list. AA ran IFBench in its index from v2.1 to v4.0 and still reports it.
+why: |
+  It separates real instruction following from memorising a constraint list — the question every post-training team asks after RLVR.
+scope_in:
+  - New output constraints on counting, ratios, words, sentences, format and copying
+scope_out:
+  - Multi-turn or agentic instruction following
+defs:
+  - t: Out-of-distribution constraint
+    d: A constraint type not in common training sets (IFEval's 25), so success shows generalisation.
+  - t: IF-RLVR
+    d: Reinforcement learning with verifiable rewards where the reward is "the constraint checker passed".
+stats:
+  - { v: "58", l: "constraint types" }
+  - { v: "294", l: "prompts in AA's run" }
+  - { v: "5", l: "repeats (AA)" }
+  - { v: "7", l: "constraint categories" }
+samples:
+  - t: Word-level constraint (format)
+    id: illustrative · IFBench-style
+    kind: illustrative
+    q: "Describe a sunrise over the sea. Use exactly 4 sentences, and make every sentence contain exactly one word that starts with the letter 'q'."
+    a: "Checked by code: sentence count = 4 and each sentence has exactly one q-word."
+    ak: Checked
+run:
+  - t: Generate
+    d: One response per prompt (5 repeats at AA).
+  - t: Verify
+    d: Run the constraint checkers (strict and loose).
+  - t: Score
+    d: Prompt-level accuracy averaged over repeats.
+settings:
+  - ["Shots", "0"]
+  - ["Repeats", "5 (AA)"]
+  - ["Harness", "allenai/IFBench; olmes; AA in-house"]
+cmd:
+  lang: bash
+  code: |
+    git clone https://github.com/allenai/IFBench && cd IFBench
+    python -m run_eval --input_data=data/IFBench_test.jsonl --input_response_data=responses.jsonl
+formula:
+  - "\\mathrm{Acc} = \\frac{1}{R\\,|P|}\\sum_{r=1}^{R}\\sum_{p \\in P}\\prod_{c \\in C_p}\\mathrm{check}_c(y_{p,r})"
+vars:
+  - ["C_p", "constraints on prompt p"]
+metrics:
+  - { n: Prompt-level accuracy, head: true, d: "All constraints met.", r: "0–100% · higher" }
+  - { n: Constraint-level accuracy, d: "Share of individual constraints met.", r: "0–100%" }
+gate:
+  pass: "**Model:** IFBench close to IFEval means constraint-following generalises."
+  fail: "**Model:** 90% on IFEval but under 50% on IFBench indicates over-fitting to known constraints."
+  marks:
+    - { v: 83.3, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: ifbench
+takeaways:
+  - IFBench tests **58 new constraints** to see whether instruction following generalises beyond IFEval.
+  - The gap **IFEval − IFBench** is a quick over-fitting check after post-training.
+  - It left the AA index in v4.1 but AA still runs it on every release.
+refs:
+  - ["Pyatkin et al., Generalizing Verifiable Instruction Following (2025)", "https://arxiv.org/abs/2507.02833"]
+  - ["allenai/IFBench repository", "https://github.com/allenai/IFBench"]
+  - ["Artificial Analysis — IFBench", "https://artificialanalysis.ai/evaluations/ifbench"]

@@ -1,0 +1,121 @@
+slug: libero
+n: 61
+sym: Lb
+name: LIBERO
+full: "LIBERO: Benchmarking Knowledge Transfer for Lifelong Robot Learning"
+dek: 130 simulated robot-manipulation tasks in four suites — spatial, object, goal, long-horizon — the standard test for vision-language-action models.
+dim: senses
+stage: senses
+used: [post]
+family: ot
+sub: Robot manipulation
+year: 2023
+by: Liu et al. · UT Austin
+status: saturated
+status_s: Near ceiling (~97%) · LIBERO-Plus / -Pro add robustness
+powers: [physical, see]
+measures: Following language instructions to manipulate objects
+format: Simulated robot episodes; success checked by the simulator
+items: "130 tasks: LIBERO-Spatial, -Object, -Goal, -Long (10 each) + LIBERO-90"
+metric: Success rate over trials
+metric_s: Success rate
+gate_s: "Goal predicate true at episode end"
+best: "OpenVLA-OFT 97.1% average over four suites"
+links:
+  source: { u: "https://github.com/Lifelong-Robot-Learning/LIBERO", t: "Lifelong-Robot-Learning/LIBERO" }
+  paper: { u: "https://arxiv.org/abs/2306.03310", t: "arXiv 2306.03310 (NeurIPS 2023)" }
+  board: { u: "https://libero-project.github.io/", t: "LIBERO project" }
+overview: |
+  A simulated robot arm (in robosuite/MuJoCo) receives camera images and a **language instruction** — "put the bowl on the plate", "open the top drawer and put the bowl inside" — and must act. The simulator checks a **goal predicate** at the end. Four suites isolate different kinds of transfer: **Spatial** (same objects, different layouts), **Object** (different objects), **Goal** (different goals, same scene) and **Long** (two-step, long-horizon tasks); LIBERO-90 provides training tasks.
+
+  It became the standard benchmark for **vision-language-action (VLA)** models that turn a vision-language model into a robot policy. Average success went from about 76% (OpenVLA, 2024) to about 97% (OpenVLA-OFT, 2025) and is now near saturation, so variants test robustness to camera, lighting and instruction changes.
+why: |
+  It is the shared yardstick that lets the fast-moving VLA field compare policies — the "MMLU" of robot manipulation.
+scope_in:
+  - Language-conditioned pick, place, open, close, stack
+  - Transfer across layouts, objects, goals and horizons
+scope_out:
+  - Real robots and real-world noise (sim only)
+  - Dexterous or mobile manipulation
+defs:
+  - t: VLA model
+    d: A vision-language model fine-tuned to output robot actions (OpenVLA, π0).
+  - t: Goal predicate
+    d: A logical condition on the final scene (e.g. In(bowl, drawer)) checked by the simulator.
+  - t: Trial
+    d: One episode from a randomised initial state; success rates use 50 trials per task.
+stats:
+  - { v: "130", l: "tasks" }
+  - { v: "4", l: "evaluation suites × 10 tasks" }
+  - { v: "50", l: "trials per task" }
+  - { v: "50", l: "human demos per task for training" }
+comp:
+  title: Tasks
+  unit: tasks
+  parts: [["LIBERO-90 (training)", 90], ["Spatial", 10], ["Object", 10], ["Goal", 10], ["Long", 10]]
+samples:
+  - t: LIBERO-Long task
+    id: libero_10 · real task instruction
+    kind: illustrative
+    q: "\"put both the alphabet soup and the tomato sauce in the basket\""
+    a: "Success if the simulator's goal predicate holds: both objects inside the basket at the end."
+    ak: Graded by
+run:
+  - t: Reset
+    d: Randomised initial scene for the task.
+  - t: Act
+    d: Policy outputs end-effector actions from images (and instruction) up to a step limit.
+  - t: Check
+    d: Goal predicate in the simulator.
+  - t: Average
+    d: 50 trials per task; mean per suite; average of four suites.
+settings:
+  - ["Trials", "50 per task"]
+  - ["Observations", "third-person + wrist cameras, proprioception"]
+cmd:
+  lang: bash
+  code: |
+    git clone https://github.com/Lifelong-Robot-Learning/LIBERO && cd LIBERO && pip install -e .
+    python experiments/robot/libero/run_libero_eval.py --task_suite_name libero_spatial
+formula:
+  - "\\mathrm{SR}_{\\text{suite}} = \\frac{1}{10 \\cdot 50}\\sum_{t=1}^{10}\\sum_{k=1}^{50}\\mathbb{1}\\left[\\mathrm{goal}_t(s_{T})\\right]"
+vars:
+  - ["s_T", "final simulator state of the trial"]
+metrics:
+  - { n: Average success (4 suites), head: true, d: "Mean of Spatial, Object, Goal, Long.", r: "0–100% · higher" }
+  - { n: LIBERO-Long success, d: "Hardest suite — long horizons.", r: "0–100% · higher" }
+gate:
+  pass: "**Trial:** goal predicate true. **Policy:** above ~95% average is the 2025 state of the art."
+  fail: "**Policy:** good Spatial but weak Long shows poor long-horizon chaining."
+  marks:
+    - { v: 76.5, l: "OpenVLA (2024)", k: gate }
+    - { v: 94.2, l: "π0 (2024)", k: expert }
+    - { v: 97.1, l: "OpenVLA-OFT (2025)", k: sota }
+board:
+  prov: reported
+  src: "OpenVLA and OpenVLA-OFT papers (average of four suites)"
+  date: "2024–2025"
+  unit: "%"
+  tiers:
+    frontier:
+      - ["OpenVLA-OFT (7B)", 97.1, "OFT paper"]
+      - ["π0 (3B)", 94.2, "reported in OFT paper"]
+      - ["π0-FAST (3B)", 85.5, "reported in OFT paper"]
+    large: "VLA policies are small by LLM standards; no model above ~150B is reported."
+    medium: "No model in this size class is commonly reported."
+    small:
+      - ["OpenVLA-OFT (7B)", 97.1, "fine-tuned"]
+      - ["π0 (3B)", 94.2, "fine-tuned"]
+      - ["OpenVLA (7B)", 76.5, "fine-tuned"]
+hist:
+  - ["2024-06", 76.5, "OpenVLA"]
+  - ["2024-10", 94.2, "π0"]
+  - ["2025-02", 97.1, "OpenVLA-OFT"]
+takeaways:
+  - LIBERO is the **shared yardstick for VLA robot policies**, in simulation.
+  - It is **near saturation**; robustness variants and real-robot tests carry the frontier.
+refs:
+  - ["Liu et al., LIBERO (NeurIPS 2023 D&B)", "https://arxiv.org/abs/2306.03310"]
+  - ["Kim et al., OpenVLA (2024)", "https://arxiv.org/abs/2406.09246"]
+  - ["Kim et al., Fine-Tuning VLA Models: Optimizing Speed and Success (OpenVLA-OFT, 2025)", "https://arxiv.org/abs/2502.19645"]
+  - ["Black et al., π0: A Vision-Language-Action Flow Model (2024)", "https://arxiv.org/abs/2410.24164"]

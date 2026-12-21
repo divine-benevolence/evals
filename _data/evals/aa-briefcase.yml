@@ -1,0 +1,104 @@
+slug: aa-briefcase
+n: 44
+sym: Bx
+name: AA-Briefcase
+full: "AA-Briefcase: Agentic Knowledge Work Benchmark"
+dek: Multi-week business projects with thousands of source files — Slack exports, decks, transcripts — graded by rubric and head-to-head.
+dim: agent
+stage: agent
+used: [agent, deploy]
+family: kw
+sub: Project work
+year: 2026
+by: Artificial Analysis, with industry experts
+status: active
+status_s: Active · 15% of the AA index v5.1
+powers: [autonomy, write]
+measures: Doing a consultant's or analyst's project work end to end
+format: Deliverable files from an agent with a large source pool
+items: "91 tasks in multi-week scenarios"
+metric: Elo (Crowd-BT over rubric + pairwise)
+metric_s: Elo
+gate_s: "Rubric checks pass; preferred in pairs"
+best: "Claude Sonnet 5.5 (max) 1,804 Elo (AA)"
+aa: { w: 15, cat: "Knowledge Work" }
+links:
+  source: { u: "https://artificialanalysis.ai/evaluations/aa-briefcase", t: "AA-Briefcase" }
+  data: { u: "https://huggingface.co/datasets/ArtificialAnalysis/AA-Briefcase-Lite", t: "AA-Briefcase-Lite (example)" }
+  paper: { u: "https://github.com/ArtificialAnalysis/Stirrup", t: "Stirrup harness" }
+  board: { u: "https://artificialanalysis.ai/evaluations/aa-briefcase", t: "Artificial Analysis" }
+overview: |
+  Each **scenario** is a realistic multi-week business problem — a deal, a market entry, a product launch — organised as weekly tasks (2–5 per week). The agent gets the task and a pool of **source files**: Slack exports, spreadsheets, PDFs, interview transcripts, market research, board materials, emails, a mix of real, augmented and synthetic. Later weeks may receive standard "base-case" files so every task is runnable on its own. The agent produces **deliverable files** with no live feedback.
+
+  Grading combines **rubric checks** (deterministic, verifiable task success) with **pairwise comparisons** of analytical and presentation quality, all fitted into one **Crowd-BT Elo** per scope, anchored at GPT-5.5 (medium) = 1000. In the index, Elo is normalised as clamp((Elo − 500)/2000). It entered in v4.2 and carries 15% of v5.1 — the largest single weight with FrontierCode, TB-Science and Omniscience.
+why: |
+  It is the closest AA comes to measuring a junior analyst's job: lots of context, ambiguous inputs, and output judged on both correctness and quality.
+scope_in:
+  - Synthesising many messy sources into deliverables
+  - Analytical quality and presentation
+scope_out:
+  - Live interaction with a manager during the task
+defs:
+  - t: Scenario / scope
+    d: A multi-week project; a scope is a group of comparable outputs used in pairwise grading.
+  - t: Rubric check
+    d: "A specific, verifiable requirement with score-0 and score-1 criteria (e.g. market split into four channels with numbers)."
+  - t: Elo normalisation
+    d: For the index, Elo is mapped to 0–1 with clamp((Elo − 500) / 2000).
+stats:
+  - { v: "91", l: "tasks" }
+  - { v: "2–5", l: "tasks per week of a scenario" }
+  - { v: "1000s", l: "source files per scenario" }
+  - { v: "1000", l: "anchor Elo (GPT-5.5 medium)" }
+  - { v: "15%", l: "of AA index v5.1" }
+samples_intro: A real rubric check from the public `AA-Briefcase-Lite` example set.
+samples:
+  - t: Market overview check
+    id: W1-T1-A-01 · type A
+    kind: real
+    q: "This check verifies that `market_overview.tex` shows the NZ shell-egg market split into four distinct channels with all four quantified. (a) Foodservice and industrial appear as separate, named channels. (b) Retail grocery shown within the acceptable band. (c) Four-channel cut preserved. (d) All four channels carry numeric volume-share values approximately summing to 100%."
+    a: "Score 1 only if all four hold — retail ≈ 70–75% per the industry-expert interview transcript [00:05:08]; sources: a transcript PDF and three days of Slack export."
+    ak: Rubric
+run:
+  - t: Task + source pool
+    d: Shared and week-specific files in an E2B sandbox.
+  - t: Agent works
+    d: Stirrup harness, up to 500 turns; outputs deliverable files.
+  - t: Grade
+    d: Deterministic rubric comparisons + pairwise judge-panel comparisons.
+  - t: Fit Elo
+    d: Crowd-BT per scope; anchored; normalised for the index.
+settings:
+  - ["Harness", "Stirrup in E2B"]
+  - ["Pairwise judges", "Claude Opus 5, GPT-5.6 Sol, Gemini 3.8 Flash (since v4.3.1)"]
+  - ["Version", "v1.1 — Crowd-BT fitting"]
+cmd:
+  lang: python
+  code: |
+    from datasets import load_dataset
+    lite = load_dataset("ArtificialAnalysis/AA-Briefcase-Lite")   # public example scenario
+formula:
+  - "\\mathrm{Index\\ contribution} = \\mathrm{clamp}_{[0,1]}\\!\\left(\\frac{\\mathrm{Elo} - 500}{2000}\\right)"
+vars:
+  - ["\\mathrm{Elo}", "Crowd-BT rating, GPT-5.5 (medium) = 1000"]
+metrics:
+  - { n: Elo, head: true, d: "Crowd-BT over rubric and pairwise outcomes.", r: "Elo · higher" }
+gate:
+  pass: "**Deliverable:** passes rubric checks and wins pairwise comparisons on quality."
+  fail: "**Deliverable:** missing or wrong numbers from the sources, lumped categories, unpolished output."
+  marks:
+    - { v: 1000, l: "anchor: GPT-5.5 (medium)", k: gate }
+    - { v: 1804, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: aa-briefcase
+  lo: 900
+  hi: 1900
+takeaways:
+  - AA-Briefcase grades **multi-week project deliverables** from thousands of messy sources.
+  - It mixes **verifiable rubric checks with pairwise quality judgements** in one Crowd-BT Elo.
+  - 15% of the AA index v5.1 — knowledge work now weighs as much as coding.
+refs:
+  - ["Artificial Analysis — AA-Briefcase", "https://artificialanalysis.ai/evaluations/aa-briefcase"]
+  - ["AA-Briefcase-Lite example dataset", "https://huggingface.co/datasets/ArtificialAnalysis/AA-Briefcase-Lite"]
+  - ["ArtificialAnalysis/Stirrup", "https://github.com/ArtificialAnalysis/Stirrup"]

@@ -1,0 +1,98 @@
+slug: critpt
+n: 28
+sym: Cp
+name: CritPt
+full: "CritPt: Complex Research using Integrated Thinking — Physics Test"
+dek: 70 unpublished research-level physics challenges, written by working physicists, answered as code-checked results.
+dim: llm
+stage: post
+used: [post]
+family: fx
+sub: Research physics
+year: 2025
+by: Zhu et al. · UIUC and 30+ institutions
+status: active
+status_s: AA standalone · left the index in v5.1 (replaced by FrontierPhysics)
+powers: [reason, discover]
+measures: Solving full research problems in modern physics
+format: Python function returning numbers, expressions or arrays
+items: "70 challenges (v2) · 40 in the Hard subset"
+metric: Accuracy (pass@1 over 5 repeats)
+metric_s: Accuracy
+gate_s: "Auto-grader accepts"
+best: "Claude Fable 5.2 (max) 86.3% on v2 (AA)"
+aa: { span: "v4.0–v5.0.2", cat: "Science" }
+links:
+  source: { u: "https://github.com/CritPt-Benchmark/CritPt", t: "CritPt-Benchmark/CritPt" }
+  paper: { u: "https://arxiv.org/abs/2509.26574", t: "arXiv 2509.26574" }
+  board: { u: "https://artificialanalysis.ai/evaluations/critpt", t: "Artificial Analysis" }
+overview: |
+  Over 50 physicists wrote **complete research challenges** from their own work — condensed matter, quantum information, astrophysics, high-energy and nuclear physics, fluids, optics, biophysics — each the kind of problem a capable graduate student might tackle as an entry-level project. Answers are machine-checkable: the model fills in a Python function that returns numbers, symbolic expressions or arrays, and a grader verifies them, often with physics-informed tolerances. Problems are unpublished to avoid contamination.
+
+  At launch the best models solved only a few percent of the challenges without tools. AA added CritPt to its index in v4.0, switched to **CritPt v2 (Hard Subset)** in v5.0, and replaced it with FrontierPhysics in v5.1; it still runs v2 on all 70 challenges with five repeats. Scores on v2 rose fast — the frontier is now above 80%.
+why: |
+  It was the first widely tracked test of *research* physics rather than exam physics, and its code-based answers keep grading objective.
+scope_in:
+  - Multi-step derivation plus computation in many physics subfields
+scope_out:
+  - Running experiments or writing papers (see FrontierPhysics)
+defs:
+  - t: Challenge vs checkpoint
+    d: A challenge is a full research problem; checkpoints are intermediate steps released for diagnosis.
+  - t: Code-returned answer
+    d: "The model completes `def answer():` so the grader can compare exact values or expressions."
+stats:
+  - { v: "70", l: "challenges in v2" }
+  - { v: "40", l: "Hard subset" }
+  - { v: "5", l: "repeats per challenge (AA)" }
+  - { v: "50+", l: "physicist authors" }
+samples_intro: The public test challenges show the format (the scored set is private).
+samples:
+  - t: Holography (public challenge 1)
+    id: Challenge_1_main · public
+    kind: real
+    q: "Consider a quantum field theory with a holographic dual described by pure (d+1)-dimensional Einstein–Hilbert action with a negative cosmological constant. Under a Weyl transformation the boundary metric transforms as γ → B(x)⁻² γ. The Weyl anomaly A_k of the theory in 2k dimensions appears in the transformation of the partition function … Return the coefficients of the terms in X⁽⁴⁾."
+    a: "Filled into `def answer(): coeffs = [...]; return coeffs` and checked by the grader."
+    ak: Answer format
+run:
+  - t: Prompt
+    d: Problem setup and the code template to fill in.
+  - t: Solve
+    d: Derive and compute (optionally with a code tool).
+  - t: Grade
+    d: Run the returned function; compare with the reference by type-aware checks.
+  - t: Score
+    d: pass@1 averaged over 5 repeats.
+settings:
+  - ["Repeats", "5 (AA)"]
+  - ["Grading", "authors' auto-grader with v5.0.1 robustness fixes"]
+cmd:
+  lang: bash
+  code: |
+    git clone https://github.com/CritPt-Benchmark/CritPt   # public examples and grading code
+formula:
+  - "\\mathrm{Acc} = \\frac{1}{5 \\cdot 70}\\sum_{r=1}^{5}\\sum_{c=1}^{70}\\mathbb{1}\\left[\\mathrm{grade}_c(\\hat{a}_{c,r})\\right]"
+vars:
+  - ["\\mathrm{grade}_c", "challenge c's automatic checker"]
+metrics:
+  - { n: Accuracy (v2), head: true, d: "Share of challenges solved, averaged over repeats.", r: "0–100% · higher" }
+  - { n: Hard-subset accuracy, d: "Same on the 40 hardest (used in index v5.0).", r: "0–100%" }
+gate:
+  pass: "**Challenge:** the grader accepts the returned answer."
+  fail: "**Model:** large repeat-to-repeat variation means unreliable research help even at a good average."
+  marks:
+    - { v: 5, l: "best at launch, no tools (2025)", k: chance }
+    - { v: 86.3, l: "best on AA (v2)", k: sota }
+board:
+  prov: aa
+  aa: critpt-v2
+  alt:
+    - { aa: critpt, label: "CritPt v1 — final snapshot (index v4.x)", retired: true }
+takeaways:
+  - CritPt turns **unpublished research physics** into code-checked answers.
+  - Scores on v1 and v2 are **not comparable** — check the version.
+  - The frontier climbed from single digits to above 80% in about a year; AA moved on to **FrontierPhysics** in v5.1.
+refs:
+  - ["Zhu et al., Probing the Critical Point (CritPt) of AI Reasoning (2025)", "https://arxiv.org/abs/2509.26574"]
+  - ["CritPt project and public challenges", "https://github.com/CritPt-Benchmark/CritPt"]
+  - ["Artificial Analysis — CritPt", "https://artificialanalysis.ai/evaluations/critpt"]

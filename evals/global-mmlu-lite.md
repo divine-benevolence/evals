@@ -1,0 +1,3 @@
+---
+eval: global-mmlu-lite
+---

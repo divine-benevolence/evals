@@ -1,0 +1,91 @@
+slug: hle-diamond
+n: 29
+sym: Hd
+name: HLE-Diamond
+full: "HLE-Diamond (Artificial Analysis subset of Humanity's Last Exam)"
+dek: 1,000 reviewed HLE questions, half testing reasoning and half knowledge — the cleaned frontier exam in the AA index.
+dim: llm
+stage: post
+used: [post]
+family: fx
+sub: Frontier knowledge & reasoning
+year: 2026
+by: Artificial Analysis (from HLE)
+status: active
+status_s: Active · 10% of the AA index v5.1
+powers: [reason]
+measures: Frontier academic reasoning and knowledge on vetted questions
+format: Exact short answer or multiple choice; 272 with images
+items: "1,000 (500 reasoning · 500 knowledge)"
+metric: Accuracy (judged)
+metric_s: Accuracy
+gate_s: "Judge: answer matches"
+best: "Claude Fable 5.2 (max) 80.2% (AA)"
+aa: { w: 10, cat: "General" }
+links:
+  source: { u: "https://artificialanalysis.ai/evaluations/hle-diamond", t: "AA HLE-Diamond" }
+  paper: { u: "https://arxiv.org/abs/2501.14249", t: "HLE paper (arXiv 2501.14249)" }
+  board: { u: "https://artificialanalysis.ai/evaluations/hle-diamond", t: "Artificial Analysis" }
+overview: |
+  As models climbed past 50% on Humanity's Last Exam, its errors started to matter: reviewers found disputed or wrong keys in parts of chemistry and biology, and some questions rewarded obscure trivia more than reasoning. **HLE-Diamond** is Artificial Analysis' 1,000-question subset, split evenly into **500 reasoning** and **500 knowledge** questions, with 272 including images (text-only models are scored on what they can attempt).
+
+  It entered the AA index in **v5.0** at 10% of the score, in the General category, replacing full HLE. Because the questions are vetted, gaps between models are more meaningful than on the full set, and the reasoning/knowledge split shows *why* a model fails.
+why: |
+  It keeps HLE's difficulty while reducing label noise, and the split shows whether a model lacks facts or fails to reason.
+scope_in:
+  - Frontier academic reasoning and expert knowledge
+  - Image-based questions (272)
+scope_out:
+  - Agentic or open-ended tasks
+defs:
+  - t: Reasoning vs knowledge half
+    d: Reasoning questions can be worked out from the question; knowledge questions need a specific fact.
+  - t: Diamond
+    d: Borrowed from GPQA — the subset whose answers survived extra review.
+stats:
+  - { v: "1,000", l: "questions" }
+  - { v: "500 / 500", l: "reasoning / knowledge" }
+  - { v: "272", l: "with images" }
+  - { v: "10%", l: "of AA index v5.1" }
+samples:
+  - t: Form of a question
+    id: illustrative
+    kind: illustrative
+    q: "A reasoning item: a precise multi-step problem with a single exact answer (number, expression or short phrase). A knowledge item: a specific expert fact."
+    a: "Graded by an LLM judge against the reviewed key."
+run:
+  - t: Prompt
+    d: Question (and image), asking for an exact final answer.
+  - t: Judge
+    d: LLM judge compares with the key.
+  - t: Score
+    d: Accuracy overall and per half.
+settings:
+  - ["Repeats", "1 (AA)"]
+  - ["In the AA index", "10% (General), since v5.0"]
+cmd:
+  lang: text
+  code: |
+    Run by Artificial Analysis; the subset list is not public. Full HLE is at huggingface.co/datasets/cais/hle.
+formula:
+  - "\\mathrm{Acc} = \\tfrac{1}{2}\\left(\\mathrm{Acc}_{\\text{reasoning}} + \\mathrm{Acc}_{\\text{knowledge}}\\right)"
+vars:
+  - ["\\mathrm{Acc}_{\\text{reasoning}}", "accuracy on the 500 reasoning questions"]
+metrics:
+  - { n: Accuracy, head: true, d: "Share judged correct over 1,000.", r: "0–100% · higher" }
+  - { n: Reasoning / knowledge split, d: "Where a model loses points.", r: "0–100%" }
+gate:
+  pass: "**Item:** judge confirms. **Model:** the frontier is ~70–80%; large open models are near 35%."
+  fail: "**Model:** a large knowledge-half deficit in a small model is expected; a reasoning-half deficit is not."
+  marks:
+    - { v: 80.2, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: hle-diamond
+takeaways:
+  - HLE-Diamond is AA's **vetted 1,000-question HLE subset**, half reasoning and half knowledge.
+  - It carries **10%** of the AA index v5.1; the gap between frontier (~80%) and open large models (~37%) is one of the widest on any board.
+refs:
+  - ["Artificial Analysis — HLE-Diamond", "https://artificialanalysis.ai/evaluations/hle-diamond"]
+  - ["Phan et al., Humanity's Last Exam (2025)", "https://arxiv.org/abs/2501.14249"]
+  - ["Artificial Analysis Intelligence Index methodology (v5.0 changes)", "https://artificialanalysis.ai/methodology/intelligence-benchmarking"]

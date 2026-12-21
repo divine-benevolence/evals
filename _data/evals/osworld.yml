@@ -1,0 +1,118 @@
+slug: osworld
+n: 39
+sym: Os
+name: OSWorld
+full: "OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments (Verified)"
+dek: 369 tasks on a real Ubuntu desktop — browser, office apps, VS Code, GIMP — checked by scripts that inspect the final state.
+dim: agent
+stage: agent
+used: [agent]
+family: cu
+sub: Computer use
+year: 2024
+by: Xie et al. · HKU, Salesforce, CMU, Waterloo
+status: active
+status_s: Verified board above human (72%) · OSWorld 2.0 emerging
+powers: [computer, see]
+measures: Operating a desktop through screenshots, mouse and keyboard
+format: Agent acts in a VM; a task-specific script checks the result
+items: "369 Ubuntu tasks (+43 Windows)"
+metric: Success rate
+metric_s: Success rate
+gate_s: "Evaluation script passes"
+best: "Intelligence-Indeed Agent 90.19% (official OSWorld-Verified board)"
+links:
+  source: { u: "https://github.com/xlang-ai/OSWorld", t: "xlang-ai/OSWorld" }
+  paper: { u: "https://arxiv.org/abs/2404.07972", t: "arXiv 2404.07972 (NeurIPS 2024)" }
+  board: { u: "https://os-world.github.io/", t: "os-world.github.io" }
+overview: |
+  The agent sees **screenshots** (and optionally the accessibility tree) of a real virtual machine and acts with **mouse and keyboard** — click, type, scroll, hotkeys. Tasks are things people do: "change the default font in LibreOffice Writer", "export this chart from the spreadsheet to PNG", "find the cheapest flight on this site and save it to a file". Each task ships with an **initial-state setup** and an **evaluation script** that inspects files, app settings or web state at the end.
+
+  At launch humans completed 72.36% and the best model 12.24%. **OSWorld-Verified** (2025) fixed broken tasks and moved to parallel cloud VMs; by 2026 agent systems exceeded the human baseline, with the official board topping out near 90%. It is the reference **computer-use** eval and a key part of the agent dimension.
+why: |
+  It is the most realistic test of whether an agent can use ordinary software as people do — the skill behind "computer use" products.
+scope_in:
+  - GUI grounding — finding and clicking the right element
+  - Multi-app workflows on Ubuntu (and Windows)
+scope_out:
+  - Mobile apps (see AndroidWorld)
+  - Long multi-day projects
+defs:
+  - t: Screenshot-only setting
+    d: The agent sees only pixels — the hardest and most realistic input.
+  - t: Accessibility tree
+    d: A structured list of on-screen UI elements, which makes grounding easier when allowed.
+  - t: Execution-based evaluation
+    d: A script checks the outcome (a file, a setting), not the action sequence.
+stats:
+  - { v: "369", l: "Ubuntu tasks" }
+  - { v: "43", l: "Windows tasks" }
+  - { v: "9", l: "app domains" }
+  - { v: "72.36%", l: "human success" }
+  - { v: "12.24%", l: "best model at launch" }
+comp:
+  title: Tasks by domain (approximate)
+  unit: tasks
+  parts: [["Office: Calc, Impress, Writer", 117], ["Multi-app workflows", 101], ["Daily: Chrome, VLC, Thunderbird", 78], ["Professional: VS Code, GIMP", 49], ["Operating system", 24]]
+  cap: The 369 Ubuntu tasks by the paper's domain groups.
+samples:
+  - t: Spreadsheet
+    id: illustrative · LibreOffice Calc
+    kind: illustrative
+    q: "\"In the open sheet, fill column D with the total of columns B and C for each row, then sort the table by D in descending order.\""
+    a: "Checker opens the saved .xlsx and compares cell values and order with the expected result."
+    ak: Graded by
+run:
+  - t: Reset VM
+    d: Restore a snapshot and run the task's setup (open files, set state).
+  - t: Observe and act
+    d: Screenshot → model → pyautogui actions, up to a step limit (15, 50 or 100 steps are common).
+  - t: Evaluate
+    d: Run the task's checker on the final state.
+  - t: Score
+    d: Success rate over tasks.
+settings:
+  - ["Observation", "screenshot (± accessibility tree)"]
+  - ["Steps", "reported with score (e.g. 50 or 100)"]
+  - ["Infrastructure", "VMware / Docker / AWS (Verified)"]
+cmd:
+  lang: bash
+  code: |
+    git clone https://github.com/xlang-ai/OSWorld && cd OSWorld
+    python run.py --observation_type screenshot --model gpt-4o --max_steps 50
+formula:
+  - "\\mathrm{SR} = \\frac{1}{|T|}\\sum_{t \\in T}\\mathrm{eval}_t(s_{\\text{final}})"
+vars:
+  - ["\\mathrm{eval}_t", "task t's checker (0/1, some partial)"]
+metrics:
+  - { n: Success rate, head: true, d: "Share of tasks the checker accepts.", r: "0–100% · higher" }
+  - { n: Success by domain / step budget, d: "Shows where agents fail and how they scale with steps.", r: "0–100%" }
+gate:
+  pass: "**Task:** checker accepts the final state. **System:** above 72.36% beats the human baseline."
+  fail: "**Task:** wrong or incomplete final state, or out of steps."
+  marks:
+    - { v: 12.24, l: "best model at launch (2024)", k: chance }
+    - { v: 72.36, l: "human baseline", k: expert }
+    - { v: 90.19, l: "top of official Verified board", k: sota }
+board:
+  prov: reported
+  src: "official OSWorld-Verified board (via Yutori mirror, Aug 2026); BenchLM (Oct 2026)"
+  date: "2026"
+  unit: "%"
+  tiers:
+    frontier:
+      - ["Intelligence-Indeed Agent", 90.19, "agent system · official board"]
+      - ["Qwen3.8 Max", 86.1, "BenchLM"]
+      - ["Claude Fable 5", 85.0, "BenchLM"]
+    large: "Few open-weights results on Verified; check the official board's model filter."
+    medium: No reliable result found.
+    small: No reliable result found.
+  note: "OSWorld 2.0 (harder, 2026): Claude Opus 5.5 81.8% partial score reported by Anthropic (Oct 2026)."
+takeaways:
+  - OSWorld runs agents on a **real desktop with screenshots and mouse/keyboard**, graded by state-checking scripts.
+  - Agent systems now **exceed the 72% human baseline** on Verified; OSWorld 2.0 raises the bar.
+  - Always report the **observation type and step budget** with the score.
+refs:
+  - ["Xie et al., OSWorld (NeurIPS 2024)", "https://arxiv.org/abs/2404.07972"]
+  - ["OSWorld site and Verified leaderboard", "https://os-world.github.io/"]
+  - ["Yutori mirror of the OSWorld-Verified board", "https://yutori.com/leaderboards/osworld-verified.md"]

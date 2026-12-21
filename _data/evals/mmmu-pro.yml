@@ -1,0 +1,99 @@
+slug: mmmu-pro
+n: 22
+sym: Mx
+name: MMMU-Pro
+full: "MMMU-Pro: A More Robust Multi-discipline Multimodal Understanding Benchmark"
+dek: MMMU with text-answerable questions removed, ten options, and a setting where the whole question is a screenshot.
+dim: llm
+stage: post
+used: [post]
+family: mm
+sub: Vision reasoning
+year: 2024
+by: Yue et al. · CMU, OSU and partners
+status: active
+status_s: Active · AA standalone eval
+powers: [see, reason]
+measures: Expert reasoning that truly needs the image
+format: 10-option multiple choice; standard and vision-only settings
+items: "1,730 questions"
+metric: Accuracy (mean of standard-10 and vision settings)
+metric_s: Accuracy
+gate_s: "Letter = key"
+best: "GPT-6.2 Astra (max) 89.5% (AA)"
+links:
+  source: { u: "https://mmmu-benchmark.github.io/", t: "mmmu-benchmark.github.io" }
+  paper: { u: "https://arxiv.org/abs/2409.02813", t: "arXiv 2409.02813 (ACL 2025)" }
+  data: { u: "https://huggingface.co/datasets/MMMU/MMMU_Pro", t: "MMMU/MMMU_Pro" }
+  board: { u: "https://artificialanalysis.ai/evaluations/mmmu-pro", t: "Artificial Analysis" }
+overview: |
+  The authors found that many MMMU questions could be answered **without the image** — from the text and options alone. MMMU-Pro (1) removes questions that text-only models answer, (2) increases the options from up to 4 to **10**, and (3) adds a **vision-only** setting where the question and options are rendered *inside* a screenshot or photo, so the model must read and reason from pixels, as people do.
+
+  Scores dropped sharply: GPT-4o fell from ~69% on MMMU to ~52% on MMMU-Pro. The standard and vision settings are averaged. Artificial Analysis runs all 1,730 questions as a standalone multimodal eval. It is the main **post-training** check of visual reasoning in a multimodal model.
+why: |
+  It closes the "answer without looking" loophole of earlier vision benchmarks, so the score reflects seeing plus reasoning.
+scope_in:
+  - Charts, diagrams, tables, chemical structures, sheet music, maps
+  - Reading text embedded in images (vision setting)
+scope_out:
+  - Video, real-world photos (see RealWorldQA)
+defs:
+  - t: Text-only filtering
+    d: Questions that several text-only LLMs answered correctly were dropped.
+  - t: Vision-only setting
+    d: The question is a screenshot; the model gets no text at all.
+stats:
+  - { v: "1,730", l: "questions" }
+  - { v: "10", l: "options" }
+  - { v: "30", l: "subjects in 6 disciplines" }
+  - { v: "2", l: "settings averaged" }
+samples_intro: A real item from `MMMU/MMMU_Pro` (standard, 10 options). The image — a chart of population along the Silk Road — is not reproduced here.
+samples:
+  - t: History
+    id: test_History_1
+    kind: real
+    q: "Which of the following best explains the overall trend shown in the <image 1>?"
+    ch: ["Political instability leading to population decline", "The spread of pathogens across the Silk Road", "Development of new trade routes", "Climate change affecting the Silk Road", "Migrations to areas of Central Asia for resettlement", "Technological advancements in transportation", "Invasions by Mongol tribes", "Large-scale famine due to crop failures", "Economic prosperity and population growth", "Rise of religious conflicts along the Silk Road"]
+    a: "The answer depends on reading the trend in the image — that is the point of MMMU-Pro."
+    ak: Note
+run:
+  - t: Prompt
+    d: Image(s) + question + 10 options (standard) or a single screenshot (vision).
+  - t: Reason
+    d: Chain of thought, then a letter.
+  - t: Extract
+    d: Regex for the final letter.
+  - t: Score
+    d: Accuracy in each setting, then the mean.
+settings:
+  - ["Shots", "0 (CoT)"]
+  - ["Harness", "MMMU repo scripts; lmms-eval `mmmu_pro`; AA in-house"]
+cmd:
+  lang: bash
+  code: |
+    python -m lmms_eval --model qwen2_5_vl --tasks mmmu_pro --batch_size 1
+formula:
+  - "\\mathrm{MMMU\\text{-}Pro} = \\tfrac{1}{2}\\left(\\mathrm{Acc}_{\\text{standard-10}} + \\mathrm{Acc}_{\\text{vision}}\\right)"
+vars:
+  - ["\\mathrm{Acc}_{\\text{vision}}", "accuracy when the question is only in the image"]
+metrics:
+  - { n: Overall accuracy, head: true, d: "Mean of the two settings.", r: "10–100% · higher" }
+  - { n: Vision-setting accuracy, d: "Shows how well the model reads text from images.", r: "0–100%" }
+gate:
+  pass: "**Item:** right letter. **Model:** a small gap between standard and vision settings means robust visual reading."
+  fail: "**Model:** a large MMMU → MMMU-Pro drop means earlier scores leaned on text shortcuts."
+  marks:
+    - { v: 10, l: "random guessing", k: chance }
+    - { v: 52, l: "GPT-4o at release (2024)", k: gate }
+    - { v: 89.5, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: mmmu-pro
+takeaways:
+  - MMMU-Pro removes **text-answerable questions**, uses **ten options**, and adds a **screenshot-only** setting.
+  - It is AA's standalone check of multimodal reasoning; scores now approach 90%.
+  - Compare the two settings — reading the question from pixels is a skill in itself.
+refs:
+  - ["Yue et al., MMMU-Pro (ACL 2025)", "https://arxiv.org/abs/2409.02813"]
+  - ["MMMU benchmark site and leaderboard", "https://mmmu-benchmark.github.io/"]
+  - ["Artificial Analysis — MMMU-Pro", "https://artificialanalysis.ai/evaluations/mmmu-pro"]

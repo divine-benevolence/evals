@@ -1,0 +1,106 @@
+slug: melting-pot
+n: 52
+sym: Mt
+name: Melting Pot
+full: "Melting Pot (1.0, 2.0) and Concordia: Evaluating Multi-Agent Generalisation"
+dek: 50+ social-dilemma worlds where a focal population must cooperate, compete or bargain with unfamiliar co-players.
+dim: swarm
+stage: swarm
+used: [swarm]
+family: cp
+sub: Cooperation & social dilemmas
+year: 2021
+by: Leibo et al. · Google DeepMind
+status: active
+status_s: Active · Concordia contests for LLM agents
+powers: [team]
+measures: Generalising cooperative and competitive behaviour to new partners
+format: Multi-agent environments; agents act, rewards accumulate
+items: "50+ substrates · 256 test scenarios (2.0)"
+metric: Focal per-capita return (normalised)
+metric_s: Per-capita return
+gate_s: "Above baseline populations"
+best: "No single standard LLM leaderboard — see Concordia contest results"
+links:
+  source: { u: "https://github.com/google-deepmind/meltingpot", t: "google-deepmind/meltingpot" }
+  paper: { u: "https://arxiv.org/abs/2211.13746", t: "Melting Pot 2.0 (arXiv 2211.13746)" }
+  data: { u: "https://github.com/google-deepmind/concordia", t: "Concordia (LLM agents)" }
+overview: |
+  Single-agent benchmarks ask "can you do the task"; Melting Pot asks "can you do it **with others you have never met**". Each **substrate** is a small game world — harvesting a shared orchard that regrows only if not over-picked (commons), a prisoner's-dilemma arena, cleaning a polluted river so apples can grow, cooking together in a kitchen. A **scenario** places the agents under test (the *focal population*) alongside held-out **background players** with fixed behaviours: cooperators, defectors, reciprocators.
+
+  The score is the focal players' **per-capita return**, normalised against baselines — high only if they find good social strategies with unfamiliar partners. DeepMind's **Concordia** library brings the same idea to **LLM agents** acting in text-based worlds with a game master, and has run open contests (NeurIPS 2024) for cooperative LLM agents. It is the reference for **swarm** cooperation and social dilemmas.
+why: |
+  As swarms of agents from different labs meet in markets and workflows, cooperation with strangers — without exploiting or being exploited — becomes a capability to measure.
+scope_in:
+  - Cooperation, reciprocity, bargaining, avoiding tragedy of the commons
+  - Generalisation to unseen co-players
+scope_out:
+  - Task skill in isolation
+defs:
+  - t: Substrate
+    d: A multi-agent game world with its rules and rewards.
+  - t: Scenario
+    d: A substrate plus a fixed set of background players; the test case.
+  - t: Focal population
+    d: The agents being evaluated, controlling some of the players.
+  - t: Social dilemma
+    d: A situation where each agent gains by defecting but all lose if everyone does.
+stats:
+  - { v: "50+", l: "substrates (2.0)" }
+  - { v: "256", l: "test scenarios" }
+  - { v: "2", l: "families: RL agents (Melting Pot) and LLM agents (Concordia)" }
+samples:
+  - t: Commons harvest
+    id: substrate commons_harvest__open
+    kind: illustrative
+    q: "Apples regrow only near other apples. Seven players harvest the same orchard. Background players include some who harvest greedily."
+    a: "High per-capita return requires restraint (leaving apples to regrow) and adapting when others are greedy."
+    ak: Good outcome
+run:
+  - t: Train or prompt
+    d: RL policies trained on substrates, or LLM agents with instructions (Concordia).
+  - t: Pair
+    d: Focal agents join held-out background players in each scenario.
+  - t: Play
+    d: Episodes run; rewards accumulate.
+  - t: Score
+    d: Focal per-capita return, normalised per scenario, then averaged.
+settings:
+  - ["Background players", "held out — never seen in training"]
+  - ["LLM track", "Concordia game master + agents"]
+cmd:
+  lang: bash
+  code: |
+    pip install dm-meltingpot
+    python -m meltingpot.examples.evaluate --substrate commons_harvest__open
+formula:
+  - "\\bar{R}_{\\text{focal}} = \\frac{1}{|F|}\\sum_{i \\in F} R_i, \\qquad \\mathrm{Score}_s = \\frac{\\bar{R}_{\\text{focal}} - R^{\\min}_s}{R^{\\max}_s - R^{\\min}_s}"
+vars:
+  - ["F", "focal players in scenario s"]
+  - ["R^{\\min}_s, R^{\\max}_s", "baseline returns used for normalisation"]
+metrics:
+  - { n: Normalised per-capita return, head: true, d: "Mean over scenarios.", r: "0–1 · higher" }
+  - { n: Per-substrate returns, d: "Where cooperation breaks down.", r: "higher" }
+gate:
+  pass: "**Scenario:** focal return beats the baselines with both cooperative and exploitative background players."
+  fail: "**Scenario:** collapse of the commons, or being exploited by defectors."
+  marks:
+    - { v: 0, l: "lower baseline", k: chance }
+    - { v: 100, l: "upper baseline", k: expert }
+board:
+  prov: reported
+  src: "Melting Pot / Concordia papers and contest reports"
+  date: "2021–2026"
+  unit: "%"
+  tiers:
+    frontier: "No standard LLM leaderboard. Concordia contest reports rank agent designs (prompting and memory strategies) rather than base models."
+    large: See the Concordia contest reports for per-scenario results.
+    medium: No reliable result found.
+    small: No reliable result found.
+takeaways:
+  - Melting Pot measures **cooperation with unfamiliar partners** across many social dilemmas.
+  - Concordia extends it to **LLM agents**; results rank agent designs, not only models.
+refs:
+  - ["Leibo et al., Scalable Evaluation of Multi-Agent RL with Melting Pot (ICML 2021)", "https://arxiv.org/abs/2107.06857"]
+  - ["Agapiou et al., Melting Pot 2.0 (2022)", "https://arxiv.org/abs/2211.13746"]
+  - ["Vezhnevets et al., Concordia (2023)", "https://arxiv.org/abs/2312.03664"]

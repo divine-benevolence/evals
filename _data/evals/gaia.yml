@@ -1,0 +1,114 @@
+slug: gaia
+n: 38
+sym: Ga
+name: GAIA
+full: "GAIA: A Benchmark for General AI Assistants"
+dek: 466 real-world questions that are easy for people with a browser and tools, with short unambiguous answers.
+dim: agent
+stage: agent
+used: [agent]
+family: cu
+sub: General assistants
+year: 2023
+by: Mialon et al. · Meta, Hugging Face, AutoGPT
+status: saturated
+status_s: Near ceiling (~93% test) · humans 92%
+powers: [computer, tools]
+measures: Web browsing, file handling, multimodality and reasoning combined
+format: Short exact answer (number, string, list)
+items: "466 (165 validation public · ~300 test private)"
+metric: Quasi-exact-match accuracy, by level
+metric_s: Accuracy
+gate_s: "Answer matches after normalisation"
+best: "93.4% on the test set (vendor claim, Jun 2026, verify)"
+links:
+  source: { u: "https://huggingface.co/gaia-benchmark", t: "gaia-benchmark" }
+  paper: { u: "https://arxiv.org/abs/2311.12983", t: "arXiv 2311.12983 (ICLR 2024)" }
+  data: { u: "https://huggingface.co/datasets/gaia-benchmark/GAIA", t: "gaia-benchmark/GAIA (gated)" }
+  board: { u: "https://huggingface.co/spaces/gaia-benchmark/leaderboard", t: "GAIA leaderboard" }
+overview: |
+  GAIA flips the usual difficulty: instead of questions hard for people, it asks things **conceptually simple for humans** that require **several tools** — search the web, open a PDF or spreadsheet attached to the question, look at an image, do some arithmetic. Each question has one short, unambiguous answer, so grading is a normalised exact match.
+
+  Questions come in three **levels** by the number of steps and tools needed (Level 1: under ~5 steps; Level 3: long sequences and arbitrary tools). At launch humans scored 92% and GPT-4 with plugins 15%. The private test set (~300) is graded by the maintainers; agent systems now exceed 90%, often multi-model ensembles. It became the reference eval for **general-purpose agents** (Manus, deep-research tools).
+why: |
+  It measures whether an assistant can actually *find and use* information in the open world, not just reason about what it already knows.
+scope_in:
+  - Web search and navigation, file reading (PDF, Excel, audio, images)
+  - Multi-step tool use toward one factual answer
+scope_out:
+  - Producing documents or code as deliverables
+  - Long-horizon autonomy (hours)
+defs:
+  - t: Level
+    d: Difficulty band by steps and tools; report accuracy per level.
+  - t: Quasi-exact match
+    d: Compare after normalising numbers, units, articles and list order.
+  - t: Agent system
+    d: A model plus its scaffold (browser, code tools, sometimes several models) — what GAIA actually ranks.
+stats:
+  - { v: "466", l: "questions" }
+  - { v: "165", l: "validation (answers public)" }
+  - { v: "3", l: "difficulty levels" }
+  - { v: "92%", l: "human respondents" }
+  - { v: "15%", l: "GPT-4 + plugins at launch" }
+samples:
+  - t: Level 1 style
+    id: illustrative (validation-style)
+    kind: illustrative
+    q: "According to the attached spreadsheet of a bakery's sales, how much more revenue (in USD, two decimals) did croissants make than muffins in March? [file: sales.xlsx]"
+    a: "One number, e.g. 412.50 — normalised and compared exactly."
+run:
+  - t: Give the question
+    d: Plus any attached file.
+  - t: Agent acts
+    d: Browses, runs code, reads files — no fixed step limit in the benchmark itself.
+  - t: Answer
+    d: "Final answer in the required template (\"FINAL ANSWER: …\")."
+  - t: Score
+    d: Quasi-exact match; test answers are scored by the leaderboard.
+settings:
+  - ["Test answers", "private; submit to the HF leaderboard"]
+  - ["Harnesses", "smolagents, OpenHands, HAL (Princeton, cost-aware)"]
+cmd:
+  lang: bash
+  code: |
+    # validation split, with smolagents' open deep-research example
+    git clone https://github.com/huggingface/smolagents && cd smolagents/examples/open_deep_research
+    python run_gaia.py --model-id gpt-4o --run-name test-run
+formula:
+  - "\\mathrm{Acc}_{\\ell} = \\frac{1}{|Q_\\ell|}\\sum_{q \\in Q_\\ell}\\mathbb{1}\\left[\\mathrm{norm}(\\hat{a}_q) = \\mathrm{norm}(a_q)\\right]"
+vars:
+  - ["\\ell", "level 1, 2 or 3"]
+metrics:
+  - { n: Accuracy (overall), head: true, d: "Over all test questions.", r: "0–100% · higher" }
+  - { n: Accuracy by level, d: "Level 3 separates systems longest.", r: "0–100%" }
+gate:
+  pass: "**Question:** normalised answer equals the key. **System:** above ~90% matches human respondents."
+  fail: "**System:** big Level 1 → Level 3 drops show weak long tool chains."
+  marks:
+    - { v: 15, l: "GPT-4 + plugins (2023)", k: chance }
+    - { v: 74.55, l: "HAL top, Claude Sonnet 4.5 agent", k: gate }
+    - { v: 92, l: "human respondents", k: expert }
+    - { v: 93.36, l: "top test claim (Jun 2026)", k: sota }
+board:
+  prov: reported
+  src: "vendor write-up (CustomGPT.ai, Jun 2026); steel.dev tracker (Apr 2026); Princeton HAL"
+  date: "2026"
+  unit: "%"
+  tiers:
+    frontier:
+      - ["CustomGPT.ai agent harness", 93.36, "test · vendor claim, 281/301"]
+      - ["OPS-Agentic-Search", 92.36, "test · steel.dev, Apr 2026"]
+      - ["HAL agent (Claude Sonnet 4.5)", 74.55, "Princeton HAL, cost-aware"]
+    large: "GAIA ranks agent systems, usually built on closed frontier models; few open-weights-only entries are reported."
+    medium: No reliable size-specific result.
+    small: No reliable size-specific result.
+  note: Top entries are multi-model systems, not single models. Confirm on the official Hugging Face leaderboard.
+takeaways:
+  - GAIA asks **simple-for-humans questions that need tools** — web, files, images — with exact answers.
+  - It ranks **agent systems**; the scaffold matters as much as the model.
+  - Systems now reach the **human 92%**; harder browsing tests (BrowseComp) and deliverable-based ones took over.
+refs:
+  - ["Mialon et al., GAIA (ICLR 2024)", "https://arxiv.org/abs/2311.12983"]
+  - ["GAIA leaderboard (Hugging Face)", "https://huggingface.co/spaces/gaia-benchmark/leaderboard"]
+  - ["Princeton HAL — GAIA", "https://hal.cs.princeton.edu/gaia"]

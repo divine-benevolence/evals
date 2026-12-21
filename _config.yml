@@ -1,7 +1,12 @@
-title: "Model Evals — The Complete Guide"
-description: "Comprehensive guide to LLM and VLM evaluation benchmarks. From Perplexity to MMLU — understanding every metric, dataset, and methodology."
+title: "Model Evals — A Field Guide to How Models Are Measured"
+short_title: "Model Evals"
+description: "How the evals behind every model card are actually run. Three dimensions — LLM evals (pre-, mid- and post-training), agent evals and agent-swarm evals — mapped as a periodic table of 61 evals. Each eval card gives source, paper, dataset stats, real samples, how it is run, the formula, metrics, the pass/fail gate, a leaderboard split into frontier, large, medium and small models, and takeaways. Includes the Artificial Analysis Intelligence Index v5.1 and a superpowers map. Edition of December 2026."
 baseurl: "/evals"
 url: "https://divine-benevolence.github.io"
+repo: "https://github.com/divine-benevolence/evals"
+updated: "December 2026"
+edition: "December 2026"
+aa_fetched: "21 Dec 2026"
 
 markdown: kramdown
 highlighter: rouge
@@ -9,16 +14,23 @@ highlighter: rouge
 kramdown:
   input: GFM
   hard_wrap: false
+  math_engine: mathjax
   syntax_highlighter: rouge
   syntax_highlighter_opts:
     css_class: "highlight"
     span:
       line_numbers: false
     block:
-      line_numbers: true
+      line_numbers: false
 
 plugins:
   - jekyll-relative-links
+  - jekyll-readme-index
+  - jekyll-redirect-from
+
+readme_index:
+  enabled: true
+  with_frontmatter: true
 
 relative_links:
   enabled: true
@@ -27,20 +39,110 @@ relative_links:
 include:
   - README.md
 
-navigation:
-  - title: "Home"
-    url: "/"
-  - title: "01 — Wikitext Perplexity"
-    url: "/01_wikitext_perplexity"
-  - title: "02 — MMLU"
-    url: "/02_mmlu"
-  - title: "03 — MMMU"
-    url: "/03_mmmu"
-  - title: "04 — RealWorldQA"
-    url: "/04_realworldqa"
+exclude:
+  - tools/
+  - Gemfile
+  - Gemfile.lock
+  - vendor/
+  - .github/
+  - PROMPT.md
+  - CLAUDE.md
+  - node_modules/
 
 defaults:
   - scope:
       path: ""
     values:
       layout: "default"
+
+# Navigation. Entries with url "" are part headers. Guide pages carry `g: true` (tracked for
+# reading progress); eval pages carry the element symbol `sym` and stage `st` and are generated
+# from _data/evals/*.yml by tools/gen_nav.py — do not edit the eval entries by hand.
+# The LAST entry is always "Sources & Further Reading" — see CLAUDE.md.
+# >>> navigation
+navigation:
+  - { title: "Home", url: "/", n: "00" }
+  - { title: "Start here · See it whole", url: "" }
+  - { title: "The Big Picture: an eval for every phase", url: "/big_picture", n: "BP", g: true }
+  - { title: "The Periodic Table of Evals", url: "/periodic_table", n: "PT" }
+  - { title: "Anatomy of an Eval: how one is run", url: "/anatomy", n: "AN", g: true }
+  - { title: "The AA Intelligence Index, v1 → v5.1", url: "/aa_index", n: "AA", g: true }
+  - { title: "Dimension I · LLM evals", url: "" }
+  - { title: "LLM evals: pre-, mid- & post-training", url: "/llm_evals", n: "I", g: true }
+  - { title: "I.a · Pre-training", url: "" }
+  - { title: "WikiText perplexity", url: "/evals/wikitext", n: 1, sym: "Wt", st: pre }
+  - { title: "LAMBADA", url: "/evals/lambada", n: 2, sym: "La", st: pre }
+  - { title: "ARC (AI2 Reasoning Challenge)", url: "/evals/arc", n: 3, sym: "Ac", st: pre }
+  - { title: "HellaSwag", url: "/evals/hellaswag", n: 4, sym: "Hs", st: pre }
+  - { title: "MMLU", url: "/evals/mmlu", n: 5, sym: "Mm", st: pre }
+  - { title: "GSM8K", url: "/evals/gsm8k", n: 11, sym: "Gs", st: pre }
+  - { title: "HumanEval", url: "/evals/humaneval", n: 15, sym: "He", st: pre }
+  - { title: "I.b · Mid-training", url: "" }
+  - { title: "MMLU-Pro", url: "/evals/mmlu-pro", n: 7, sym: "Mp", st: mid }
+  - { title: "Global-MMLU-Lite", url: "/evals/global-mmlu-lite", n: 8, sym: "Gm", st: mid }
+  - { title: "MATH-500", url: "/evals/math-500", n: 12, sym: "Ma", st: mid }
+  - { title: "RULER", url: "/evals/ruler", n: 18, sym: "Ru", st: mid }
+  - { title: "MMMU", url: "/evals/mmmu", n: 20, sym: "Mu", st: mid }
+  - { title: "RealWorldQA", url: "/evals/realworldqa", n: 21, sym: "Rw", st: mid }
+  - { title: "I.c · Post-training", url: "" }
+  - { title: "GPQA Diamond", url: "/evals/gpqa", n: 6, sym: "Gp", st: post }
+  - { title: "HealthBench", url: "/evals/healthbench", n: 9, sym: "Hb", st: post }
+  - { title: "AA-Omniscience", url: "/evals/aa-omniscience", n: 10, sym: "Om", st: post }
+  - { title: "FrontierMath", url: "/evals/frontiermath", n: 13, sym: "Fm", st: post }
+  - { title: "AIME 2025", url: "/evals/aime-2025", n: 14, sym: "Ai", st: post }
+  - { title: "LiveCodeBench", url: "/evals/livecodebench", n: 16, sym: "Lc", st: post }
+  - { title: "SciCode", url: "/evals/scicode", n: 17, sym: "Sc", st: post }
+  - { title: "AA-LCR", url: "/evals/aa-lcr", n: 19, sym: "Lr", st: post }
+  - { title: "MMMU-Pro", url: "/evals/mmmu-pro", n: 22, sym: "Mx", st: post }
+  - { title: "LMArena", url: "/evals/lmarena", n: 23, sym: "Ar", st: post }
+  - { title: "IFEval", url: "/evals/ifeval", n: 24, sym: "If", st: post }
+  - { title: "IFBench", url: "/evals/ifbench", n: 25, sym: "Ib", st: post }
+  - { title: "ARC-AGI", url: "/evals/arc-agi", n: 26, sym: "Ag", st: post }
+  - { title: "Humanity's Last Exam", url: "/evals/hle", n: 27, sym: "Hl", st: post }
+  - { title: "CritPt", url: "/evals/critpt", n: 28, sym: "Cp", st: post }
+  - { title: "HLE-Diamond", url: "/evals/hle-diamond", n: 29, sym: "Hd", st: post }
+  - { title: "Dimension II · Agent evals", url: "" }
+  - { title: "Agent evals: tools, code, computers, work", url: "/agent_evals", n: "II", g: true }
+  - { title: "II.a · Tools & software", url: "" }
+  - { title: "BFCL", url: "/evals/bfcl", n: 30, sym: "Bf", st: agent }
+  - { title: "τ²-Bench", url: "/evals/tau-bench", n: 31, sym: "τ²", st: agent }
+  - { title: "τ³-Banking", url: "/evals/tau3-banking", n: 32, sym: "τ³", st: agent }
+  - { title: "EnterpriseOps-Gym", url: "/evals/enterpriseops-gym", n: 33, sym: "Eo", st: agent }
+  - { title: "AutomationBench", url: "/evals/automationbench", n: 34, sym: "Ab", st: agent }
+  - { title: "SWE-bench", url: "/evals/swe-bench", n: 35, sym: "Sw", st: agent }
+  - { title: "Terminal-Bench", url: "/evals/terminal-bench", n: 36, sym: "Tb", st: agent }
+  - { title: "FrontierCode", url: "/evals/frontiercode", n: 37, sym: "Fc", st: agent }
+  - { title: "II.b · Computer, web & work", url: "" }
+  - { title: "GAIA", url: "/evals/gaia", n: 38, sym: "Ga", st: agent }
+  - { title: "OSWorld", url: "/evals/osworld", n: 39, sym: "Os", st: agent }
+  - { title: "BrowseComp", url: "/evals/browsecomp", n: 40, sym: "Bc", st: agent }
+  - { title: "GDPval", url: "/evals/gdpval", n: 41, sym: "Gd", st: agent }
+  - { title: "APEX-Agents", url: "/evals/apex-agents", n: 42, sym: "Ax", st: agent }
+  - { title: "GDP.pdf", url: "/evals/gdp-pdf", n: 43, sym: "Pf", st: agent }
+  - { title: "AA-Briefcase", url: "/evals/aa-briefcase", n: 44, sym: "Bx", st: agent }
+  - { title: "Harvey LAB", url: "/evals/harvey-lab", n: 45, sym: "Hv", st: agent }
+  - { title: "II.c · Horizon, science & cyber", url: "" }
+  - { title: "Vending-Bench", url: "/evals/vending-bench", n: 46, sym: "Vb", st: agent }
+  - { title: "METR Time Horizon", url: "/evals/metr-time-horizon", n: 47, sym: "Th", st: agent }
+  - { title: "MLE-bench", url: "/evals/mle-bench", n: 48, sym: "Ml", st: agent }
+  - { title: "Terminal-Bench-Science", url: "/evals/tb-science", n: 49, sym: "Ts", st: agent }
+  - { title: "FrontierPhysics", url: "/evals/frontierphysics", n: 50, sym: "Fp", st: agent }
+  - { title: "Cybench", url: "/evals/cybench", n: 51, sym: "Cy", st: agent }
+  - { title: "Dimension III · Agent swarm evals", url: "" }
+  - { title: "Swarm evals: many agents at once", url: "/swarm_evals", n: "III", g: true }
+  - { title: "Melting Pot", url: "/evals/melting-pot", n: 52, sym: "Mt", st: swarm }
+  - { title: "TheAgentCompany", url: "/evals/theagentcompany", n: 53, sym: "Tc", st: swarm }
+  - { title: "MultiAgentBench", url: "/evals/multiagentbench", n: 54, sym: "Mb", st: swarm }
+  - { title: "SOTOPIA", url: "/evals/sotopia", n: 55, sym: "So", st: swarm }
+  - { title: "MAST", url: "/evals/mast", n: 56, sym: "Ms", st: swarm }
+  - { title: "WideSearch", url: "/evals/widesearch", n: 57, sym: "Ws", st: swarm }
+  - { title: "Vending-Bench Arena", url: "/evals/vending-arena", n: 58, sym: "Va", st: swarm }
+  - { title: "Dimension IV · Superpowers", url: "" }
+  - { title: "Superpowers: the evals to watch", url: "/superpowers", n: "IV", g: true }
+  - { title: "Big Bench Audio", url: "/evals/big-bench-audio", n: 59, sym: "Au", st: senses }
+  - { title: "Image Arena", url: "/evals/image-arena", n: 60, sym: "Ia", st: senses }
+  - { title: "LIBERO", url: "/evals/libero", n: 61, sym: "Lb", st: senses }
+  - { title: "Instruments", url: "" }
+  - { title: "Glossary", url: "/glossary", n: "G" }
+  - { title: "Sources & Further Reading", url: "/sources", n: "R" }
+# <<< navigation

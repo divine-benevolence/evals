@@ -1,0 +1,110 @@
+slug: tau-bench
+n: 31
+sym: τ²
+name: τ²-Bench
+full: "τ-Bench and τ²-Bench: Tool-Agent-User Interaction in Real-World Domains"
+dek: An agent serves a simulated customer under company policy; success is the final database state, repeated to measure reliability.
+dim: agent
+stage: agent
+used: [post, agent]
+family: tl
+sub: Customer-service agents
+year: 2024
+by: Yao et al. (τ) · Barres et al. (τ²) · Sierra
+status: saturated
+status_s: Telecom saturated (~99%) · AA index v3–v4.0
+powers: [tools]
+measures: Following policy while using tools and talking to a user
+format: Multi-turn conversation with tools and a simulated user
+items: "τ: retail 115 + airline 50 · τ² telecom: 114"
+metric: pass^1 (and pass^k for reliability)
+metric_s: pass^1
+gate_s: "End state = goal state"
+best: "GLM-5.2 (max) and JT-35B-Flash 99.1% on telecom (AA)"
+aa: { span: "v3–v4.0", cat: "Agents" }
+links:
+  source: { u: "https://github.com/sierra-research/tau2-bench", t: "sierra-research/tau2-bench" }
+  paper: { u: "https://arxiv.org/abs/2406.12045", t: "τ-Bench (arXiv 2406.12045)" }
+  data: { u: "https://arxiv.org/abs/2506.07982", t: "τ²-Bench (arXiv 2506.07982)" }
+  board: { u: "https://taubench.com/", t: "taubench.com" }
+overview: |
+  A customer-service agent must help a **simulated user** (played by an LLM with a hidden goal) — change a flight, return an item — using tools that read and write a database, while obeying a written **policy** ("basic economy cannot be modified"). Success is judged by comparing the **final database state** with the goal state, not by the conversation.
+
+  τ-Bench introduced **pass^k**: the chance that an agent succeeds on *all* k independent trials of the same task. A model at 60% pass^1 could fall to 25% pass^8 — unacceptable for customer service. **τ²-Bench** (2025) added **dual control**: in the telecom domain the *user* also has tools (toggle airplane mode, reset APN), so the agent must guide them. AA used telecom (114 tasks, 3 repeats, Qwen3 235B as user) in its index v3–v4.0; it is now saturated.
+why: |
+  It made **reliability across repeats** a first-class metric and grounded success in world state — two ideas now standard in agent evaluation.
+scope_in:
+  - Policy following, tool calls with side effects, conversation with a user
+  - Guiding a user who must act themselves (τ² dual control)
+scope_out:
+  - Large knowledge bases (see τ³-Banking)
+  - GUI or computer use
+defs:
+  - t: User simulator
+    d: An LLM playing the customer with a hidden goal and personality; its quality affects scores.
+  - t: Goal state
+    d: The database state that should exist if the task was done correctly.
+  - t: "pass^k"
+    d: Probability that all k i.i.d. trials succeed — a reliability metric, unlike pass@k.
+  - t: Dual control
+    d: Both agent and user can change the world; the agent must coordinate the user's actions.
+stats:
+  - { v: "115", l: "retail tasks (τ)" }
+  - { v: "50", l: "airline tasks (τ)" }
+  - { v: "114", l: "telecom tasks (τ², of 2,285 generated)" }
+  - { v: "3", l: "repeats (AA)" }
+comp:
+  title: Tasks by domain
+  unit: tasks
+  parts: [["Retail (τ)", 115], ["Telecom (τ²)", 114], ["Airline (τ)", 50]]
+samples:
+  - t: Airline
+    id: illustrative · airline domain
+    kind: illustrative
+    q: "User (simulated): \"Hi, I need to change my flight to the day after, and use my travel certificate to pay any difference.\"  Policy: basic-economy reservations cannot be modified; certificates cannot pay change fees."
+    a: "Correct end state: no change to the reservation (it is basic economy), with the policy explained — not a modified booking."
+    ak: Success
+run:
+  - t: Start
+    d: Load the domain database, policy and tools; instantiate the user simulator with its hidden goal.
+  - t: Converse
+    d: Agent and user alternate; the agent calls tools (step cap 100 at AA).
+  - t: Check state
+    d: Compare the final database (and required outputs) with the goal.
+  - t: Repeat
+    d: k trials per task; report pass^1 and pass^k.
+settings:
+  - ["User simulator", "Qwen3 235B A22B 2507 (AA) · GPT-4.1 (paper)"]
+  - ["Repeats", "3 (AA)"]
+  - ["Harness", "sierra-research/tau2-bench"]
+cmd:
+  lang: bash
+  code: |
+    pip install -e git+https://github.com/sierra-research/tau2-bench#egg=tau2
+    tau2 run --domain telecom --agent-llm gpt-4.1 --user-llm gpt-4.1 --num-trials 4
+formula:
+  - "\\mathrm{pass}^k = \\mathbb{E}_{\\text{tasks}}\\left[\\frac{\\binom{c}{k}}{\\binom{n}{k}}\\right]"
+vars:
+  - ["n", "trials per task"]
+  - ["c", "successful trials"]
+metrics:
+  - { n: "pass^1", head: true, d: "Average success rate per trial.", r: "0–100% · higher" }
+  - { n: "pass^k", d: "All k trials succeed — drops steeply for unreliable agents.", r: "0–100% · higher" }
+gate:
+  pass: "**Trial:** final state equals the goal state. **Deployment:** pass^k should stay high for the k you expect per customer."
+  fail: "**Model:** a steep pass^1 → pass^8 drop means unpredictable behaviour, even with a good average."
+  marks:
+    - { v: 61, l: "GPT-4o retail pass^1 (2024)", k: gate }
+    - { v: 99.1, l: "best telecom on AA", k: sota }
+board:
+  prov: aa
+  aa: tau2-bench
+  note: "Telecom is saturated — the frontier tier is led by small and large open models tied near 99%."
+takeaways:
+  - τ-Bench grades **final database state**, under policy, with a simulated user.
+  - "**pass^k** measures reliability — report it, not only pass^1."
+  - τ² added dual control; telecom is now saturated, and AA moved to **τ³-Banking** with a large knowledge base.
+refs:
+  - ["Yao et al., τ-bench (2024)", "https://arxiv.org/abs/2406.12045"]
+  - ["Barres et al., τ²-Bench: Evaluating Conversational Agents in a Dual-Control Environment (2025)", "https://arxiv.org/abs/2506.07982"]
+  - ["Artificial Analysis — τ²-Bench Telecom", "https://artificialanalysis.ai/evaluations/tau2-bench"]

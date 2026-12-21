@@ -1,0 +1,16 @@
+{%- assign e = include.e -%}
+<h2 id="takeaways">Takeaways</h2>
+<ul class="takeaways">
+{%- for t in e.takeaways %}
+  <li>{{ t | markdownify | remove: '<p>' | remove: '</p>' | strip }}</li>
+{%- endfor %}
+</ul>
+{%- assign fam = site.data.families | where: "id", e.family | first %}
+<div class="related"><p class="board-note">Same column of the periodic table · <b>{{ fam.name }}</b>: {{ fam.d }}</p>
+<div class="fam-row">{% for pair in site.data.evals %}{% assign x = pair[1] %}{% if x.family == e.family %}{% if x.slug == e.slug %}<span class="here-tile">{% include el.html e=x %}</span>{% else %}{% include el.html e=x %}{% endif %}{% endif %}{% endfor %}</div></div>
+<h2 id="references">References</h2>
+<ol class="refs-list">
+{%- for r in e.refs %}
+  <li><a href="{{ r[1] }}" rel="noopener">{{ r[0] }}</a>{% if r[2] %} — {{ r[2] }}{% endif %}</li>
+{%- endfor %}
+</ol>

@@ -1,0 +1,92 @@
+slug: apex-agents
+n: 42
+sym: Ax
+name: APEX-Agents
+full: "APEX-Agents (Mercor) · APEX-Agents-AA"
+dek: 452 long, cross-application tasks in simulated investment-banking, consulting and law "worlds", all-or-nothing rubric grading.
+dim: agent
+stage: agent
+used: [agent]
+family: kw
+sub: Professional services
+year: 2026
+by: Mercor · run by Artificial Analysis
+status: active
+status_s: Active · AA standalone
+powers: [autonomy, tools]
+measures: Long-horizon work across workplace apps in professional services
+format: Agent with MCP workplace tools; rubric on final answer and file changes
+items: "452 tasks (of 480 public)"
+metric: pass@1 — every rubric item satisfied
+metric_s: pass@1
+gate_s: "All rubric items met"
+best: "Qwen4 Max 59.1% (AA)"
+links:
+  source: { u: "https://huggingface.co/datasets/mercor/apex-agents", t: "mercor/apex-agents" }
+  paper: { u: "https://arxiv.org/abs/2601.14242", t: "arXiv 2601.14242" }
+  board: { u: "https://artificialanalysis.ai/evaluations/apex-agents-aa", t: "Artificial Analysis" }
+overview: |
+  Each task lives in a **world**: a simulated firm with documents, spreadsheets, email, chat and other workplace tools exposed through **MCP** servers (Mercor's Archipelago environment). Tasks were written by bankers, consultants and lawyers — build a comparable-companies analysis, review a contract against a playbook — and need many steps across applications.
+
+  The agent starts with a small **meta-toolbelt** and must list, inspect and add the tools it needs, keep a todo list, and submit via a Finish tool. Grading uses a rubric over both the final answer and the **filesystem diff** between the start and end of the world; a run passes only if **every rubric item** is met. AA runs 452 tasks three times with a 200-turn cap.
+why: |
+  It tests the messy middle of white-collar work — finding the right tool and file in a busy workspace — with strict all-or-nothing grading.
+scope_in:
+  - Cross-application workflows in banking, consulting and law
+  - Tool discovery and management
+scope_out:
+  - Producing polished long documents judged for quality (see Briefcase)
+defs:
+  - t: World
+    d: A self-contained simulated workplace with files and services, snapshotted before and after a run.
+  - t: Meta-tools
+    d: "Tools for managing tools: list, inspect, add, remove — the agent assembles its own toolbelt."
+stats:
+  - { v: "452", l: "tasks (AA)" }
+  - { v: "3", l: "domains" }
+  - { v: "3", l: "repeats" }
+  - { v: "200", l: "turn cap" }
+samples:
+  - t: Consulting
+    id: illustrative
+    kind: illustrative
+    q: "\"Using the client's Q3 survey data in the shared drive, update the market-sizing model and email the partner a one-paragraph summary with the revised TAM.\""
+    a: "Rubric checks the spreadsheet change (diff), the TAM figure, and the email — all must pass."
+    ak: Graded by
+run:
+  - t: Load world
+    d: Archipelago environment with MCP gateway.
+  - t: Work
+    d: Agent manages tools and acts (≤ 200 turns, 60 s per tool call).
+  - t: Grade
+    d: Rubric over the Finish answer and the world diff.
+  - t: Score
+    d: pass@1 averaged over 3 repeats.
+settings:
+  - ["Harness", "Stirrup (AA)"]
+  - ["Grader", "Archipelago local file grader"]
+cmd:
+  lang: python
+  code: |
+    from datasets import load_dataset
+    apex = load_dataset("mercor/apex-agents", split="train")
+formula:
+  - "\\mathrm{pass@1} = \\frac{1}{3|T|}\\sum_{t,r}\\prod_{i \\in \\mathcal{R}_t}\\mathbb{1}[\\text{item } i\\ \\text{met}]"
+vars:
+  - ["\\mathcal{R}_t", "rubric items of task t"]
+metrics:
+  - { n: pass@1, head: true, d: "Every rubric item satisfied.", r: "0–100% · higher" }
+gate:
+  pass: "**Run:** all rubric items satisfied."
+  fail: "**Run:** any missed item — partial work scores 0."
+  marks:
+    - { v: 59.1, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: apex-agents-aa
+takeaways:
+  - APEX-Agents runs **cross-app professional tasks in simulated firms** with all-or-nothing rubrics.
+  - Agents must **assemble their own toolbelt** — tool discovery is part of the test.
+refs:
+  - ["Mercor, APEX-Agents (2026)", "https://arxiv.org/abs/2601.14242"]
+  - ["Artificial Analysis — APEX-Agents-AA", "https://artificialanalysis.ai/evaluations/apex-agents-aa"]

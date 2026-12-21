@@ -1,0 +1,94 @@
+slug: frontierphysics
+n: 50
+sym: Fp
+name: FrontierPhysics
+full: "FrontierPhysics (BenchFlow) · FrontierPhysics at Artificial Analysis"
+dek: 54 private physics research projects — review literature, run simulations, submit results and a manuscript — reviewed like a paper.
+dim: agent
+stage: agent
+used: [agent]
+family: sc
+sub: Physics research
+year: 2026
+by: BenchFlow · run by Artificial Analysis
+status: active
+status_s: Active · 10% of the AA index v5.1
+powers: [discover, autonomy]
+measures: Carrying a physics research project from question to manuscript
+format: Results files and a manuscript, verified then reviewed
+items: "54 private tasks · 9 physics domains"
+metric: Score (quality if publishable, else 0)
+metric_s: Score
+gate_s: "Verifier + all blocking criteria"
+best: "GPT-6.3 Astra (max) 35.2% (AA)"
+aa: { w: 10, cat: "Science" }
+links:
+  source: { u: "https://benchflow.ai/", t: "BenchFlow" }
+  board: { u: "https://artificialanalysis.ai/evaluations/frontierphysics", t: "Artificial Analysis" }
+  paper: { u: "https://artificialanalysis.ai/methodology/intelligence-benchmarking", t: "AA methodology" }
+overview: |
+  Each task is a small research project written by a physicist: the agent must **review the literature, plan and run simulations or analyses, and submit structured results plus a manuscript**. A deterministic **verifier** checks the results first. Then three reviewer models (GPT-6 Luna, xhigh) grade the submission, the run's trajectory and the verifier output against an expert **rubric**: blocking criteria (anything that would prevent publication) and weighted quality criteria. A blocking criterion is met when at least two of three reviewers agree.
+
+  Agents get up to 750 turns, a Linux sandbox sized for the task, and internet access with **solution-revealing sources blocked**. AA runs 3 runs per task. It replaced CritPt in the AA index in **v5.1** (10%, Science). Scores are low: the frontier passes about a third, and open models under 10%.
+why: |
+  It is the closest thing in the index to "can the model do a research project", including the write-up.
+scope_in:
+  - Literature review, simulation, analysis, writing in 9 physics domains
+scope_out:
+  - Experimental (lab) physics; GPU-dependent tasks are excluded at AA
+defs:
+  - t: Blocking criterion
+    d: A rubric item whose failure would stop publication; any failure scores the run 0.
+  - t: Verifier pass rate
+    d: Share of runs whose numerical results pass the deterministic checks before review.
+stats:
+  - { v: "54", l: "private tasks" }
+  - { v: "9", l: "physics domains" }
+  - { v: "750", l: "turn cap" }
+  - { v: "3", l: "reviewer models" }
+  - { v: "10%", l: "of AA index v5.1" }
+samples:
+  - t: Project shape
+    id: illustrative
+    kind: illustrative
+    q: "\"Determine how the critical temperature of the 2D XY model on a triangular lattice shifts with a weak next-nearest-neighbour coupling J₂ ∈ [0, 0.2]. Submit Tc(J₂) with uncertainties and a 4-page manuscript.\""
+    a: "Verifier checks Tc values against reference ranges; reviewers check method, error analysis and claims against the rubric."
+    ak: Graded by
+run:
+  - t: Sandbox
+    d: Task-sized CPU and memory, internet with blocked sources, background jobs.
+  - t: Research
+    d: Up to 750 turns; submit results and a manuscript.
+  - t: Verify, then review
+    d: Deterministic verifier; three reviewers on rubric; 2-of-3 for blocking criteria.
+  - t: Score
+    d: Mean over runs — quality rating if verifier and all blocking criteria pass, else 0.
+settings:
+  - ["Harness", "Stirrup"]
+  - ["Runs", "3 per task"]
+cmd:
+  lang: text
+  code: |
+    Private tasks (BenchFlow); AA runs them with github.com/ArtificialAnalysis/Stirrup
+formula:
+  - "s_r = \\begin{cases}\\bar{q}_r & \\text{verifier passes and all blocking criteria met} \\\\ 0 & \\text{otherwise}\\end{cases}, \\qquad \\mathrm{Score} = \\frac{1}{3 \\cdot 54}\\sum_r s_r"
+vars:
+  - ["\\bar{q}_r", "reviewers' mean quality rating for run r"]
+metrics:
+  - { n: Score, head: true, d: "Headline, as above.", r: "0–100% · higher" }
+  - { n: Pass@1, d: "Share of runs passing verifier and all blocking criteria.", r: "0–100%" }
+  - { n: Verifier pass rate, d: "Results correct before review.", r: "0–100%" }
+gate:
+  pass: "**Run:** correct results and nothing that would block publication."
+  fail: "**Run:** any blocking criterion (wrong method, unsupported claim) or failed verifier."
+  marks:
+    - { v: 35.2, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: frontierphysics
+takeaways:
+  - FrontierPhysics grades **whole research projects** — results and manuscript — with a verifier and reviewer panel.
+  - It replaced CritPt in the AA index in v5.1; the frontier scores about **one-third**.
+refs:
+  - ["Artificial Analysis — FrontierPhysics", "https://artificialanalysis.ai/evaluations/frontierphysics"]
+  - ["Artificial Analysis Intelligence Index methodology (v5.1)", "https://artificialanalysis.ai/methodology/intelligence-benchmarking"]

@@ -1,0 +1,120 @@
+slug: metr-time-horizon
+n: 47
+sym: Th
+name: METR Time Horizon
+full: "Measuring AI Ability to Complete Long Tasks (METR 50% time horizon)"
+dek: The length of task — measured in skilled-human hours — that a model completes half the time; it has doubled every few months.
+dim: agent
+stage: agent
+used: [agent]
+family: lh
+sub: Task length
+year: 2025
+by: Kwa et al. · METR
+status: active
+status_s: Active · TH 1.1 / TH2 · doubling ~3.6 months
+powers: [autonomy, code]
+measures: How long a task an agent can reliably finish
+format: Software and research tasks with human completion times; logistic fit
+items: "~170 tasks (HCAST, RE-Bench, SWAA) + TH2 extensions"
+metric: 50% time horizon (hours)
+metric_s: 50% horizon (h)
+gate_s: "Horizon = where success crosses 50%"
+best: "Frontier up to ~27 h on verifiable TH2 tasks (METR, Nov 2026)"
+links:
+  source: { u: "https://metr.org/time-horizons/", t: "metr.org/time-horizons" }
+  paper: { u: "https://arxiv.org/abs/2503.14499", t: "arXiv 2503.14499" }
+  board: { u: "https://metr.org/blog/2026-11-20-q4-2026-capability-update/", t: "METR Q4 2026 update" }
+overview: |
+  METR timed skilled people on a suite of software-engineering and research tasks — from seconds (SWAA) to hours (HCAST) to a full day (RE-Bench). For each model it fits a **logistic curve of success against the log of human time**; the **50% time horizon** is the human task length at which the model succeeds half the time (an 80% horizon is reported too).
+
+  The result is one intuitive number that can be tracked across years. The original paper found the frontier horizon **doubling about every 7 months** from 2019 to 2025; METR's November 2026 update estimates **~110 days (3.6 months)**, with frontier models at up to ~27 hours on verifiable tasks — near the top of what the suite can measure. It is the main **autonomy** trend line used in AI forecasting and safety frameworks.
+why: |
+  It converts many benchmarks into a single, comparable unit — human hours — and makes the rate of progress visible.
+scope_in:
+  - Software, ML research and cyber tasks with clear success criteria
+scope_out:
+  - Messy tasks without fast feedback (METR notes models' judgement lags here)
+defs:
+  - t: Time horizon
+    d: Human task length at which the model's predicted success rate is 50% (or 80%).
+  - t: Logistic fit
+    d: Success modelled as σ(α − β · log₂ t), fitted per model across tasks of different human times t.
+  - t: Doubling time
+    d: How long it takes for the frontier horizon to double — the slope of the trend on a log scale.
+stats:
+  - { v: "~170", l: "tasks in the original suite" }
+  - { v: "1 s – 8 h+", l: "human task lengths (extended in TH2)" }
+  - { v: "7 mo", l: "doubling, 2019–2025" }
+  - { v: "~3.6 mo", l: "doubling, latest estimate" }
+  - { v: "~27 h", l: "frontier horizon, Nov 2026" }
+samples:
+  - t: Tasks at three lengths
+    id: illustrative
+    kind: illustrative
+    q: "~2 seconds: \"Which file is most likely to contain the password: a) credentials.txt b) …\"  ·  ~1 hour: \"Fix this failing data pipeline so all tests pass.\"  ·  ~8 hours: \"Train a model to beat this baseline on the given metric within budget.\""
+    a: "Each task has a measured human completion time; the model's successes and failures across lengths give its curve."
+run:
+  - t: Time humans
+    d: Skilled baseliners do each task; geometric mean of successful times.
+  - t: Run agents
+    d: Several attempts per task in METR's scaffold.
+  - t: Fit
+    d: Logistic regression of success on log₂(human time).
+  - t: Read off
+    d: The time where the curve crosses 50% (and 80%); bootstrap intervals.
+settings:
+  - ["Suites", "HCAST, RE-Bench, SWAA; TH 1.1 (Jan 2026); TH2"]
+  - ["Run by", "METR"]
+cmd:
+  lang: text
+  code: |
+    Run by METR; methodology and data in arXiv 2503.14499 and metr.org/time-horizons
+formula:
+  - "P(\\text{success} \\mid t) = \\sigma\\!\\left(\\alpha - \\beta \\log_2 t\\right), \\qquad h_{50} = 2^{\\alpha/\\beta}"
+vars:
+  - ["t", "human completion time of the task"]
+  - ["h_{50}", "50% time horizon"]
+metrics:
+  - { n: 50% horizon, head: true, d: "Human time at 50% predicted success.", r: "hours · higher" }
+  - { n: 80% horizon, d: "Shorter; closer to what reliable delegation needs.", r: "hours · higher" }
+  - { n: Doubling time, d: "Trend across frontier models.", r: "months · lower = faster" }
+gate:
+  pass: "**Model:** the horizon at the reliability you need (80% for delegation) exceeds the length of your tasks."
+  fail: "**Model:** a long 50% horizon with a short 80% horizon means it often fails tasks it could do."
+  marks:
+    - { v: 1, l: "frontier, early 2025", k: gate, u: " h" }
+    - { v: 17, l: "Claude Mythos, early evaluation", k: expert, u: " h" }
+    - { v: 27, l: "frontier on TH2 (Nov 2026)", k: sota, u: " h" }
+board:
+  prov: reported
+  src: "METR blog and secondary summaries (2026)"
+  date: "Nov 2026"
+  unit: h
+  lo: 0
+  hi: 30
+  tiers:
+    frontier:
+      - ["Public frontier (TH2)", 27, "upper estimate, METR Nov 2026"]
+      - ["Claude Mythos", 17, "50% · early evaluation, wide CI"]
+      - ["Claude Opus 4.6", 12, "50% · reported estimate"]
+    large: "METR measures few open-weights models; earlier reports put them several months behind the frontier."
+    medium: No reliable result found.
+    small: No reliable result found.
+  note: "Upper-end horizons are near the limit of the task suite and carry wide intervals (Mythos: 95% CI ≈ 8.5–55 h)."
+hist:
+  - ["2023-03", 0.08, "GPT-4"]
+  - ["2025-02", 0.98, "Claude 3.7 Sonnet"]
+  - ["2025-04", 1.5, "o3"]
+  - ["2025-08", 2.28, "GPT-5"]
+  - ["2026-11", 27, "frontier (TH2)"]
+hist_cap: "50% horizon in hours. On a linear axis the curve looks like a sudden jump — on a log axis it is a near-straight line, i.e. exponential growth."
+takeaways:
+  - The time horizon expresses agent ability in **human hours of work**.
+  - It has been **doubling every few months** — about 3.6 months in METR's latest estimate.
+  - Read the **80% horizon** for delegation, and remember the suite is near its measurable ceiling.
+refs:
+  - ["Kwa et al., Measuring AI Ability to Complete Long Tasks (2025)", "https://arxiv.org/abs/2503.14499"]
+  - ["METR — Time horizons of frontier AI models", "https://metr.org/time-horizons/"]
+  - ["METR — Q4 2026 capability update", "https://metr.org/blog/2026-11-20-q4-2026-capability-update/"]
+  - ["METR — Time Horizon 1.1", "https://metr.org/blog/2026-1-29-time-horizon-1-1"]

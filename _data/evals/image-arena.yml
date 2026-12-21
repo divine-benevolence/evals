@@ -1,0 +1,91 @@
+slug: image-arena
+n: 60
+sym: Ia
+name: Image Arena
+full: "Text-to-Image Arena (Artificial Analysis; LMArena)"
+dek: People see two images generated from the same prompt and pick the better one; ratings come from a Bradley–Terry fit.
+dim: senses
+stage: senses
+used: [post, deploy]
+family: ot
+sub: Image generation
+year: 2024
+by: Artificial Analysis · LMArena
+status: active
+status_s: Active · the main preference board for image models
+powers: [imagine]
+measures: Human preference for generated images
+format: Blind pairwise votes
+items: "Hundreds of thousands of votes"
+metric: Elo-style rating (Bradley–Terry)
+metric_s: Elo
+gate_s: "Preferred over the model it replaces"
+best: "See the live arena (not captured in this edition)"
+links:
+  source: { u: "https://artificialanalysis.ai/text-to-image/arena", t: "AA Text-to-Image Arena" }
+  board: { u: "https://artificialanalysis.ai/text-to-image/arena?tab=leaderboard", t: "AA image leaderboard" }
+  paper: { u: "https://arxiv.org/abs/2403.04132", t: "Arena method (arXiv 2403.04132)" }
+overview: |
+  For image generation there is no single right answer, so the standard measure is **human preference**. A visitor sees a prompt and two images from anonymous models and picks one. Votes are fitted with the same **Bradley–Terry** model as LMArena, giving an Elo-like rating, with category views (photorealism, text rendering, anime, style) and separate arenas for **image editing** and **video**.
+
+  Automatic metrics (FID, CLIPScore, GenEval for prompt following) are used in training and **post-training**, but labs quote the arena when they **deploy**. Ratings drift as new models arrive, so always cite the date.
+why: |
+  Taste is the product for image models; the arena is the closest thing to a market test.
+scope_in:
+  - Overall preference, prompt adherence, aesthetics
+scope_out:
+  - Exact attribute checks (see GenEval, T2I-CompBench)
+defs:
+  - t: Bradley–Terry rating
+    d: Strength estimates from pairwise wins; 100 points ≈ 64% win rate.
+  - t: Prompt adherence
+    d: Whether the image contains what the prompt asked for — voters weigh it with beauty.
+stats:
+  - { v: "2", l: "images per vote" }
+  - { v: "100", l: "point gap ≈ 64% win rate" }
+samples:
+  - t: A vote
+    id: illustrative
+    kind: illustrative
+    q: "Prompt: \"A red fox reading a newspaper on a park bench in the rain, cinematic lighting\" — image A vs image B."
+    a: "The voter picks one; models stay anonymous until after the vote."
+run:
+  - t: Sample prompt and pair
+    d: Prompts from a curated pool; two models drawn.
+  - t: Vote
+    d: Visitor chooses A or B.
+  - t: Fit
+    d: Bradley–Terry ratings with intervals.
+settings:
+  - ["Categories", "general, photorealistic, text, style…"]
+cmd:
+  lang: text
+  code: |
+    Run by Artificial Analysis and LMArena; vote on the arena pages.
+formula:
+  - "P(i \\succ j) = \\frac{1}{1 + 10^{(R_j - R_i)/400}}"
+vars:
+  - ["R_i", "rating of model i"]
+metrics:
+  - { n: Arena rating, head: true, d: "Bradley–Terry Elo.", r: "Elo · higher" }
+gate:
+  pass: "**Model:** rated above its predecessor with non-overlapping intervals."
+  fail: "**Model:** high rating but weak prompt adherence — check category views."
+  marks: []
+board:
+  prov: reported
+  src: "Artificial Analysis Text-to-Image Arena"
+  date: "—"
+  unit: Elo
+  tiers:
+    frontier: "Current ratings are on AA's image arena; this edition did not capture them (the AA model pages were not fetched)."
+    large: See the live arena (open-weights filter).
+    medium: See the live arena.
+    small: See the live arena.
+takeaways:
+  - Image models are ranked by **blind pairwise human preference**, like LMArena.
+  - Use category views and automatic checks (GenEval) for **prompt adherence**.
+refs:
+  - ["Artificial Analysis — Text-to-Image Arena", "https://artificialanalysis.ai/text-to-image/arena"]
+  - ["Chiang et al., Chatbot Arena (2024) — the rating method", "https://arxiv.org/abs/2403.04132"]
+  - ["Ghosh et al., GenEval (2023)", "https://arxiv.org/abs/2310.11513"]

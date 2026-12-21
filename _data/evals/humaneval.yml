@@ -1,0 +1,154 @@
+slug: humaneval
+n: 15
+sym: He
+name: HumanEval
+full: "Evaluating Large Language Models Trained on Code (HumanEval)"
+dek: 164 hand-written Python functions — write the body from the docstring, and hidden unit tests decide.
+dim: llm
+stage: pre
+used: [pre, mid, post]
+family: co
+sub: Code generation
+year: 2021
+by: Chen et al. · OpenAI
+status: saturated
+status_s: Saturated (~93%+) · smoke test only
+powers: [code]
+measures: Writing a correct short Python function
+format: Code completion, executed against tests
+items: "164 problems · ~7.7 tests each"
+metric: pass@1
+metric_s: pass@1
+gate_s: "All unit tests pass"
+best: "Claude 3.5 Sonnet 93.7% (Oct 2024); EvalPlus tops ~90% on HumanEval+"
+links:
+  source: { u: "https://github.com/openai/human-eval", t: "openai/human-eval" }
+  paper: { u: "https://arxiv.org/abs/2107.03374", t: "arXiv 2107.03374 (Codex)" }
+  data: { u: "https://huggingface.co/datasets/openai/openai_humaneval", t: "openai/openai_humaneval" }
+  board: { u: "https://evalplus.github.io/leaderboard.html", t: "EvalPlus leaderboard" }
+overview: |
+  Each of the 164 problems gives a Python function signature and a docstring with a few examples. The model writes the body; the result is **run against hidden unit tests** in a sandbox. A problem counts as solved only if every test passes. The problems were written by hand so they would not be on GitHub.
+
+  HumanEval introduced the **pass@k** metric and execution-based grading to the field. Codex solved 28.8% in 2021; by late 2024 frontier models passed 90%. **HumanEval+** (EvalPlus) adds about 80× more tests per problem and catches solutions that only pass the originals. Today HumanEval is a quick smoke test for code data in pre-training and for quantised models; real coding ability is measured on repository tasks (SWE-bench, Terminal-Bench, FrontierCode).
+why: |
+  It is the ancestor of every execution-graded eval in this table. Its formula — pass@k with the unbiased estimator — is used unchanged by LiveCodeBench, SciCode and many agent benchmarks.
+scope_in:
+  - Writing a short, self-contained Python function from a spec
+  - Basic algorithms, string and list manipulation
+scope_out:
+  - Working in a real codebase with many files
+  - Debugging, testing, or using tools
+  - Anything but Python (see MultiPL-E for 18 languages)
+defs:
+  - t: Unit test
+    d: A small program that calls the function with given inputs and asserts the expected outputs. HumanEval's tests are in a `check(candidate)` function.
+  - t: Sandbox
+    d: An isolated process with time limits, so generated code cannot harm the machine or loop forever.
+  - t: pass@k
+    d: The probability that at least one of k sampled solutions passes all tests. pass@1 is the chance a single attempt is right.
+  - t: Unbiased estimator
+    d: Generate n ≥ k samples, count c correct ones, and compute 1 − C(n−c, k)/C(n, k). Sampling exactly k and checking is too noisy.
+  - t: HumanEval+
+    d: EvalPlus's version with ~80× more tests per problem (auto-generated and checked). Scores drop by several points because weak solutions are caught.
+stats:
+  - { v: "164", l: "problems" }
+  - { v: "~7.7", l: "unit tests per problem (original)" }
+  - { v: "~764", l: "tests per problem in HumanEval+" }
+  - { v: "Python", l: "only language" }
+  - { v: "0", l: "train split — evaluation only" }
+samples:
+  - t: has_close_elements
+    id: HumanEval/0
+    kind: real
+    mono: true
+    q: |
+      from typing import List
+
+
+      def has_close_elements(numbers: List[float], threshold: float) -> bool:
+          """ Check if in given list of numbers, are any two numbers closer to each other than
+          given threshold.
+          >>> has_close_elements([1.0, 2.0, 3.0], 0.5)
+          False
+          >>> has_close_elements([1.0, 2.8, 3.0, 4.0, 5.0, 2.0], 0.3)
+          True
+          """
+    a: "Any body that passes the hidden `check()` — e.g. compare every pair with `abs(a - b) < threshold`."
+    ak: Graded by
+run:
+  - t: Prompt with the stub
+    d: The signature and docstring are the prompt (base models); chat models get them inside an instruction and must return a code block.
+  - t: Sample n completions
+    d: "pass@1: greedy, or n = 10–200 samples at temperature 0.2–0.8 for the unbiased estimator."
+  - t: Execute
+    d: Run prompt + completion + tests in a sandbox with a timeout (a few seconds).
+  - t: Count passes
+    d: A sample passes only if no assertion fails and nothing times out or crashes.
+  - t: Estimate pass@k
+    d: Apply the unbiased estimator per problem and average over 164 problems.
+settings:
+  - ["Shots", "0"]
+  - ["Decoding", "greedy for pass@1, or n samples at T = 0.2 (pass@1) / 0.8 (pass@100)"]
+  - ["Safety", "execution must be sandboxed — lm-eval needs `--confirm_run_unsafe_code`"]
+  - ["Harness", "openai/human-eval, EvalPlus, lm-evaluation-harness `humaneval`"]
+cmd:
+  lang: bash
+  code: |
+    lm_eval --model hf --model_args pretrained=Qwen/Qwen2.5-Coder-1.5B \
+            --tasks humaneval --confirm_run_unsafe_code --batch_size 8
+formula:
+  - "\\mathrm{pass@}k = \\mathbb{E}_{\\text{problems}}\\left[1 - \\frac{\\binom{n-c}{k}}{\\binom{n}{k}}\\right]"
+vars:
+  - ["n", "samples generated per problem"]
+  - ["c", "samples that pass all tests"]
+  - ["k", "attempts allowed (1, 10, 100)"]
+metrics:
+  - { n: pass@1, head: true, d: "Chance a single sample is fully correct.", r: "0–100% · higher" }
+  - { n: pass@10 / pass@100, d: "Chance at least one of 10 / 100 samples is correct — measures coverage, not reliability.", r: "0–100% · higher" }
+  - { n: HumanEval+ pass@1, d: "Same, with EvalPlus's extended tests — the stricter number.", r: "0–100% · higher" }
+gate:
+  pass: "**Item:** every unit test passes within the time limit. **Model:** a small base model above ~30% has learned to code; above ~90% the benchmark is saturated."
+  fail: "**Item:** any failed assertion, exception, syntax error or timeout. **Model:** a gap of more than ~5 points between HumanEval and HumanEval+ means the model passes weak tests rather than solving problems."
+  marks:
+    - { v: 0, l: "GPT-3 (no code training)", k: chance }
+    - { v: 28.8, l: "Codex 12B (2021)", k: gate }
+    - { v: 67, l: "GPT-4 at launch (2023)", k: expert }
+    - { v: 93.7, l: "Claude 3.5 Sonnet (Oct 2024)", k: sota }
+board:
+  prov: reported
+  src: "vendor reports; EvalPlus leaderboard"
+  date: "2024"
+  unit: "%"
+  lo: 0
+  hi: 100
+  tiers:
+    frontier:
+      - ["Claude 3.5 Sonnet (Oct 2024)", 93.7, "Anthropic"]
+      - ["Qwen2.5-Coder-32B-Instruct", 92.7, "Qwen, Nov 2024"]
+      - ["GPT-4o", 90.2, "OpenAI, May 2024"]
+    large:
+      - ["DeepSeek-Coder-V2 (236B)", 90.2, "DeepSeek, Jun 2024"]
+      - ["Llama 3.1 405B Instruct", 89.0, "Llama 3 paper"]
+    medium:
+      - ["Llama 3.1 70B Instruct", 80.5, "Llama 3 paper"]
+    small:
+      - ["Qwen2.5-Coder-32B-Instruct", 92.7, "Qwen2.5-Coder report"]
+      - ["Qwen2.5-Coder-7B-Instruct", 88.4, "Qwen2.5-Coder report"]
+  note: Frontier labs stopped reporting HumanEval in 2025. A handful of its problems have incorrect or weak tests, so ~95% is effectively the ceiling.
+hist:
+  - ["2021-07", 28.8, "Codex 12B"]
+  - ["2022-07", 47.0, "code-davinci-002"]
+  - ["2023-03", 67.0, "GPT-4"]
+  - ["2024-05", 90.2, "GPT-4o"]
+  - ["2024-10", 93.7, "Claude 3.5 Sonnet"]
+takeaways:
+  - HumanEval made **execution-based grading and pass@k** the standard for code; the formula carries over to every later code and agent eval.
+  - Use the **unbiased estimator** with n > k samples; report temperature and n.
+  - >-
+    Prefer **HumanEval+**: the original tests are weak enough that incorrect code sometimes passes.
+  - It is **saturated and contaminated** — a smoke test for code data and quantisation, not a measure of software engineering.
+refs:
+  - ["Chen et al., Evaluating Large Language Models Trained on Code (2021)", "https://arxiv.org/abs/2107.03374"]
+  - ["Liu et al., Is Your Code Generated by ChatGPT Really Correct? (EvalPlus, NeurIPS 2023)", "https://arxiv.org/abs/2305.01210"]
+  - ["openai/human-eval repository", "https://github.com/openai/human-eval"]
+  - ["Hui et al., Qwen2.5-Coder Technical Report (2024)", "https://arxiv.org/abs/2409.12186"]

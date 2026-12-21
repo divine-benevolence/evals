@@ -1,52 +1,8 @@
 ---
-title: "01 — Wikitext Perplexity"
----
-
-[← Back to Table of Contents](./README.md)
-
-# 01 — Wikitext Perplexity
-
-## Introduction
-
-**Wikitext Perplexity** is one of the most fundamental and widely-reported evaluation metrics for autoregressive language models. It measures how well a language model predicts the next token in a sequence of curated, long-form Wikipedia text. A model that assigns high probability to the correct next token at each step achieves low perplexity; a model that is frequently "surprised" by the actual next token achieves high perplexity.
-
-> **Source lab**: Salesforce Research — Stephen Merity, Caiming Xiong, James Bradbury, and Richard Socher.
->
-> **Paper**: *"Pointer Sentinel Mixture Models"* (2016) — introduced the WikiText-2 and WikiText-103 benchmark datasets as replacements for the aging Penn Treebank.
-
-**Primary metric**: **Perplexity (PPL)** — **lower is better**.
-
-**What Perplexity means**: Perplexity is the exponentiated average negative log-likelihood of the test set tokens. Intuitively, a perplexity of $X$ means the model is, on average, as uncertain as if it were choosing uniformly among $X$ tokens at every step.
-
-- When $\text{PPL} = 1$, the model is perfectly confident and always correct — it assigns probability 1.0 to every actual next token.
-- When $\text{PPL} = V$ (the vocabulary size), the model is no better than random guessing.
-- For WikiText-2, typical state-of-the-art values range from roughly 3 to 30 depending on model size:
-  - **GPT-2 Small (124M)**: ~29.4 PPL
-  - **LLaMA-3-8B**: ~6.1 PPL
-  - **LLaMA-3-70B**: ~3.1 PPL
-
-<div class="diagram">
-<div class="diagram-title">Wikitext Perplexity at a Glance</div>
-<div class="diagram-grid cols-2">
-  <div class="diagram-card accent">
-    <div class="card-title">Dataset Source</div>
-    <div class="card-desc">WikiText-2 / WikiText-103 — long-form Wikipedia articles curated by Salesforce Research (2016)</div>
-  </div>
-  <div class="diagram-card green">
-    <div class="card-title">Metric</div>
-    <div class="card-desc">Perplexity (PPL) — exponentiated average negative log-likelihood per token</div>
-  </div>
-  <div class="diagram-card purple">
-    <div class="card-title">Direction</div>
-    <div class="card-desc">Lower is better ↓ — perfect model achieves PPL = 1.0</div>
-  </div>
-  <div class="diagram-card orange">
-    <div class="card-title">Typical Range</div>
-    <div class="card-desc">GPT-2 Small: ~29 · 7–8B models: ~5–6 · 70B+ models: ~3–4 on WikiText-2</div>
-  </div>
-</div>
-</div>
-
+eval: wikitext
+deep: true
+redirect_from:
+  - /01_wikitext_perplexity.html
 ---
 
 ## Formula & Intuition
@@ -163,10 +119,8 @@ WikiText articles are long-form Wikipedia articles that preserve:
 ```python
 from datasets import load_dataset
 
-# Recommended: raw version for modern tokenizers
 dataset = load_dataset("wikitext", "wikitext-2-raw-v1", split="test")
 
-# Each example is a text string (a line from the articles)
 print(dataset[0])  # {'text': ''}
 print(dataset[1])  # {'text': ' = Valkyria Chronicles III = \n'}
 ```
@@ -386,7 +340,6 @@ if __name__ == "__main__":
 The [lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness) is the most widely-used standardized framework. Running WikiText perplexity is a single command:
 
 ```bash
-# Using lm-eval-harness
 lm_eval --model hf \
     --model_args pretrained=meta-llama/Llama-3.1-8B,dtype=bfloat16 \
     --tasks wikitext \
@@ -564,43 +517,6 @@ PyTorch models have `model.train()` and `model.eval()` modes. The key difference
 - **Eval mode**: Dropout is disabled — the full model capacity is used. This is correct for evaluation.
 
 **Always call `model.eval()` before running PPL evaluation.** Forgetting this can inflate PPL by 0.3–2.0 points depending on the model's dropout rate (most modern LLMs have dropout=0, so this is a legacy concern, but some fine-tuned models still use it).
-
----
-
-## Leaderboard Reference
-
-The following tables provide representative WikiText-2 perplexity scores from published results and community benchmarks. All values are **approximate** and depend on exact evaluation settings (stride, max_length, dataset version, float precision, tokenizer).
-
-### Small Models (<7B)
-
-| Model | Params | WikiText-2 PPL | max_len | Notes |
-|-------|--------|---------------|---------|-------|
-| GPT-2 Small | 124M | 29.41 | 1024 | Original paper |
-| GPT-2 Medium | 355M | 22.76 | 1024 | Original paper |
-| GPT-2 Large | 774M | 19.93 | 1024 | Original paper |
-| GPT-2 XL | 1.5B | 18.34 | 1024 | Original paper |
-| Phi-2 | 2.7B | ~9.7 | 2048 | Microsoft |
-| Gemma-2-2B | 2.6B | ~10.1 | 2048 | Google |
-| LLaMA-2-7B | 7B | ~5.5 | 4096 | Meta |
-| LLaMA-3-8B | 8B | ~6.1 | 2048 | Meta (reported) |
-| Mistral-7B | 7.2B | ~5.3 | 2048 | Mistral AI |
-
-### Medium Models (<30B)
-
-| Model | Params | WikiText-2 PPL | max_len | Notes |
-|-------|--------|---------------|---------|-------|
-| LLaMA-2-13B | 13B | ~5.0 | 4096 | Meta |
-| Mistral-Small (22B) | 22B | ~4.2 | 2048 | Mistral AI |
-
-### Large Models (30B+)
-
-| Model | Params | WikiText-2 PPL | max_len | Notes |
-|-------|--------|---------------|---------|-------|
-| LLaMA-2-70B | 70B | ~3.3 | 4096 | Meta |
-| LLaMA-3-70B | 70B | ~3.1 | 2048 | Meta |
-| Qwen-2.5-72B | 72B | ~3.4 | 2048 | Alibaba |
-
-> **Important**: These values should not be compared directly across rows if the `max_len` or stride differ. The GPT-2 results use `max_len=1024` (the model's maximum), while LLaMA results use 2048 or 4096. Re-running all models with identical settings is necessary for apples-to-apples comparison.
 
 ---
 
@@ -808,34 +724,3 @@ This section explains every configurable parameter in PPL evaluation: **why it e
 - **[HuggingFace evaluate](https://huggingface.co/docs/evaluate/)**: `evaluate.load("perplexity")` — a simpler, more Pythonic API for quick perplexity measurement. Wraps the same sliding-window logic.
 - **Custom scripts**: Using HuggingFace Transformers directly (as shown in the [Reference Implementation](#reference-implementation) section above). Offers the most control over stride, max_length, and preprocessing.
 - **[Open LLM Leaderboard](https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard)**: The original v1 leaderboard included perplexity-based metrics. The v2 leaderboard dropped perplexity in favor of harder reasoning benchmarks (MMLU-Pro, GPQA, etc.), but many model cards still report WikiText PPL from v1.
-
----
-
-## Links & References
-
-### Papers
-
-- [Pointer Sentinel Mixture Models](https://arxiv.org/abs/1609.07843) — Merity, Xiong, Bradbury, Socher (2016). The paper that introduced the WikiText-2 and WikiText-103 datasets.
-- [Language Models are Unsupervised Multitask Learners](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf) — Radford et al. (2019). The GPT-2 paper that established WikiText PPL baselines still widely cited today.
-
-### Dataset
-
-- [WikiText on Hugging Face](https://huggingface.co/datasets/wikitext) — all four configurations available for direct download.
-- [Original WikiText page](https://www.salesforce.com/research/datasets/wikitext/) — Salesforce Research's official dataset page.
-
-### Evaluation Frameworks
-
-- [lm-eval-harness](https://github.com/EleutherAI/lm-evaluation-harness) — EleutherAI's comprehensive LLM evaluation framework.
-- [HuggingFace Perplexity Guide](https://huggingface.co/docs/transformers/perplexity) — official tutorial on computing perplexity with sliding windows.
-
-### Leaderboards
-
-- [Open LLM Leaderboard](https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard) — HuggingFace's community leaderboard for open-source LLMs.
-
----
-
-[← Back to Table of Contents](./README.md) · **Next: [02 — MMLU →](./02_mmlu.md)**
-
----
-
-*Last updated: April 2026*

@@ -1,0 +1,13 @@
+{%- comment -%} Evals × phases: where each eval is mainly used (filled) and also used (tinted). {%- endcomment -%}
+{%- include pick.html stages=include.stages fams=include.fams -%}
+{%- assign phs = "pre,mid,post,agent,swarm,deploy" | split: "," -%}
+<div class="table-wrap"><table class="matrix">
+<thead><tr><th>Eval</th>{% for ph in phs %}{% assign st = site.data.stages | where: "id", ph | first %}<th>{{ st.short }}</th>{% endfor %}<th>Scored by</th><th>Status</th></tr></thead>
+<tbody>
+{%- for s in picked %}{% assign x = site.data.evals[s] %}
+<tr class="st-{{ x.stage }}"><td><a href="{{ '/evals/' | append: x.slug | append: '.html' | relative_url }}"><span class="dot-st"></span>{{ x.name }}</a></td>
+{%- for ph in phs %}{% if x.stage == ph %}<td class="m2" title="mainly used in this phase">●</td>{% elsif x.used contains ph %}<td class="m1" title="also used in this phase">○</td>{% else %}<td class="m0">·</td>{% endif %}{% endfor %}
+<td style="text-align:left">{{ x.metric_s }}</td><td style="text-align:left">{% if x.status == "active" %}active{% else %}<i>{{ x.status }}</i>{% endif %}</td></tr>
+{%- endfor %}
+</tbody></table></div>
+<p class="board-note"><b>●</b> the phase where the eval is mainly used (its tile colour) · <b>○</b> also run in this phase · read from each card's lifecycle ribbon.</p>

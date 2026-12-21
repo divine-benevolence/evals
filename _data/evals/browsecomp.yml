@@ -1,0 +1,112 @@
+slug: browsecomp
+n: 40
+sym: Bc
+name: BrowseComp
+full: "BrowseComp: A Simple Yet Challenging Benchmark for Browsing Agents"
+dek: 1,266 hard-to-find facts — easy to verify, very hard to locate — that test persistent, creative web search.
+dim: agent
+stage: agent
+used: [agent, swarm]
+family: cu
+sub: Deep research
+year: 2025
+by: Wei et al. · OpenAI
+status: active
+status_s: Near ceiling (~92%) · swarms lead
+powers: [computer, team]
+measures: Persistent multi-hop search for an entangled fact
+format: Short answer, judged against the key
+items: "1,266 questions"
+metric: Accuracy (and calibration)
+metric_s: Accuracy
+gate_s: "Judge: answer matches"
+best: "GPT-5.6 Sol Ultra (4 parallel agents) 92.2% (reported)"
+links:
+  source: { u: "https://github.com/openai/simple-evals", t: "openai/simple-evals (browsecomp)" }
+  paper: { u: "https://arxiv.org/abs/2504.12516", t: "arXiv 2504.12516" }
+  data: { u: "https://openai.com/index/browsecomp/", t: "OpenAI BrowseComp release" }
+overview: |
+  Trainers wrote questions by starting from a fact and adding **many constraints** until it became nearly impossible to find by direct search — "Identify the title of a research paper published before 2023 at an EMNLP conference, where the first author did their undergraduate at Dartmouth and the fourth author at Penn." The answer is short and easy to **verify** once found, which is the point: like a hard puzzle, checking is cheap and searching is expensive.
+
+  Humans with a browser solved only 29% (giving up on the rest after two hours). GPT-4o with browsing scored 1.9%, the first Deep Research agent 51.5%. In 2026 the top scores come from **parallel or swarm** configurations — several agents searching at once — making BrowseComp a bridge between the agent and swarm dimensions.
+why: |
+  It isolates the core of deep research — persistence and creativity in search — with automatic grading.
+scope_in:
+  - Multi-hop web search with many constraints
+  - >-
+    Persistence: hundreds of searches and pages
+scope_out:
+  - Synthesising long reports (see WideSearch for wide, table-shaped answers)
+defs:
+  - t: Inverted question
+    d: Written backwards from a known answer by stacking constraints, so the answer is unique and checkable.
+  - t: Test-time compute scaling
+    d: Accuracy grows with more browsing effort or parallel attempts — BrowseComp shows this strongly.
+stats:
+  - { v: "1,266", l: "questions" }
+  - { v: "29.2%", l: "solved by human trainers (2 h limit)" }
+  - { v: "1.9%", l: "GPT-4o with browsing" }
+  - { v: "51.5%", l: "first Deep Research agent" }
+samples:
+  - t: Paper hunt
+    id: example from the paper
+    kind: paper
+    q: "Identify the title of a research publication published before June 2023, that mentions cultural traditions, scientific processes, and culinary innovations. It is co-authored by three individuals: one of them was an assistant professor in West Bengal and another one holds a Ph.D."
+    a: "The Fundamentals of Bread Making: The Science of Bread"
+    ak: Key
+run:
+  - t: Ask
+    d: The question with a required answer and confidence format.
+  - t: Browse
+    d: The agent searches and reads pages (budget set by the evaluator).
+  - t: Judge
+    d: An LLM grader compares the answer with the key.
+  - t: Score
+    d: Accuracy and calibration.
+settings:
+  - ["Grader", "LLM judge (simple-evals template)"]
+  - ["Data", "encrypted with a canary to limit contamination"]
+cmd:
+  lang: bash
+  code: |
+    python -m simple-evals.simple_evals --eval browsecomp --model <browsing-agent>
+formula:
+  - "\\mathrm{Acc} = \\frac{1}{1266}\\sum_{q}\\mathbb{1}\\left[J(\\hat{a}_q, a_q) = \\text{correct}\\right]"
+vars:
+  - ["J", "the grader model"]
+metrics:
+  - { n: Accuracy, head: true, d: "Share judged correct.", r: "0–100% · higher" }
+  - { n: Calibration error, d: "Confidence vs accuracy.", r: "lower" }
+gate:
+  pass: "**Question:** the answer matches the key."
+  fail: "**System:** a confident wrong answer is worse than giving up — watch calibration."
+  marks:
+    - { v: 1.9, l: "GPT-4o with browsing", k: chance }
+    - { v: 29.2, l: "human trainers (2 h)", k: gate }
+    - { v: 51.5, l: "Deep Research (2025)", k: expert }
+    - { v: 92.2, l: "top reported (2026)", k: sota }
+board:
+  prov: reported
+  src: "vendor and aggregator reports (2026)"
+  date: "2026"
+  unit: "%"
+  tiers:
+    frontier:
+      - ["GPT-5.6 Sol Ultra (4 parallel agents)", 92.2, "parallel configuration"]
+      - ["GPT-6 Astra", 91.5, "single agent"]
+      - ["Kimi Agent Swarm", 86.3, "swarm configuration"]
+    large:
+      - ["Kimi Agent Swarm (open-weights base)", 86.3, "swarm"]
+    medium: No reliable result found.
+    small: No reliable result found.
+  note: "Parallel and swarm setups lead — compare configurations, not only models."
+hist:
+  - ["2025-02", 51.5, "Deep Research"]
+  - ["2026-12", 92.2, "parallel agents"]
+takeaways:
+  - BrowseComp asks for **hard-to-find, easy-to-check** facts — search persistence, not reasoning, is the bottleneck.
+  - Scores rise steeply with **browsing effort and parallel agents** — the top entries are swarms.
+  - See WideSearch (Dimension III) for the "wide" counterpart.
+refs:
+  - ["Wei et al., BrowseComp (2025)", "https://arxiv.org/abs/2504.12516"]
+  - ["OpenAI — BrowseComp", "https://openai.com/index/browsecomp/"]

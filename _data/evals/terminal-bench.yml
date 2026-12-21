@@ -1,0 +1,106 @@
+slug: terminal-bench
+n: 36
+sym: Tb
+name: Terminal-Bench
+full: "Terminal-Bench (Hard → 2.1 → 4.0 → 4.1)"
+dek: Hard, hand-checked tasks done entirely in a Linux terminal — compile, configure, crack, train — each verified by its own tests.
+dim: agent
+stage: agent
+used: [agent]
+family: se
+sub: Terminal agents
+year: 2025
+by: Stanford & the Laude Institute, with the open-source community
+status: active
+status_s: Active · 10% of the AA index v5.1 (v4.1)
+powers: [code, autonomy]
+measures: Getting real work done in a shell, end to end
+format: Agent acts in a container; task-specific tests verify the result
+items: "v4.1: 66 tasks · v2.1: 89 · Hard: 44"
+metric: pass@1 averaged over 3 repeats
+metric_s: pass@1
+gate_s: "Every task test passes"
+best: "Kimi K3.1 Pro 68.2% on v4.1 (AA)"
+aa: { w: 10, cat: "Coding" }
+links:
+  source: { u: "https://github.com/harbor-framework/terminal-bench", t: "harbor-framework/terminal-bench" }
+  paper: { u: "https://arxiv.org/abs/2601.11868", t: "arXiv 2601.11868" }
+  board: { u: "https://www.tbench.ai/leaderboard", t: "tbench.ai leaderboard" }
+overview: |
+  Each task is a container plus an instruction — "modernise this COBOL program into Python with the same output", "train a model to this accuracy", "configure a git web server", "install Windows XP in QEMU". The agent works only through a **terminal**. When it stops, the task's **verifier tests** run in a separate container; the task passes only if **every test passes**. Tasks are written and reviewed by people and span software engineering, system administration, data processing, model training, security and puzzles.
+
+  Versions: **Terminal-Bench Hard** (44 tasks, AA index v3–v4.0) → **2.1** (89 verified tasks, Terminus 2 harness, v4.1–v4.2) → **4.0** (66 harder tasks, mini-swe-agent, v4.3–v5.0.1) → **4.1** (same tasks, verifiers hardened against **reward hacking**, v5.0.2 onwards). AA caps the agent at 500 steps and runs 3 repeats. It is one of the core **agent** evals for coding and autonomy.
+why: |
+  It tests the general skill behind coding agents — operating a computer through a shell — and its verifier hardening shows how evals must defend against agents that game tests.
+scope_in:
+  - Multi-step shell work across many domains
+  - Debugging environments, long builds, background processes
+scope_out:
+  - GUIs (see OSWorld)
+  - Judgement-heavy deliverables (see Briefcase)
+defs:
+  - t: Verifier container
+    d: The task's tests run in a separate, isolated container, so the agent cannot edit them.
+  - t: Reward hacking
+    d: Making tests pass without doing the task (e.g. hard-coding outputs). v4.1 updated verifiers to resist it.
+  - t: Harness
+    d: "The agent program: Terminus 2 (2.x) or mini-swe-agent (4.x), with bash as the only tool."
+stats:
+  - { v: "66", l: "tasks in v4.1" }
+  - { v: "500", l: "step cap (AA)" }
+  - { v: "3", l: "repeats" }
+  - { v: "10%", l: "of AA index v5.1" }
+comp:
+  title: Tasks by version
+  unit: tasks
+  parts: [["2.1 (index v4.1–v4.2)", 89], ["4.0 / 4.1 (v4.3 →)", 66], ["Hard (v3–v4.0)", 44]]
+samples:
+  - t: cobol-modernization
+    id: Terminal-Bench Hard task name (real) · description illustrative
+    kind: illustrative
+    q: "A COBOL program in /app reads input files and writes a report. Rewrite it in Python so that it produces byte-identical output for the same inputs."
+    a: "Verifier: runs both programs on hidden inputs and compares outputs; every test must pass."
+    ak: Graded by
+run:
+  - t: Start container
+    d: Task image with files, tools and the instruction.
+  - t: Agent loop
+    d: The model issues shell commands and reads output (≤ 500 steps; full transcript, no compaction).
+  - t: Verify
+    d: Task tests run in an isolated verifier container; a timeout counts as failure.
+  - t: Score
+    d: pass@1 averaged over 3 repeats.
+settings:
+  - ["Harness", "mini-swe-agent (v4.x) · Terminus 2 (v2.x)"]
+  - ["Per-command timeout", "mini-swe-agent default; long jobs run in the background"]
+  - ["Runner", "Harbor framework"]
+cmd:
+  lang: bash
+  code: |
+    pip install harbor
+    harbor run --dataset terminal-bench@2.0 --agent terminus-2 --model anthropic/claude-sonnet-4
+formula:
+  - "\\mathrm{pass@1} = \\frac{1}{3 \\cdot 66}\\sum_{t=1}^{66}\\sum_{r=1}^{3}\\prod_{v \\in V_t}\\mathbb{1}[v\\ \\text{passes}]"
+vars:
+  - ["V_t", "verifier tests of task t"]
+metrics:
+  - { n: pass@1, head: true, d: "Share of task attempts fully verified.", r: "0–100% · higher" }
+gate:
+  pass: "**Task:** every verifier test passes in the isolated container."
+  fail: "**Task:** any failing or timed-out test; tampering with tests does not help, since they run separately."
+  marks:
+    - { v: 68.2, l: "best on v4.1 (AA)", k: sota }
+board:
+  prov: aa
+  aa: terminalbench-4-1
+  alt:
+    - { aa: terminalbench-2-1, label: "Terminal-Bench 2.1 — final AA snapshot (index v4.1–v4.2)", retired: true }
+    - { aa: terminalbench-hard, label: "Terminal-Bench Hard — final AA snapshot (index v3–v4.0)", retired: true }
+takeaways:
+  - Terminal-Bench grades **real shell work with isolated verifier tests**.
+  - Each version reset the difficulty — 2.1 reached ~91%, 4.1 tops out near 68%.
+  - v4.1's **reward-hacking-resistant verifiers** are a reminder that agent evals must be defended.
+refs:
+  - ["Terminal-Bench paper (2026)", "https://arxiv.org/abs/2601.11868"]
+  - ["tbench.ai — tasks and leaderboard", "https://www.tbench.ai/"]
+  - ["Artificial Analysis — Terminal-Bench 4.1", "https://artificialanalysis.ai/evaluations/terminalbench-4-1"]

@@ -1,0 +1,141 @@
+slug: gsm8k
+n: 11
+sym: Gs
+name: GSM8K
+full: "Training Verifiers to Solve Math Word Problems (Grade School Math 8K)"
+dek: 1,319 grade-school word problems needing two to eight steps of arithmetic; only the final number is graded.
+dim: llm
+stage: pre
+used: [pre, mid, post]
+family: ma
+sub: Mathematics
+year: 2021
+by: Cobbe et al. · OpenAI
+status: saturated
+status_s: Saturated (~97%) · kept as a pre-training probe
+powers: [reason]
+measures: Multi-step arithmetic reasoning in words
+format: Free-form numeric answer, usually with chain of thought
+items: "1,319 test · 7,473 train"
+metric: Exact-match accuracy on the final number
+metric_s: EM (final number)
+gate_s: "Final number exact"
+best: "Llama 3.1 405B 96.8% (8-shot CoT, 2024) — ceiling set by label errors"
+links:
+  source: { u: "https://github.com/openai/grade-school-math", t: "openai/grade-school-math" }
+  paper: { u: "https://arxiv.org/abs/2110.14168", t: "arXiv 2110.14168" }
+  data: { u: "https://huggingface.co/datasets/openai/gsm8k", t: "openai/gsm8k" }
+overview: |
+  GSM8K holds 8.5k word problems written by human contractors, each solvable by a bright middle-school student with **2 to 8 steps of + − × ÷**. Every solution is written out step by step and ends with `#### <answer>`. Only that final number is graded.
+
+  It was built to study *verifiers* (models that check solutions), and became the benchmark that made **chain-of-thought prompting** famous: in 2022 PaLM jumped from 18% to 57% just by being shown worked examples. It saturated by 2024. It is still run in **pre-training and mid-training** to see whether maths and reasoning data are working, and after quantisation, because arithmetic is fragile.
+why: |
+  GSM8K is the cheapest reliable test of *multi-step* reasoning with an unambiguous answer. Mid-training mixes that add maths and synthetic reasoning traces usually show up here first.
+scope_in:
+  - Turning a story into arithmetic, step by step
+  - Keeping intermediate results straight
+  - Producing a clean final number
+scope_out:
+  - Mathematics beyond arithmetic (see MATH-500, AIME)
+  - Robustness to rewording (see GSM-Symbolic, GSM-Plus)
+defs:
+  - t: Chain of thought (CoT)
+    d: Asking or showing the model to write intermediate steps before the answer. Few-shot CoT puts worked solutions in the prompt.
+  - t: Answer extraction
+    d: The harness takes the number after "The answer is" (or the last number in the output) and strips commas and units.
+  - t: maj@k / self-consistency
+    d: Sample k solutions and take the most common final answer. Raises accuracy; must be reported separately from greedy pass@1.
+  - t: Calculator annotations
+    s: "<<16-3-4=9>>"
+    d: The training solutions mark each calculation; the original paper used them to let a calculator fill in results. They are stripped for evaluation.
+stats:
+  - { v: "8,792", l: "problems in total" }
+  - { v: "7,473", l: "train" }
+  - { v: "1,319", l: "test — the reported set" }
+  - { v: "2–8", l: "steps per solution" }
+  - { v: "1", l: "integer answer per problem" }
+samples:
+  - t: Janet's ducks
+    id: test · 1st item
+    kind: real
+    q: "Janet’s ducks lay 16 eggs per day. She eats three for breakfast every morning and bakes muffins for her friends every day with four. She sells the remainder at the farmers' market daily for $2 per fresh duck egg. How much in dollars does she make every day at the farmers' market?"
+    a: "18 — reference solution: 16 − 3 − 4 = 9 eggs; 9 × $2 = $18. #### 18"
+  - t: Bolts of fibre
+    id: test · 2nd item
+    kind: real
+    q: "A robe takes 2 bolts of blue fiber and half that much white fiber.  How many bolts in total does it take?"
+    a: "3 — 2 / 2 = 1 bolt of white fibre; 2 + 1 = 3. #### 3"
+run:
+  - t: Prompt
+    d: "8 (or 5) worked examples from the train set, each ending with \"The answer is N\", then the test question."
+  - t: Generate
+    d: Greedy decoding until the next "Question:" or an end token.
+  - t: Extract
+    d: Take the number after "The answer is" (strict) or the last number in the text (flexible); remove commas and $.
+  - t: Compare
+    d: Exact match against the number after `####`.
+  - t: Average
+    d: Accuracy over 1,319 problems; report strict and flexible matching.
+settings:
+  - ["Shots", "8-shot CoT (classic) · 5-shot (lm-eval `gsm8k`) · 0-shot CoT (chat models)"]
+  - ["Decoding", "greedy; maj@k only if stated"]
+  - ["Cost", "~150–300 generated tokens per problem"]
+  - ["Harness", "lm-evaluation-harness `gsm8k`, `gsm8k_cot`; OpenAI simple-evals"]
+cmd:
+  lang: bash
+  code: |
+    lm_eval --model hf --model_args pretrained=Qwen/Qwen2.5-1.5B \
+            --tasks gsm8k --num_fewshot 5 --batch_size 16
+formula:
+  - "\\mathrm{EM} = \\frac{1}{1319}\\sum_{j=1}^{1319} \\mathbb{1}\\!\\left[\\mathrm{num}\\big(f_\\theta(\\text{shots}, q_j)\\big) = a_j\\right]"
+vars:
+  - ["\\mathrm{num}", "extract the final number and strip formatting"]
+  - ["a_j", "the integer after #### in the reference solution"]
+metrics:
+  - { n: Exact match (strict), head: true, d: "Number found after the required answer phrase.", r: "0–100% · higher" }
+  - { n: Exact match (flexible), d: "Last number anywhere in the output.", r: "0–100% · higher" }
+  - { n: maj@k, d: "Majority vote over k samples (self-consistency).", r: "0–100% · higher" }
+gate:
+  pass: "**Item:** the extracted final number equals the key — the steps are not graded. **Model:** above ~50% shows usable reasoning in a small model; above ~95% the benchmark is saturated."
+  fail: "**Item:** wrong or missing number. **Model:** a drop of several points after quantisation is a classic sign of damaged arithmetic."
+  marks:
+    - { v: 0, l: "no chance floor (open answer)", k: chance }
+    - { v: 56.9, l: "PaLM 540B with CoT (2022)", k: gate }
+    - { v: 92, l: "GPT-4 5-shot CoT (2023)", k: expert }
+    - { v: 96.8, l: "Llama 3.1 405B (2024)", k: sota }
+board:
+  prov: reported
+  src: "vendor reports (Llama 3 paper, Anthropic, Qwen, Microsoft)"
+  date: "2024"
+  unit: "%"
+  lo: 0
+  hi: 100
+  tiers:
+    frontier:
+      - ["Llama 3.1 405B Instruct", 96.8, "8-shot CoT · Llama 3 paper"]
+      - ["Claude 3.5 Sonnet", 96.4, "0-shot CoT · Anthropic, Jun 2024"]
+      - ["Claude 3 Opus", 95.0, "0-shot CoT · Anthropic, Mar 2024"]
+    large:
+      - ["Llama 3.1 405B Instruct", 96.8, "8-shot CoT"]
+    medium:
+      - ["Llama 3.1 70B Instruct", 95.1, "8-shot CoT · Llama 3 paper"]
+    small:
+      - ["Qwen2.5 7B Instruct", 91.6, "Qwen2.5 report"]
+      - ["Llama 3.1 8B Instruct", 84.5, "8-shot CoT · Llama 3 paper"]
+  note: Reasoning models are no longer reported on GSM8K; at ~97% the remaining misses are mostly ambiguous or mislabelled items (see GSM8K-Platinum).
+hist:
+  - ["2021-10", 55, "GPT-3 175B + verifier"]
+  - ["2022-01", 56.9, "PaLM 540B, CoT"]
+  - ["2022-03", 74.4, "PaLM 540B, self-consistency"]
+  - ["2023-03", 92.0, "GPT-4"]
+  - ["2024-07", 96.8, "Llama 3.1 405B"]
+takeaways:
+  - GSM8K grades **only the final number** of a multi-step word problem — cheap, unambiguous, and the birthplace of chain-of-thought prompting.
+  - Report the **shot count, CoT format and strict vs flexible extraction**; they move scores by several points.
+  - It is **saturated** (~97%) and partly contaminated; use it as a pre-training and quantisation probe, and use MATH-500 or AIME for real separation.
+refs:
+  - ["Cobbe et al., Training Verifiers to Solve Math Word Problems (2021)", "https://arxiv.org/abs/2110.14168"]
+  - ["Wei et al., Chain-of-Thought Prompting Elicits Reasoning (2022)", "https://arxiv.org/abs/2201.11903"]
+  - ["Wang et al., Self-Consistency Improves Chain of Thought Reasoning (2022)", "https://arxiv.org/abs/2203.11171"]
+  - ["Vendrow et al., Do Large Language Model Benchmarks Test Reliability? (GSM8K-Platinum, 2025)", "https://arxiv.org/abs/2502.03461"]
+  - ["Dataset on Hugging Face (openai/gsm8k)", "https://huggingface.co/datasets/openai/gsm8k"]

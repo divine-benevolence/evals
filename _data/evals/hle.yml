@@ -1,0 +1,105 @@
+slug: hle
+n: 27
+sym: Hl
+name: Humanity's Last Exam
+full: "Humanity's Last Exam (HLE)"
+dek: 2,500 expert-written questions at the edge of human knowledge across 100+ subjects, about 14% with images.
+dim: llm
+stage: post
+used: [post]
+family: fx
+sub: Frontier knowledge & reasoning
+year: 2025
+by: Phan et al. · Center for AI Safety & Scale AI
+status: active
+status_s: Left the AA index in v5.0 · replaced by HLE-Diamond
+powers: [reason]
+measures: Expert-level closed-ended questions no model could answer at launch
+format: Exact short answer or multiple choice
+items: "2,500 (AA used 2,158 text-only)"
+metric: Accuracy · calibration error
+metric_s: Accuracy
+gate_s: "Judge: answer matches"
+best: "Claude Fable 5.2 (max) 74.3% (AA, text-only)"
+aa: { span: "v2–v4.3.2", cat: "General" }
+links:
+  source: { u: "https://lastexam.ai/", t: "lastexam.ai" }
+  paper: { u: "https://arxiv.org/abs/2501.14249", t: "arXiv 2501.14249" }
+  data: { u: "https://huggingface.co/datasets/cais/hle", t: "cais/hle (gated)" }
+  board: { u: "https://artificialanalysis.ai/evaluations/humanitys-last-exam", t: "Artificial Analysis" }
+overview: |
+  Nearly 1,000 subject experts from 500+ institutions submitted questions that frontier models **failed** at the time; those that survived model testing and two rounds of expert review were kept. The result is 2,500 closed-ended questions — about **41% mathematics**, the rest spread over biology, physics, computer science, humanities, chemistry, engineering and more — with unambiguous answers that can be checked automatically. About 14% need an image.
+
+  At launch (January 2025) GPT-4o scored 2.7% and o1 9.1%, and models were badly **over-confident** (calibration error above 80%). Within 18 months reasoning models passed 50%. Independent reviews later found a share of answers in some fields to be wrong or disputed, which led to cleaned subsets such as **HLE-Diamond**. AA used the 2,158 text-only questions in its index until v5.0.
+why: |
+  It was designed as the last closed-ended academic exam worth building — when it saturates, academic Q&A stops being a useful frontier test.
+scope_in:
+  - Expert knowledge plus multi-step reasoning in 100+ subjects
+  - Calibration (models report a confidence)
+scope_out:
+  - Open-ended research or agentic work
+defs:
+  - t: Adversarial filtering
+    d: Questions were kept only if the strongest models of the time answered them wrongly.
+  - t: Calibration error
+    d: Gap between stated confidence and actual accuracy (RMS). High error = confidently wrong.
+  - t: Exact-match answer
+    d: A short final answer compared by an LLM judge with the key (allowing equivalent forms).
+stats:
+  - { v: "2,500", l: "questions" }
+  - { v: "~14%", l: "need an image" }
+  - { v: "~24%", l: "multiple choice" }
+  - { v: "~1,000", l: "expert contributors" }
+  - { v: "2.7%", l: "GPT-4o at launch" }
+comp:
+  title: Questions by subject (share)
+  unit: "%"
+  parts: [["Mathematics", 41], ["Biology / medicine", 11], ["Computer science / AI", 10], ["Physics", 9], ["Humanities / social science", 9], ["Chemistry", 7], ["Engineering", 4], ["Other", 9]]
+samples_intro: The authors ask that questions not be republished, so this sample shows the form only.
+samples:
+  - t: Classics (form)
+    id: illustrative
+    kind: illustrative
+    q: "Here is a representation of a Roman inscription, originally found on a tombstone. Provide a translation for the Palmyrene script. A transliteration of the text is provided: RGYNʾ BT ḤRY BR ʿTʾ ḤBL"
+    a: "A short exact answer, compared with the key by a judge model. (This example is in the style of the public examples on lastexam.ai.)"
+run:
+  - t: Prompt
+    d: Question (and image) with a required format — explanation, exact answer, confidence %.
+  - t: Judge
+    d: An LLM judge (o3-mini in the paper; GPT-5.6 Luna at AA since v4.1.1) checks the answer against the key.
+  - t: Score
+    d: Accuracy and RMS calibration error.
+settings:
+  - ["Shots", "0"]
+  - ["AA subset", "2,158 text-only questions"]
+  - ["Harness", "centerforaisafety/hle; AA in-house"]
+cmd:
+  lang: bash
+  code: |
+    git clone https://github.com/centerforaisafety/hle && cd hle/hle_eval
+    python run_model_predictions.py --model gpt-4o && python run_judge_results.py --model gpt-4o
+formula:
+  - "\\mathrm{Acc} = \\frac{1}{N}\\sum_{j}\\mathbb{1}[J(\\hat{y}_j, y_j)], \\qquad \\mathrm{CE} = \\sqrt{\\sum_{b} \\frac{|B_b|}{N}\\left(\\mathrm{acc}(B_b) - \\mathrm{conf}(B_b)\\right)^2}"
+vars:
+  - ["B_b", "questions in confidence bin b"]
+metrics:
+  - { n: Accuracy, head: true, d: "Share judged correct.", r: "0–100% · higher" }
+  - { n: Calibration error, d: "RMS gap between confidence and accuracy.", r: "0–100% · lower" }
+gate:
+  pass: "**Item:** judge confirms the answer. **Model:** high accuracy with low calibration error."
+  fail: "**Model:** at launch every model was confidently wrong (calibration error > 80%)."
+  marks:
+    - { v: 2.7, l: "GPT-4o at launch", k: chance }
+    - { v: 9.1, l: "o1 at launch", k: gate }
+    - { v: 74.3, l: "best on AA (text-only)", k: sota }
+board:
+  prov: aa
+  aa: humanitys-last-exam
+takeaways:
+  - HLE is **2,500 expert questions adversarially filtered** against 2024 frontier models.
+  - It went from **~3% to ~74%** in under two years; label noise in some fields now limits it.
+  - AA replaced it in the index with the cleaned **HLE-Diamond** subset in v5.0.
+refs:
+  - ["Phan et al., Humanity's Last Exam (2025)", "https://arxiv.org/abs/2501.14249"]
+  - ["HLE site and dataset", "https://lastexam.ai/"]
+  - ["Artificial Analysis — Humanity's Last Exam", "https://artificialanalysis.ai/evaluations/humanitys-last-exam"]

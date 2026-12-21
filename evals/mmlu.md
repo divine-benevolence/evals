@@ -1,73 +1,8 @@
 ---
-title: "02 — MMLU"
----
-
-[← Back to Table of Contents](./README.md)
-
-# 02 — MMLU
-
-## Introduction
-
-**MMLU** stands for **Massive Multitask Language Understanding**. It is one of the most widely cited benchmarks for evaluating the breadth and depth of knowledge in large language models. Rather than testing a single skill, MMLU spans **57 academic and professional subjects** — from abstract algebra to world religions — forcing the model to demonstrate broad knowledge acquired during pre-training.
-
-> **Source**: Dan Hendrycks, Collin Burns, Steven Basart, Andy Zou, Mantas Mazeika, Dawn Song, and Jacob Steinhardt at **UC Berkeley**.
->
-> **Paper**: *"Measuring Massive Multitask Language Understanding"* (ICLR 2021).
-
-**Primary metric**: **Accuracy (%)** — the percentage of questions answered correctly out of the total. **Higher is better**.
-
-**What MMLU measures**: Given a multiple-choice question with 4 options (A, B, C, D), the model must select the correct answer. Questions range from elementary-level knowledge to advanced professional-level problems across 57 subjects. The standard evaluation protocol uses **5-shot prompting** — the model sees 5 worked examples before each test question.
-
-- **57 subjects** spanning STEM, humanities, social sciences, and professional/other domains.
-- **~14,042 multiple-choice test questions**, each with exactly 4 answer choices (A, B, C, D).
-- **5-shot evaluation** is the standard protocol — 5 labelled examples from the dev set precede each question.
-- **Random baseline**: 25% (uniform guess over 4 choices).
-- A model scoring 25% has learned nothing; a model scoring 90%+ demonstrates expert-level knowledge across many fields.
-
-<div class="diagram">
-<div class="diagram-title">MMLU at a Glance</div>
-<div class="diagram-grid cols-2">
-  <div class="diagram-card accent">
-    <div class="card-title">Dataset</div>
-    <div class="card-desc">14,042 multiple-choice questions across 57 subjects from elementary to professional level (Hendrycks et al., 2020)</div>
-  </div>
-  <div class="diagram-card green">
-    <div class="card-title">Metric</div>
-    <div class="card-desc">Accuracy (%) — fraction of questions answered correctly. Higher is better ↑</div>
-  </div>
-  <div class="diagram-card purple">
-    <div class="card-title">Evaluation Protocol</div>
-    <div class="card-desc">5-shot prompting with log-likelihood scoring over tokens A, B, C, D</div>
-  </div>
-  <div class="diagram-card orange">
-    <div class="card-title">Typical Scores</div>
-    <div class="card-desc">Random: 25% · GPT-2: ~26% · LLaMA-3-8B: ~66% · GPT-4: ~86% · Claude 3.5 Sonnet: ~89%</div>
-  </div>
-</div>
-</div>
-
-<div class="diagram">
-<div class="diagram-title">MMLU Category Breakdown (57 Subjects)</div>
-<div class="diagram-grid cols-2">
-  <div class="diagram-card cyan">
-    <div class="card-title">STEM (17 subjects)</div>
-    <div class="card-desc">Abstract algebra, anatomy, astronomy, college biology, college chemistry, college computer science, college mathematics, college physics, computer security, conceptual physics, electrical engineering, elementary mathematics, high school biology, high school chemistry, high school computer science, high school mathematics, high school physics, high school statistics, machine learning</div>
-  </div>
-  <div class="diagram-card teal">
-    <div class="card-title">Humanities (13 subjects)</div>
-    <div class="card-desc">Formal logic, high school European history, high school US history, high school world history, international law, jurisprudence, logical fallacies, moral disputes, moral scenarios, philosophy, prehistory, professional law, world religions</div>
-  </div>
-  <div class="diagram-card yellow">
-    <div class="card-title">Social Sciences (12 subjects)</div>
-    <div class="card-desc">Econometrics, high school geography, high school government and politics, high school macroeconomics, high school microeconomics, high school psychology, human sexuality, professional accounting, professional psychology, public relations, security studies, sociology, US foreign policy</div>
-  </div>
-  <div class="diagram-card pink">
-    <div class="card-title">Other (15 subjects)</div>
-    <div class="card-desc">Business ethics, clinical knowledge, college medicine, global facts, human aging, management, marketing, medical genetics, miscellaneous, nutrition, professional medicine, virology</div>
-  </div>
-</div>
-</div>
-
+eval: mmlu
+deep: true
+redirect_from:
+  - /02_mmlu.html
 ---
 
 ## Formula & Intuition
@@ -412,15 +347,12 @@ The full pipeline from raw text to accuracy score, with tensor shapes annotated 
 ### Per-Subject Aggregation
 
 ```
-# For each of the 57 subjects:
 subject_correct[i]: scalar (int)      # correct count for subject i
 subject_total[i]: scalar (int)        # total questions for subject i
 subject_accuracy[i]: scalar (float)   # subject_correct[i] / subject_total[i] × 100
 
-# Category-level:
 category_accuracy: (4,)               # mean accuracy per category (STEM, Humanities, Social Sci, Other)
 
-# Overall:
 overall_accuracy: scalar (float)      # sum of all correct / sum of all questions × 100
 macro_average: scalar (float)         # mean of 57 subject accuracies (weights each subject equally)
 ```
@@ -737,10 +669,8 @@ def evaluate_mmlu(
 The easiest way to evaluate MMLU is via EleutherAI's [lm-eval-harness](https://github.com/EleutherAI/lm-evaluation-harness):
 
 ```bash
-# Install
 pip install lm-eval
 
-# Run MMLU 5-shot evaluation on a local model
 lm_eval --model hf \
     --model_args pretrained=meta-llama/Meta-Llama-3-8B,dtype=bfloat16 \
     --tasks mmlu \
@@ -748,19 +678,16 @@ lm_eval --model hf \
     --batch_size auto \
     --output_path ./mmlu_results/
 
-# Run on a specific subject
 lm_eval --model hf \
     --model_args pretrained=meta-llama/Meta-Llama-3-8B \
     --tasks mmlu_abstract_algebra \
     --num_fewshot 5
 
-# Run 0-shot evaluation
 lm_eval --model hf \
     --model_args pretrained=meta-llama/Meta-Llama-3-8B \
     --tasks mmlu \
     --num_fewshot 0
 
-# Run with VLLM backend for faster inference
 lm_eval --model vllm \
     --model_args pretrained=meta-llama/Meta-Llama-3-8B,dtype=bfloat16 \
     --tasks mmlu \
@@ -865,10 +792,8 @@ Each of the 14,042 questions requires tokenizing ~300–800 tokens and running a
 Instruct/chat models require proper **chat template wrapping**. Forgetting to apply the chat template — or applying the wrong one — can drop scores by **10–20%**. For example:
 
 ```python
-# WRONG — raw prompt to an instruct model
 prompt = "The following are multiple choice questions..."
 
-# CORRECT — wrapped in chat template
 messages = [{"role": "user", "content": "The following are multiple choice questions..."}]
 prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
 ```
@@ -896,10 +821,8 @@ These give **different numbers** because subjects have different numbers of ques
 Some evaluation frameworks normalize logits by the token length of each choice before comparing. For example:
 
 ```python
-# Unnormalized (most common):
 score = logit["A"]
 
-# Length-normalized (some frameworks):
 score = logit["A"] / len(tokenizer.encode("A"))
 ```
 
@@ -917,74 +840,6 @@ Ties are rare but can affect a few questions per run. This is another reason PPL
 ### 13. Wrong Split for Dev Examples
 
 The `dev` split (5 examples per subject, 285 total) contains the **answers**. Some implementations accidentally use the validation or test split for few-shot examples. Using test examples as few-shot demonstrations is **data leakage** — those questions will appear in the evaluation set, and the model effectively sees the answer. Always use **only** the `dev` split for few-shot examples.
-
----
-
-## Leaderboard Reference
-
-> **Note**: All scores below are approximate and based on publicly reported 5-shot results. Scores may vary by 1–3% depending on the evaluation framework and prompt format used.
-
-### Small Models (<10B parameters)
-
-| Model | Params | MMLU (5-shot) | Notes |
-|-------|--------|--------------|-------|
-| GPT-2 XL | 1.5B | ~26% | Near random baseline |
-| Phi-2 | 2.7B | ~56% | Microsoft; punches above weight |
-| Gemma-2-2B | 2.6B | ~52% | Google |
-| LLaMA-2-7B | 7B | ~46% | Meta |
-| Mistral-7B-v0.3 | 7.2B | ~63% | Mistral AI |
-| LLaMA-3-8B | 8B | ~66% | Meta |
-| Qwen-2.5-7B | 7B | ~74% | Alibaba; strong for size |
-
-### Medium Models (10B–50B parameters)
-
-| Model | Params | MMLU (5-shot) | Notes |
-|-------|--------|--------------|-------|
-| LLaMA-2-13B | 13B | ~55% | Meta |
-| Mixtral-8x7B | 46.7B (12.9B active) | ~71% | Mixture of Experts |
-| Mistral-Small-22B | 22B | ~77% | Mistral AI |
-
-### Large Models (50B+ parameters)
-
-| Model | Params | MMLU (5-shot) | Notes |
-|-------|--------|--------------|-------|
-| LLaMA-2-70B | 70B | ~69% | Meta |
-| LLaMA-3-70B | 70B | ~79% | Meta |
-| LLaMA-3.1-405B | 405B | ~88% | Meta; largest open model |
-| GPT-4 | ~1.8T (est.) | ~86% | OpenAI |
-| Claude 3.5 Sonnet | Unknown | ~89% | Anthropic |
-
-### Score Interpretation Guide
-
-<div class="diagram">
-<div class="diagram-title">MMLU Score Ranges</div>
-<div class="diagram-grid cols-3">
-  <div class="diagram-card pink">
-    <div class="card-title">25–40%</div>
-    <div class="card-desc">Near random. Model has minimal knowledge. Typical for very small models (&lt;1B) or poorly trained models.</div>
-  </div>
-  <div class="diagram-card orange">
-    <div class="card-title">40–60%</div>
-    <div class="card-desc">Below average. Some knowledge but significant gaps. Typical for 3–7B base models.</div>
-  </div>
-  <div class="diagram-card yellow">
-    <div class="card-title">60–75%</div>
-    <div class="card-desc">Solid performance. Good general knowledge. Typical for well-trained 7–13B models.</div>
-  </div>
-  <div class="diagram-card green">
-    <div class="card-title">75–85%</div>
-    <div class="card-desc">Strong. Expert-level on many subjects. Typical for 30–70B models or top small models.</div>
-  </div>
-  <div class="diagram-card cyan">
-    <div class="card-title">85–90%</div>
-    <div class="card-desc">Excellent. Near human expert. Typical for frontier models (GPT-4, Claude 3.5, LLaMA-3.1-405B).</div>
-  </div>
-  <div class="diagram-card accent">
-    <div class="card-title">90%+</div>
-    <div class="card-desc">State of the art. Exceeds average human expert performance on many subjects. Only the best frontier models.</div>
-  </div>
-</div>
-</div>
 
 ---
 
@@ -1081,13 +936,10 @@ Answer:
 
 **Example — LLaMA-3 Instruct template**:
 ```python
-# Without template (WRONG for instruct models):
 prompt = "The following are multiple choice questions about physics...\nAnswer:"
 
-# With template (CORRECT for instruct models):
 messages = [{"role": "user", "content": "The following are multiple choice questions about physics...\nAnswer:"}]
 prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-# Produces: "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\nThe following...<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n"
 ```
 
 **Impact**: Wrong or missing chat template → **10–20% accuracy drop** for instruct models. This is the single largest source of "my model performs badly on MMLU" reports.
@@ -1241,13 +1093,11 @@ MMLU is best used alongside other benchmarks for a complete picture:
 The de facto standard for running MMLU evaluations:
 
 ```bash
-# Full MMLU benchmark
 lm_eval --model hf \
     --model_args pretrained=<model_name> \
     --tasks mmlu \
     --num_fewshot 5
 
-# Individual subject
 lm_eval --model hf \
     --model_args pretrained=<model_name> \
     --tasks mmlu_abstract_algebra \
@@ -1261,11 +1111,8 @@ Task names follow the pattern `mmlu_{subject}` where subject uses underscores (e
 ```python
 from datasets import load_dataset
 
-# Load a specific subject
 ds = load_dataset("cais/mmlu", "abstract_algebra")
 
-# Available splits: "dev", "validation", "test"
-# Each example has: "question", "choices" (list of 4), "answer" (int 0-3)
 ```
 
 The `cais/mmlu` dataset on HuggingFace Hub is the canonical version maintained by the Center for AI Safety.
@@ -1277,34 +1124,3 @@ The [Open LLM Leaderboard](https://huggingface.co/spaces/open-llm-leaderboard/op
 ### HELM (Stanford)
 
 Stanford's [HELM](https://crfm.stanford.edu/helm/latest/) benchmark suite includes MMLU as one of its core evaluations, with standardized prompt formatting and reporting.
-
----
-
-## Links & References
-
-### Papers
-
-- [Measuring Massive Multitask Language Understanding](https://arxiv.org/abs/2009.03300) — Hendrycks et al., 2020 (ICLR 2021). The original MMLU paper.
-- [MMLU-Pro: A More Robust and Challenging Multi-Task Language Understanding Benchmark](https://arxiv.org/abs/2406.01574) — Wang et al., 2024. The 10-choice successor.
-
-### Dataset
-
-- [MMLU on HuggingFace](https://huggingface.co/datasets/cais/mmlu) — canonical dataset hosted by the Center for AI Safety.
-
-### Evaluation Frameworks
-
-- [lm-eval-harness](https://github.com/EleutherAI/lm-evaluation-harness) — EleutherAI's evaluation framework; the standard tool for MMLU evaluation.
-- [HELM](https://crfm.stanford.edu/helm/latest/) — Stanford's Holistic Evaluation of Language Models.
-
-### Leaderboards
-
-- [Open LLM Leaderboard](https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard) — HuggingFace community leaderboard (v2 uses MMLU-Pro).
-- [Chatbot Arena](https://lmarena.ai/) — LMSYS crowdsourced model rankings (complements MMLU with human preference data).
-
----
-
-[← Previous: 01 — Wikitext Perplexity](./01_wikitext_perplexity.md) · **Next: [03 — MMMU →](./03_mmmu.md)**
-
----
-
-*Last updated: April 2026*

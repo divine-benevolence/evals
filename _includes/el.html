@@ -1,0 +1,7 @@
+{%- assign x = include.e -%}
+{%- capture cls -%}el st-{{ x.stage }}{% if x.status == "saturated" or x.status == "retired" %} sat{% endif %}{%- endcapture -%}
+{%- if include.big -%}
+<div class="{{ cls }}" aria-hidden="true"><span class="el-n"><b>{{ x.n }}</b><span>{{ x.year }}</span></span><span class="el-s">{{ x.sym }}</span><span><span class="el-t">{{ x.name }}</span><span class="el-m">{{ x.metric_s }}</span></span>{% if x.aa.w %}<span class="el-aa" title="In the AA Intelligence Index">AA</span>{% endif %}</div>
+{%- else -%}
+<a class="{{ cls }}"{% if include.style %} style="{{ include.style }}"{% endif %} href="{{ '/evals/' | append: x.slug | append: '.html' | relative_url }}" data-slug="{{ x.slug }}" title="{{ x.name }} — {{ x.dek | strip_html | escape }}"><span class="el-n"><b>{{ x.n }}</b><span>{{ x.year }}</span></span><span class="el-s">{{ x.sym }}</span><span><span class="el-t">{{ x.name }}</span><span class="el-m">{{ x.metric_s }}</span></span>{% if x.aa.w %}<span class="el-aa" title="In the AA Intelligence Index">AA</span>{% endif %}</a>
+{%- endif -%}

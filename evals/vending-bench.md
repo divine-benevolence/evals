@@ -1,0 +1,3 @@
+---
+eval: vending-bench
+---

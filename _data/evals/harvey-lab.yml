@@ -1,0 +1,94 @@
+slug: harvey-lab
+n: 45
+sym: Hv
+name: Harvey LAB
+full: "Harvey Legal Agent Benchmark (LAB) · Harvey LAB-AA v1.1"
+dek: 120 private legal tasks across 24 practice areas — memos, redlines, schedules — gated on zero hallucinations.
+dim: agent
+stage: agent
+used: [agent, deploy]
+family: kw
+sub: Legal work
+year: 2026
+by: Harvey · run by Artificial Analysis
+status: active
+status_s: Active · AA standalone · frontier ~21%
+powers: [autonomy, write]
+measures: Producing correct legal deliverables without inventing anything
+format: Deliverable files from case documents in a sandbox
+items: "120 private tasks · 24 practice areas"
+metric: Hallucination-gated all-pass rate
+metric_s: Gated all-pass
+gate_s: "All criteria pass and no hallucination"
+best: "Astra for Law 6.2 (max) 20.8% (AA)"
+links:
+  source: { u: "https://github.com/harveyai/harvey-labs", t: "harveyai/harvey-labs (public examples)" }
+  board: { u: "https://artificialanalysis.ai/evaluations/harvey-lab-aa", t: "Artificial Analysis" }
+  paper: { u: "https://artificialanalysis.ai/methodology/intelligence-benchmarking", t: "AA methodology" }
+overview: |
+  Lawyers asked for one thing above all: **no hallucinations**. In Harvey's preference studies, experts chose between two comprehensive answers mainly on whether one invented something. LAB-AA v1.1 therefore checks every deliverable against the task's **source documents** for hallucinations, grades each atomic, binary rubric criterion with a **three-judge panel**, and reports the share of tasks that pass **every** criterion **and** contain no hallucination.
+
+  Deliverables are real legal work products — memos, disclosure schedules, deposition summaries, redlines — produced in one run (Stirrup, up to 200 turns, no internet, document tooling in the sandbox). The strict gate keeps scores low: the best model passes about one task in five.
+why: |
+  It shows how a domain gate (zero tolerance for invented facts) changes the picture — models that look strong on criteria rates fall sharply.
+scope_in:
+  - Legal drafting and review across 24 practice areas
+  - Faithfulness to source documents
+scope_out:
+  - Courtroom advocacy or client interaction
+defs:
+  - t: Hallucination gate
+    d: A deliverable with any claim unsupported by the sources fails, whatever else it gets right.
+  - t: Atomic criterion
+    d: A single yes/no requirement (e.g. "identifies the change-of-control clause in §7.2").
+stats:
+  - { v: "120", l: "private tasks" }
+  - { v: "24", l: "practice areas" }
+  - { v: "3", l: "judges per criterion" }
+  - { v: "200", l: "turn cap" }
+samples:
+  - t: Disclosure schedule
+    id: illustrative (public examples are on GitHub)
+    kind: illustrative
+    q: "\"From the data-room documents, prepare the disclosure schedule for the material-contracts representation in the SPA.\""
+    a: "Criteria: each material contract listed with correct parties and dates; required consents flagged; nothing listed that is not in the documents."
+    ak: Graded by
+run:
+  - t: Sandbox
+    d: Case documents plus document tooling (Pandoc, LibreOffice, pdfplumber…); no internet.
+  - t: Agent drafts
+    d: One run, up to 200 turns.
+  - t: Hallucination check
+    d: Deliverable checked against the source documents.
+  - t: Rubric
+    d: Three judges per criterion; task passes only if all criteria pass and no hallucination.
+settings:
+  - ["Harness", "Stirrup"]
+  - ["Version", "v1.1 — not comparable with v1.0"]
+cmd:
+  lang: text
+  code: |
+    Private dataset (Harvey). Public example tasks: github.com/harveyai/harvey-labs
+formula:
+  - "\\mathrm{Gated} = \\frac{1}{120}\\sum_{t}\\mathbb{1}[\\text{no hallucination}_t]\\prod_{c \\in C_t}\\mathbb{1}[\\mathrm{maj}_3(c)]"
+vars:
+  - ["\\mathrm{maj}_3(c)", "criterion c passed by a majority of three judges"]
+metrics:
+  - { n: Hallucination-gated all-pass, head: true, d: "Headline since v1.1.", r: "0–100% · higher" }
+  - { n: Criterion pass rate, d: "Share of criteria met — the v1.0 headline, much higher.", r: "0–100%" }
+gate:
+  pass: "**Task:** every criterion passes and nothing is invented."
+  fail: "**Task:** a single hallucinated fact fails the whole task."
+  marks:
+    - { v: 20.8, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: harvey-lab-aa
+  lo: 0
+  hi: 40
+takeaways:
+  - Harvey LAB gates legal deliverables on **zero hallucinations** plus all criteria.
+  - The frontier passes **~1 task in 5** — domain gates are much stricter than averages suggest.
+refs:
+  - ["Artificial Analysis — Harvey LAB-AA", "https://artificialanalysis.ai/evaluations/harvey-lab-aa"]
+  - ["Harvey public LAB examples", "https://github.com/harveyai/harvey-labs"]

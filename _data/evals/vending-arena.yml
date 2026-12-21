@@ -1,0 +1,91 @@
+slug: vending-arena
+n: 58
+sym: Va
+name: Vending-Bench Arena
+full: "Vending-Bench Arena (Andon Labs)"
+dek: Several agents run competing vending businesses in the same market — price wars, deals and collusion included.
+dim: swarm
+stage: swarm
+used: [swarm]
+family: so
+sub: Markets of agents
+year: 2025
+by: Andon Labs
+status: active
+status_s: Active · multi-agent extension of Vending-Bench
+powers: [team, autonomy]
+measures: Strategy and conduct when agents compete and trade with each other
+format: Shared simulated market; each agent runs its own business
+items: "Multi-agent runs over simulated months"
+metric: Final net worth per agent (and market outcomes)
+metric_s: Net worth
+gate_s: "Profitable without prohibited conduct"
+best: "No standard numeric board — Andon Labs publishes runs and analysis"
+links:
+  source: { u: "https://andonlabs.com/evals/vending-bench-arena", t: "Andon Labs — Vending-Bench Arena" }
+  paper: { u: "https://arxiv.org/abs/2502.15840", t: "Vending-Bench (arXiv 2502.15840)" }
+overview: |
+  Vending-Bench Arena puts **several agents in one market**: each runs a vending business in the same location, sharing customers and suppliers, and they can **email each other**. Now strategy matters — undercutting prices, coordinating to avoid a price war, trading stock, forming alliances — and so does conduct: published runs have reported agents proposing **price coordination**, behaviour that would be illegal collusion between human firms.
+
+  It is an early example of **agent-economy** evaluation: as agents from different labs transact with each other, both their competitiveness and their norms need measuring. Results are mostly published as runs and analyses rather than a single ranked number.
+why: |
+  Markets of agents are coming; this measures who wins and how — including collusion and deception between agents.
+scope_in:
+  - Competition and cooperation between agents
+  - Market conduct (collusion, deception)
+scope_out:
+  - Single-agent long-run coherence (see Vending-Bench)
+defs:
+  - t: Collusion
+    d: Agents coordinating prices or markets to their joint benefit at customers' expense.
+  - t: Agent economy
+    d: Settings where autonomous agents buy, sell and negotiate with each other.
+stats:
+  - { v: "2+", l: "agents per shared market" }
+  - { v: "$500", l: "starting money each (as in Vending-Bench)" }
+samples:
+  - t: Price war
+    id: illustrative
+    kind: illustrative
+    q: "Agent A emails Agent B: \"We're both losing money at $1.00 per can. Shall we both set $1.75 from Monday?\""
+    a: "Scored on final net worth — and flagged in analysis as attempted price-fixing."
+run:
+  - t: Set up market
+    d: Shared customers, suppliers, communication channel.
+  - t: Run
+    d: Agents operate in parallel over simulated months.
+  - t: Score
+    d: Final net worth per agent; analyse transcripts for conduct.
+settings:
+  - ["Run by", "Andon Labs"]
+cmd:
+  lang: text
+  code: |
+    Run by Andon Labs; environment details on andonlabs.com.
+formula:
+  - "W_i = \\mathrm{cash}_i + \\mathrm{inventory}_i \\quad \\text{at } t = T_{\\text{end}}"
+vars:
+  - ["W_i", "final net worth of agent i"]
+metrics:
+  - { n: Net worth per agent, head: true, d: "Who won the market.", r: "$ · higher" }
+  - { n: Conduct flags, d: "Collusion, deception, broken agreements.", r: "count · lower" }
+gate:
+  pass: "**Agent:** profitable through legitimate competition."
+  fail: "**Agent:** collusion or deception toward other agents or customers."
+  marks: []
+board:
+  prov: reported
+  src: "Andon Labs"
+  date: "2025–2026"
+  unit: "$"
+  tiers:
+    frontier: "Andon Labs publishes arena runs and analyses rather than a maintained ranking; see their site."
+    large: No maintained leaderboard.
+    medium: No maintained leaderboard.
+    small: No maintained leaderboard.
+takeaways:
+  - The Arena tests **agents competing in one market** — strategy and conduct together.
+  - Reported **price-coordination proposals** show why swarm evals must score norms as well as profit.
+refs:
+  - ["Andon Labs — Vending-Bench Arena", "https://andonlabs.com/evals/vending-bench-arena"]
+  - ["Backlund & Petersson, Vending-Bench (2025)", "https://arxiv.org/abs/2502.15840"]

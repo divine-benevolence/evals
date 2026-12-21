@@ -1,0 +1,22 @@
+---
+title: "Glossary"
+description: "Every term this guide uses, in plain words, with a link to where it is explained: training stages, how evals are run, graders, metrics, statistics, contamination and saturation, agents, multi-agent systems and leaderboards."
+---
+{%- assign cats = site.data.glossary | map: "cat" | uniq -%}
+<h1 id="glossary">Glossary</h1>
+<p class="lede">Every term this guide uses, in plain words. Each entry links to the page where the term is explained properly. On any page, a dotted-underlined term opens its entry in a popover.</p>
+
+<div class="pb-tools">
+<input type="search" id="glQ" placeholder="Filter terms: judge, pass, Elo…" aria-label="Filter the glossary">
+<div class="pb-cats" role="group" aria-label="Category">
+<button type="button" class="on" data-cat="all">All</button>
+{%- for c in cats %}<button type="button" data-cat="{{ c | slugify }}">{{ c }}</button>{% endfor %}
+</div>
+<span class="pb-count" id="glCount">{{ site.data.glossary | size }} terms</span>
+</div>
+
+<dl class="gl-list" id="glList">
+{%- for c in cats %}{% for t in site.data.glossary %}{% if t.cat == c %}
+<div class="gl-e" id="{{ t.id }}" data-cat="{{ t.cat | slugify }}"><dt>{{ t.term }}<small>{{ t.cat }}</small></dt><dd>{{ t.means }}<span class="seen">{% for s in t.see %}<a href="{{ s[1] | relative_url }}">{{ s[0] }}</a>{% unless forloop.last %} · {% endunless %}{% endfor %}</span></dd></div>
+{%- endif %}{% endfor %}{% endfor %}
+</dl>

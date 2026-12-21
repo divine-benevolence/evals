@@ -1,0 +1,100 @@
+slug: big-bench-audio
+n: 59
+sym: Au
+name: Big Bench Audio
+full: "Big Bench Audio (Artificial Analysis)"
+dek: 1,000 spoken reasoning questions from BIG-Bench Hard — the model hears the question and must answer correctly, often in speech.
+dim: senses
+stage: senses
+used: [mid, post]
+family: ot
+sub: Audio reasoning
+year: 2024
+by: Artificial Analysis
+status: active
+status_s: Active · AA speech-to-speech leaderboard
+powers: [hear, reason]
+measures: Reasoning on spoken input, for native audio and speech-to-speech models
+format: Audio question in; audio or text answer out; judged
+items: "1,000 questions · 4 categories × 250"
+metric: Accuracy (LLM-judged)
+metric_s: Accuracy
+gate_s: "Judged correct"
+best: "See AA's speech-to-speech board (not captured in this edition)"
+links:
+  source: { u: "https://huggingface.co/datasets/ArtificialAnalysis/big_bench_audio", t: "ArtificialAnalysis/big_bench_audio" }
+  paper: { u: "https://arxiv.org/abs/2210.09261", t: "BIG-Bench Hard (arXiv 2210.09261)" }
+  board: { u: "https://artificialanalysis.ai/speech-to-speech", t: "AA speech-to-speech" }
+overview: |
+  Voice assistants increasingly use **native audio models** that listen and speak directly, without a separate transcription step. Big Bench Audio checks whether they can still **reason**. Artificial Analysis took four BIG-Bench Hard categories — **formal fallacies, navigate, object counting, web of lies** — and recorded 250 questions from each as speech.
+
+  The model answers in speech (speech-to-speech) or text; answers are transcribed if needed and **an LLM judge** checks them against the key. Comparing the same model in text mode, in a cascaded pipeline (speech-to-text → LLM → text-to-speech) and in native audio mode shows how much reasoning is lost by going **native**. It is checked when audio is added in **mid-training** and after audio **post-training**.
+why: |
+  It separates "sounds good" from "thinks well" for voice models, using reasoning questions with exact answers.
+scope_in:
+  - Logical reasoning from spoken questions
+  - Native audio vs cascaded pipelines
+scope_out:
+  - Speech quality, latency, emotion (measured separately on AA)
+defs:
+  - t: Speech-to-speech model
+    d: A model that takes audio in and produces audio out directly.
+  - t: Cascaded pipeline
+    d: Transcribe → text LLM → synthesise speech; often more accurate but slower.
+stats:
+  - { v: "1,000", l: "spoken questions" }
+  - { v: "4", l: "BBH categories" }
+  - { v: "250", l: "per category" }
+comp:
+  title: Questions by category
+  unit: questions
+  parts: [["Formal fallacies", 250], ["Navigate", 250], ["Object counting", 250], ["Web of lies", 250]]
+samples:
+  - t: Navigate (spoken)
+    id: illustrative · BBH navigate style
+    kind: illustrative
+    q: "(audio) \"If you follow these instructions, do you return to the starting point? Take 2 steps. Take 3 steps. Turn around. Take 5 steps.\""
+    a: "Yes — 2 + 3 forward, then 5 back."
+    ak: Answer
+run:
+  - t: Play audio
+    d: The recorded question is sent to the model.
+  - t: Answer
+    d: Speech or text output (speech transcribed).
+  - t: Judge
+    d: An LLM checks the answer against the key.
+  - t: Score
+    d: Accuracy overall and per category.
+settings:
+  - ["Modes", "native speech-to-speech, speech-in/text-out, cascaded"]
+cmd:
+  lang: python
+  code: |
+    from datasets import load_dataset
+    bba = load_dataset("ArtificialAnalysis/big_bench_audio", split="train")
+formula:
+  - "\\mathrm{Acc} = \\frac{1}{1000}\\sum_{j}\\mathbb{1}\\left[J\\big(\\mathrm{ASR}(\\hat{a}_j), a_j\\big)\\right]"
+vars:
+  - ["\\mathrm{ASR}", "transcription of a spoken answer"]
+metrics:
+  - { n: Accuracy, head: true, d: "Share judged correct.", r: "0–100% · higher" }
+gate:
+  pass: "**Model:** native audio accuracy close to the same model's text accuracy."
+  fail: "**Model:** a large drop from text to native audio means reasoning is lost in the audio path."
+  marks: []
+board:
+  prov: reported
+  src: "Artificial Analysis speech-to-speech leaderboard"
+  date: "—"
+  unit: "%"
+  tiers:
+    frontier: "Scores for current speech-to-speech models are on AA's speech-to-speech page; this edition did not capture them."
+    large: See AA's speech-to-speech page.
+    medium: See AA's speech-to-speech page.
+    small: See AA's speech-to-speech page.
+takeaways:
+  - Big Bench Audio asks **spoken reasoning questions with exact answers**.
+  - Compare **native audio vs text vs cascaded** to see what going native costs.
+refs:
+  - ["Artificial Analysis — Big Bench Audio dataset", "https://huggingface.co/datasets/ArtificialAnalysis/big_bench_audio"]
+  - ["Suzgun et al., Challenging BIG-Bench Tasks (BBH, 2022)", "https://arxiv.org/abs/2210.09261"]

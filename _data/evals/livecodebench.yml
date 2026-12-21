@@ -1,0 +1,106 @@
+slug: livecodebench
+n: 16
+sym: Lc
+name: LiveCodeBench
+full: "LiveCodeBench: Holistic and Contamination Free Evaluation of Large Language Models for Code"
+dek: Contest problems collected continuously from LeetCode, AtCoder and Codeforces, scored only on problems released after a model's cut-off.
+dim: llm
+stage: post
+used: [post]
+family: co
+sub: Competitive programming
+year: 2024
+by: Jain et al. · UC Berkeley, MIT, Cornell
+status: retired
+status_s: Retired by AA (index v2 → v3) · top models ~90%
+powers: [code]
+measures: Algorithmic problem solving under hidden tests
+format: Full program from a problem statement, executed against tests
+items: "1,055 problems in v6 · AA used 315 (Jul 2024 – Jan 2025)"
+metric: pass@1
+metric_s: pass@1
+gate_s: "All hidden tests pass"
+best: "Gemini 3 Pro Preview (high) 91.7% (AA, final snapshot)"
+aa: { span: "v2–v3", cat: "Coding" }
+links:
+  source: { u: "https://github.com/LiveCodeBench/LiveCodeBench", t: "LiveCodeBench/LiveCodeBench" }
+  paper: { u: "https://arxiv.org/abs/2403.07974", t: "arXiv 2403.07974 (ICLR 2025)" }
+  data: { u: "https://huggingface.co/datasets/livecodebench/code_generation_lite", t: "code_generation_lite" }
+  board: { u: "https://livecodebench.github.io/leaderboard.html", t: "LiveCodeBench leaderboard" }
+overview: |
+  Static code benchmarks leak into training data. LiveCodeBench keeps **collecting new contest problems** with their release dates, and you choose a **time window** after the model's training cut-off. A model that does much better on old problems than on new ones is probably contaminated — the paper shows exactly that for several models on pre- and post-cut-off LeetCode problems.
+
+  Each problem comes with hidden tests (public examples plus many generated ones). Besides **code generation**, it has scenarios for **self-repair** (fix code given an error), **code execution** (predict the output) and **test output prediction**. AA ran 315 problems from mid-2024 to early 2025 as part of its index until v4.0. It is a **post-training** check of algorithmic reasoning — the skill that RL on verifiable code rewards most directly.
+why: |
+  Its time-window design is the clearest practical answer to contamination; the release-date split became standard in later benchmarks.
+scope_in:
+  - Algorithms and data structures in contest form
+  - Easy / medium / hard problems from three platforms
+scope_out:
+  - Real software engineering in repositories (see SWE-bench, FrontierCode)
+defs:
+  - t: Contamination window
+    d: Evaluate only on problems published after the model's training cut-off.
+  - t: Hidden tests
+    d: Tests the model never sees; a program passes only if all of them pass within time and memory limits.
+stats:
+  - { v: "1,055", l: "problems in release v6 (May 2023 – Apr 2025)" }
+  - { v: "315", l: "problems in AA's window" }
+  - { v: "3", l: "platforms" }
+  - { v: "4", l: "scenarios" }
+comp:
+  title: AA window by source platform (approximate)
+  unit: problems
+  parts: [["LeetCode", 130], ["AtCoder", 135], ["Codeforces", 50]]
+  cap: Indicative split; LiveCodeBench reports problems by platform and difficulty for each release.
+samples:
+  - t: Code generation (format)
+    id: illustrative · LeetCode-style
+    kind: illustrative
+    q: "You are given a 0-indexed array nums of n integers and an integer k. Return the number of subarrays whose bitwise AND equals k. Constraints: 1 ≤ n ≤ 10⁵ … (Starter: class Solution: def countSubarrays(self, nums: List[int], k: int) -> int:)"
+    a: "Graded only by running the submitted class on hidden tests within the time limit."
+    ak: Graded by
+run:
+  - t: Choose window
+    d: Problems released between two dates (after the model's cut-off).
+  - t: Prompt
+    d: Problem statement, examples, and a starter signature (LeetCode) or stdin/stdout format (AtCoder, Codeforces).
+  - t: Execute
+    d: Run the extracted code on all hidden tests in a sandbox.
+  - t: Score
+    d: pass@1 averaged over problems (and repeats), by difficulty.
+settings:
+  - ["Shots", "0"]
+  - ["Repeats", "3 (AA)"]
+  - ["Harness", "LiveCodeBench runner; AA in-house with code extraction regex"]
+cmd:
+  lang: bash
+  code: |
+    python -m lcb_runner.runner.main --model Qwen/Qwen2.5-Coder-7B-Instruct \
+           --scenario codegeneration --evaluate --release_version release_v6
+formula:
+  - "\\mathrm{pass@1} = \\frac{1}{|P_{[t_0,t_1]}|}\\sum_{p \\in P_{[t_0,t_1]}} \\frac{c_p}{n_p}"
+vars:
+  - ["P_{[t_0,t_1]}", "problems released in the chosen window"]
+  - ["c_p / n_p", "share of samples that pass every test"]
+metrics:
+  - { n: pass@1, head: true, d: "Share of problems solved per attempt.", r: "0–100% · higher" }
+  - { n: pass@1 by difficulty, d: "Hard problems separate models after easy ones saturate.", r: "0–100%" }
+gate:
+  pass: "**Item:** all hidden tests pass in time. **Model:** similar scores before and after the cut-off = little contamination."
+  fail: "**Model:** a sharp drop on problems after the cut-off signals contamination."
+  marks:
+    - { v: 30, l: "GPT-4 class, early 2024", k: gate }
+    - { v: 91.7, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: livecodebench
+  note: Final snapshot — AA removed LiveCodeBench in v4.0. The project's own leaderboard keeps adding new windows.
+takeaways:
+  - LiveCodeBench fights contamination by **scoring only on problems released after the model's cut-off**.
+  - Report the **time window and release version** with every number.
+  - It measures contest-style algorithms; repository-scale engineering needs **agent evals** (SWE-bench, Terminal-Bench, FrontierCode).
+refs:
+  - ["Jain et al., LiveCodeBench (ICLR 2025)", "https://arxiv.org/abs/2403.07974"]
+  - ["LiveCodeBench leaderboard", "https://livecodebench.github.io/leaderboard.html"]
+  - ["Artificial Analysis — LiveCodeBench", "https://artificialanalysis.ai/evaluations/livecodebench"]

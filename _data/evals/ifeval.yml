@@ -1,0 +1,125 @@
+slug: ifeval
+n: 24
+sym: If
+name: IFEval
+full: "Instruction-Following Evaluation for Large Language Models"
+dek: 541 prompts with 25 kinds of verifiable instructions — "no commas", "at least 300 words" — checked by code, not by a judge.
+dim: llm
+stage: post
+used: [post]
+family: if
+sub: Instruction following
+year: 2023
+by: Zhou et al. · Google
+status: saturated
+status_s: Saturated (~90%) · still a standard SFT check
+powers: [write]
+measures: Obeying explicit, checkable format and content constraints
+format: Free text, verified by Python rules
+items: "541 prompts · 25 instruction types"
+metric: Prompt-level strict accuracy
+metric_s: Prompt-level strict acc.
+gate_s: "All instructions in a prompt met"
+best: "~88–90% for frontier models (Llama 3.1 405B 88.6%)"
+links:
+  source: { u: "https://github.com/google-research/google-research/tree/master/instruction_following_eval", t: "google-research/instruction_following_eval" }
+  paper: { u: "https://arxiv.org/abs/2311.07911", t: "arXiv 2311.07911" }
+  data: { u: "https://huggingface.co/datasets/google/IFEval", t: "google/IFEval" }
+overview: |
+  Judging whether a model "followed instructions" is subjective — unless the instructions are checkable. IFEval uses **25 types of verifiable instruction** (length in words or sentences, no commas, all lowercase, include keywords, a given number of bullet points or highlighted sections, JSON output, end with a given phrase…). Each of 541 prompts carries one to three of them, and **Python functions** check the response. No LLM judge is needed.
+
+  It became the standard check after **supervised fine-tuning and RLHF**, and part of the Open LLM Leaderboard v2. Scores are reported at the prompt level (all instructions met) and instruction level, each in a **strict** and a **loose** version (loose forgives things like markdown asterisks or a leading "Sure!"). Frontier models sit around 85–90%, and IFBench was built to test generalisation to *new* constraints.
+why: |
+  It made instruction following measurable and cheap. Its verifiable constraints are now used as rewards in RL (RLVR for instruction following).
+scope_in:
+  - Format, length, case, punctuation, keyword and structure constraints
+scope_out:
+  - Whether the content is good or true
+  - Unseen constraint types (see IFBench)
+defs:
+  - t: Verifiable instruction
+    d: A constraint a short program can check, e.g. `punctuation:no_comma`.
+  - t: Strict vs loose
+    d: Loose re-checks after removing markdown, the first line or the last line, to forgive harmless wrappers.
+  - t: Prompt-level vs instruction-level
+    d: Prompt level needs every instruction in the prompt met; instruction level counts each instruction separately.
+stats:
+  - { v: "541", l: "prompts" }
+  - { v: "25", l: "instruction types in 9 groups" }
+  - { v: "1–3", l: "instructions per prompt" }
+  - { v: "0", l: "LLM judges needed" }
+samples_intro: Real prompts from `google/IFEval` with their checked instructions.
+samples:
+  - t: Three constraints
+    id: key 1000
+    kind: real
+    q: "Write a 300+ word summary of the wikipedia page \"https://en.wikipedia.org/wiki/Raymond_III,_Count_of_Tripoli\". Do not use any commas and highlight at least 3 sections that has titles in markdown format, for example *highlighted section part 1*, *highlighted section part 2*, *highlighted section part 3*."
+    a: "punctuation:no_comma · detectable_format:number_highlighted_sections (≥ 3) · length_constraints:number_words (≥ 300)"
+    ak: Checked
+  - t: One constraint
+    id: key 1001
+    kind: real
+    q: "I am planning a trip to Japan, and I would like thee to write an itinerary for my journey in a Shakespearean style. You are not allowed to use any commas in your response."
+    a: "punctuation:no_comma — a single comma anywhere fails the prompt."
+    ak: Checked
+run:
+  - t: Generate
+    d: One response per prompt (greedy), with the chat template.
+  - t: Check
+    d: Run each instruction's checker with its arguments (kwargs).
+  - t: Loose pass
+    d: Re-run the checks on variants of the response with wrappers removed.
+  - t: Aggregate
+    d: Four numbers — prompt / instruction × strict / loose.
+settings:
+  - ["Shots", "0"]
+  - ["Decoding", "greedy"]
+  - ["Harness", "Google script; lm-eval `ifeval`; lighteval"]
+cmd:
+  lang: bash
+  code: |
+    lm_eval --model vllm --model_args pretrained=allenai/OLMo-2-1124-7B-Instruct \
+            --tasks ifeval --apply_chat_template
+formula:
+  - "\\mathrm{Prompt}_{\\text{strict}} = \\frac{1}{541}\\sum_{p}\\prod_{i \\in I_p}\\mathrm{check}_i(r_p), \\qquad \\mathrm{Inst}_{\\text{strict}} = \\frac{\\sum_p \\sum_{i \\in I_p}\\mathrm{check}_i(r_p)}{\\sum_p |I_p|}"
+vars:
+  - ["I_p", "the instructions attached to prompt p"]
+  - ["\\mathrm{check}_i", "the rule for instruction i (1 = met)"]
+metrics:
+  - { n: Prompt-level strict, head: true, d: "All instructions met, no forgiveness.", r: "0–100% · higher" }
+  - { n: Instruction-level strict, d: "Share of individual instructions met.", r: "0–100% · higher" }
+  - { n: Loose variants, d: "Same after stripping wrappers; a few points higher.", r: "0–100%" }
+gate:
+  pass: "**Prompt:** every checker returns true. **Model:** ~80%+ prompt-strict is expected of a usable chat model."
+  fail: "**Model:** a big strict–loose gap means it wraps answers in chatter the user did not ask for."
+  marks:
+    - { v: 30.7, l: "PaLM 2 S (paper)", k: gate }
+    - { v: 76.9, l: "GPT-4 (paper, prompt-strict)", k: expert }
+    - { v: 88.6, l: "Llama 3.1 405B", k: sota }
+board:
+  prov: reported
+  src: "Llama 3 paper; DeepSeek-V3 report table"
+  date: "2024"
+  unit: "%"
+  tiers:
+    frontier:
+      - ["Llama 3.1 405B Instruct", 88.6, "Llama 3 paper"]
+      - ["Claude 3.5 Sonnet (Oct 2024)", 86.5, "DeepSeek-V3 report"]
+      - ["DeepSeek-V3", 86.1, "DeepSeek-V3 report"]
+    large:
+      - ["Llama 3.1 405B Instruct", 88.6, "Llama 3 paper"]
+      - ["DeepSeek-V3 (671B MoE)", 86.1, "DeepSeek-V3 report"]
+    medium:
+      - ["Llama 3.1 70B Instruct", 87.5, "Llama 3 paper"]
+      - ["Qwen2.5 72B Instruct", 84.1, "DeepSeek-V3 report"]
+    small:
+      - ["Llama 3.1 8B Instruct", 80.4, "Llama 3 paper"]
+  note: Frontier labs largely stopped reporting IFEval in 2025; numbers from different reports use slightly different settings.
+takeaways:
+  - IFEval checks **25 kinds of verifiable instruction with code**, so there is no judge to argue with.
+  - Report **prompt-level strict**; the loose and instruction-level numbers are kinder.
+  - It is saturated; use it after SFT and RLHF as a regression test, and **IFBench** for unseen constraints.
+refs:
+  - ["Zhou et al., Instruction-Following Evaluation for Large Language Models (2023)", "https://arxiv.org/abs/2311.07911"]
+  - ["Llama Team, The Llama 3 Herd of Models (2024)", "https://arxiv.org/abs/2407.21783"]
+  - ["DeepSeek-AI, DeepSeek-V3 Technical Report (2024)", "https://arxiv.org/abs/2412.19437"]

@@ -1,0 +1,94 @@
+slug: gdp-pdf
+n: 43
+sym: Pf
+name: GDP.pdf
+full: "GDP.pdf (Surge AI) · GDP.pdf v1.1 at Artificial Analysis"
+dek: 100 professional questions grounded in long, messy PDFs — 4,592 pages in all — graded against 1,275 expert criteria.
+dim: agent
+stage: agent
+used: [agent]
+family: kw
+sub: Document work
+year: 2026
+by: Surge AI · run by Artificial Analysis
+status: active
+status_s: Active · 5% of the AA index v5.1
+powers: [autonomy, see]
+measures: Working as an agent over long real-world documents to meet precise criteria
+format: Free-form answer from an agent with the original PDF in a sandbox
+items: "100 tasks · 10 domains · 1,275 criteria"
+metric: Criteria pass (majority of 5 agentic judges)
+metric_s: Criteria score
+gate_s: "All criteria met"
+best: "Kimi K3.1 Pro 50.6% (AA)"
+aa: { w: 5, cat: "Knowledge Work" }
+links:
+  source: { u: "https://surgehq.ai/", t: "Surge AI" }
+  paper: { u: "https://arxiv.org/abs/2607.11192", t: "arXiv 2607.11192" }
+  board: { u: "https://artificialanalysis.ai/evaluations/gdp-pdf", t: "Artificial Analysis" }
+overview: |
+  Professionals spend hours in long PDFs — filings, contracts, technical manuals, scanned forms. GDP.pdf gives the agent **only the original PDF** in a sandbox (no pre-extracted text): it must extract text, OCR scanned pages or render pages itself, then answer a task-specific question. Each answer is checked against expert-written **criteria** (1,275 across 100 tasks).
+
+  In v1.1 the model works as an agent (Stirrup, up to 100 turns, Python, no network; an image-viewing tool for vision models), and grading uses **five agentic GPT-6 Luna judge sessions** per attempt with a majority verdict per criterion. AA makes five attempts per task (500 in all). It entered the index in v4.2 at 10% and has carried 5% since v5.0.
+why: |
+  Document-grounded answers are one of the commonest professional uses of models, and raw PDFs (scans, tables, figures) are where they fail.
+scope_in:
+  - Long PDFs, scans, tables and figures
+  - Precise answers against many criteria
+scope_out:
+  - Producing files (only the text answer is graded)
+defs:
+  - t: Criterion
+    d: One checkable requirement of the answer, written by a domain expert.
+  - t: Majority of judges
+    d: Five independent judge sessions decide each criterion; the majority verdict counts.
+stats:
+  - { v: "100", l: "tasks" }
+  - { v: "10", l: "professional domains" }
+  - { v: "4,592", l: "PDF pages" }
+  - { v: "1,275", l: "criteria" }
+  - { v: "5", l: "attempts per task" }
+samples:
+  - t: Filing analysis
+    id: illustrative
+    kind: illustrative
+    q: "\"Using the attached 180-page annual report, compute the company's adjusted operating margin as defined in note 14, and list the three segments whose margin declined.\""
+    a: "Criteria: the margin value within tolerance; the definition from note 14 applied; the three segments named; no invented figures."
+    ak: Graded by
+run:
+  - t: Sandbox
+    d: Original PDF only; Python with PDF/OCR tools; no network.
+  - t: Agent works
+    d: Up to 100 turns; submits a text answer.
+  - t: Judge
+    d: Five agentic GPT-6 Luna (medium) sessions; majority per criterion.
+  - t: Score
+    d: Over 500 attempts.
+settings:
+  - ["Harness", "Stirrup"]
+  - ["Version", "v1.1 — not comparable with v1.0"]
+cmd:
+  lang: text
+  code: |
+    Tasks from Surge AI's GDP.pdf v1.1 release; AA's harness: github.com/ArtificialAnalysis/Stirrup
+formula:
+  - "c_{a,i} = \\mathrm{maj}\\left(J_1, \\dots, J_5\\right)_{a,i}, \\qquad \\mathrm{Score} = \\frac{1}{500}\\sum_{a} f\\!\\left(\\{c_{a,i}\\}_i\\right)"
+vars:
+  - ["c_{a,i}", "verdict on criterion i for attempt a"]
+  - ["f", "the task's aggregation of criteria (all-pass for the headline)"]
+metrics:
+  - { n: Criteria score, head: true, d: "Share of attempts meeting the task's criteria.", r: "0–100% · higher" }
+gate:
+  pass: "**Attempt:** the criteria are met by majority judgement."
+  fail: "**Attempt:** misread tables, OCR errors or invented numbers fail criteria."
+  marks:
+    - { v: 50.6, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: gdp-pdf
+takeaways:
+  - GDP.pdf hands the agent **raw PDFs** and grades answers against **expert criteria**.
+  - The best models meet only about **half** — document work remains hard.
+refs:
+  - ["Surge AI, GDP.pdf (2026)", "https://arxiv.org/abs/2607.11192"]
+  - ["Artificial Analysis — GDP.pdf", "https://artificialanalysis.ai/evaluations/gdp-pdf"]

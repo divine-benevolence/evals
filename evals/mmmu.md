@@ -1,82 +1,8 @@
 ---
-title: "03 — MMMU"
----
-
-[← Back to Table of Contents](./README.md)
-
-# 03 — MMMU
-
-## Introduction
-
-**MMMU** stands for **Massive Multi-discipline Multimodal Understanding**. It is the first benchmark designed to evaluate vision-language models (VLMs) on expert-level, college-course tasks that *require* understanding visual content — diagrams, charts, chemical structures, medical scans, musical scores, architectural drawings, and more. While MMLU tests *textual* knowledge across 57 subjects, MMMU tests *multimodal* knowledge across **30 subjects** spanning six core disciplines, making it the visual counterpart to MMLU.
-
-> **Source**: Xiang Yue, Yuansheng Ni et al. at **IN.AI Research** and multiple universities (Carnegie Mellon, University of Waterloo, etc.).
->
-> **Paper**: *"MMMU: A Massive Multi-discipline Multimodal Understanding and Reasoning Benchmark for Expert AGI"* (CVPR 2024).
-
-**Primary metric**: **Accuracy (%)** — the percentage of questions answered correctly. **Higher is better**.
-
-**What MMMU measures**: Given a question containing one or more images alongside text and (for multiple-choice) a set of answer options, the model must select the correct answer or generate a short free-form response. Questions are sourced from **real college exams and textbooks**, verified by subject-matter experts, and span difficulty levels from introductory undergraduate to advanced graduate courses.
-
-- **11,500 questions** from 30 subjects across 6 core disciplines.
-- **Multimodal by design** — every question requires understanding at least one image. Text-only models cannot meaningfully complete this benchmark.
-- **Multiple-choice** (the majority) and **open-ended** question formats.
-- **1–7 images per question** — some questions present a single diagram, others require reasoning across multiple figures, charts, or photographs simultaneously.
-- **Random baseline**: ~25% for standard 4-choice multiple-choice questions; varies for other formats.
-- A model scoring 25% has no multimodal understanding; a model scoring 60%+ demonstrates strong expert-level visual reasoning.
-
-<div class="diagram">
-<div class="diagram-title">MMMU at a Glance</div>
-<div class="diagram-grid cols-2">
-  <div class="diagram-card accent">
-    <div class="card-title">Dataset</div>
-    <div class="card-desc">11,500 multimodal questions from college exams and textbooks across 30 subjects (Yue et al., 2023)</div>
-  </div>
-  <div class="diagram-card green">
-    <div class="card-title">Metric</div>
-    <div class="card-desc">Accuracy (%) — fraction of questions answered correctly. Higher is better ↑</div>
-  </div>
-  <div class="diagram-card purple">
-    <div class="card-title">Evaluation Protocol</div>
-    <div class="card-desc">0-shot prompting with image + text input; both multiple-choice and open-ended formats</div>
-  </div>
-  <div class="diagram-card orange">
-    <div class="card-title">Typical Scores</div>
-    <div class="card-desc">Random: ~25% · LLaVA-1.5-7B: ~35% · InternVL2-8B: ~49% · GPT-4o: ~69% · Claude 3.5 Sonnet: ~68%</div>
-  </div>
-</div>
-</div>
-
-<div class="diagram">
-<div class="diagram-title">MMMU Discipline Breakdown (30 Subjects across 6 Disciplines)</div>
-<div class="diagram-grid cols-3">
-  <div class="diagram-card cyan">
-    <div class="card-title">Art & Design (4 subjects)</div>
-    <div class="card-desc">Art, Art Theory, Design, Music — requires interpreting paintings, design layouts, musical scores, and art-historical images</div>
-  </div>
-  <div class="diagram-card teal">
-    <div class="card-title">Business (5 subjects)</div>
-    <div class="card-desc">Accounting, Economics, Finance, Management, Marketing — charts, financial tables, economic graphs, and business diagrams</div>
-  </div>
-  <div class="diagram-card yellow">
-    <div class="card-title">Science (5 subjects)</div>
-    <div class="card-desc">Biology, Chemistry, Geography, Math, Physics — molecular diagrams, lab figures, topographic maps, geometric proofs, circuit diagrams</div>
-  </div>
-  <div class="diagram-card pink">
-    <div class="card-title">Health & Medicine (5 subjects)</div>
-    <div class="card-desc">Basic Medical Science, Clinical Medicine, Diagnostics & Lab Medicine, Pharmacy, Public Health — medical scans, histology slides, clinical charts</div>
-  </div>
-  <div class="diagram-card green">
-    <div class="card-title">Humanities & Social Science (4 subjects)</div>
-    <div class="card-desc">History, Literature, Psychology, Sociology — historical photographs, literary manuscripts, experimental diagrams, statistical graphs</div>
-  </div>
-  <div class="diagram-card accent">
-    <div class="card-title">Tech & Engineering (7 subjects)</div>
-    <div class="card-desc">Agriculture, Architecture & Engineering, Computer Science, Electronics, Energy & Power, Materials, Mechanical Engineering — schematics, CAD drawings, circuit layouts, material microstructures</div>
-  </div>
-</div>
-</div>
-
+eval: mmmu
+deep: true
+redirect_from:
+  - /03_mmmu.html
 ---
 
 ## Formula & Intuition
@@ -288,17 +214,8 @@ MMMU contains a rich diversity of visual content:
 ```python
 from datasets import load_dataset
 
-# Load a specific subject
 dataset = load_dataset("MMMU/MMMU", "Accounting", split="validation")
 
-# Each example has:
-#   "id": str — unique identifier
-#   "question": str — question text (may contain <image_1>, <image_2> placeholders)
-#   "options": str — JSON-encoded list of choices (for MC) or empty for open-ended
-#   "answer": str — correct answer letter or text
-#   "image_1" through "image_7": PIL.Image or None
-#   "question_type": str — "multiple-choice" or "open"
-#   "subfield": str — specific topic within the subject
 
 print(dataset[0]["question"])
 print(dataset[0]["options"])
@@ -874,14 +791,11 @@ def evaluate_mmmu(
 The MMMU authors provide an official evaluation toolkit:
 
 ```bash
-# Clone the official repository
 git clone https://github.com/MMMU-Benchmark/MMMU.git
 cd MMMU
 
-# Install dependencies
 pip install -r requirements.txt
 
-# Run evaluation
 python run_eval.py \
     --model_name llava-v1.6-mistral-7b \
     --data_path ./data \
@@ -898,22 +812,18 @@ The official toolkit handles:
 ### Using lm-eval-harness (for Supported VLMs)
 
 ```bash
-# Install lm-eval with VLM support
 pip install "lm-eval[vllm]"
 
-# Run MMMU on the validation split
 lm_eval --model hf \
     --model_args pretrained=llava-hf/llava-v1.6-mistral-7b-hf \
     --tasks mmmu_val \
     --batch_size 1
 
-# With VLLM backend for faster inference
 lm_eval --model vllm \
     --model_args pretrained=llava-hf/llava-v1.6-mistral-7b-hf \
     --tasks mmmu_val \
     --batch_size 1
 
-# Evaluate only specific disciplines
 lm_eval --model hf \
     --model_args pretrained=llava-hf/llava-v1.6-mistral-7b-hf \
     --tasks mmmu_val_art_and_design,mmmu_val_science \
@@ -927,10 +837,8 @@ lm_eval --model hf \
 [VLMEvalKit](https://github.com/open-compass/VLMEvalKit) is an alternative evaluation framework with broad VLM support:
 
 ```bash
-# Install
 pip install vlmeval
 
-# Run MMMU evaluation
 python run.py \
     --model llava_v1.6_7b \
     --data MMMU_DEV_VAL \
@@ -986,16 +894,12 @@ More image tokens generally mean better visual understanding but quadratically i
 The way images are referenced in the prompt varies significantly by model:
 
 ```python
-# LLaVA-style: <image> placeholder
 prompt = "<image>\nQuestion: What compound is shown?\nA. Benzene ..."
 
-# Qwen-VL style: <img> tag with path
 prompt = "<img>path/to/image</img>\nQuestion: What compound is shown? ..."
 
-# InternVL style: <image> with special token
 prompt = "<image>\nQuestion: What compound is shown?\nA. Benzene ..."
 
-# Fuyu/Adept style: Image passed separately, no text placeholder
 prompt = "Question: What compound is shown?\nA. Benzene ..."
 ```
 
@@ -1055,11 +959,9 @@ With ~30 questions per subject in the validation set, individual subject scores 
 Different VLMs use different image normalization constants (mean/std for pixel values). Using the wrong normalization shifts the image representation and can degrade performance by 5–15%:
 
 ```python
-# CLIP/LLaVA normalization (ImageNet statistics)
 mean = [0.48145466, 0.4578275, 0.40821073]
 std  = [0.26862954, 0.26130258, 0.27577711]
 
-# SigLIP normalization (used by InternVL, Gemini)
 mean = [0.5, 0.5, 0.5]
 std  = [0.5, 0.5, 0.5]
 ```
@@ -1091,72 +993,6 @@ When evaluating commercial models (GPT-4V, Gemini, Claude) on MMMU, API rate lim
 | Anthropic Claude | ~50 RPM | ~18 min | ~$5–20 |
 
 Always implement exponential backoff for API calls and parallelize where rate limits allow. Do not run serial single-threaded evaluation against APIs — it will be unnecessarily slow and may hit timeout errors.
-
----
-
-## Leaderboard Reference
-
-> **Note**: All scores below are approximate and based on publicly reported results on the **validation set** (900 questions). Scores may vary by 1–3% depending on the evaluation framework, prompt format, and image preprocessing used.
-
-### Small Models (<10B parameters)
-
-| Model | Type | Params | MMMU (val) | Notes |
-|-------|------|--------|-----------|-------|
-| LLaVA-1.5-7B | VLM | 7B | ~35% | LLaVA team; CLIP ViT-L + Vicuna |
-| LLaVA-NeXT-7B | VLM | 7B | ~35% | Improved LLaVA with dynamic resolution |
-| Qwen-VL-Chat | VLM | 7B | ~35% | Alibaba; ViT-G + Qwen |
-| Phi-3.5-Vision | VLM | 4.2B | ~43% | Microsoft; strong for size |
-| InternVL2-8B | VLM | 8B | ~49% | Shanghai AI Lab; InternViT-6B encoder |
-
-### Medium Models (10B–30B parameters)
-
-| Model | Type | Params | MMMU (val) | Notes |
-|-------|------|--------|-----------|-------|
-| LLaVA-NeXT-13B | VLM | 13B | ~36% | LLaVA team; Vicuna-13B backbone |
-| InternVL2-26B | VLM | 26B | ~50% | Shanghai AI Lab |
-| CogVLM2-19B | VLM | 19B | ~42% | Tsinghua; CogAgent-based |
-
-### Large Models (30B+ parameters)
-
-| Model | Type | Params | MMMU (val) | Notes |
-|-------|------|--------|-----------|-------|
-| InternVL2-76B | VLM | 76B | ~55% | Shanghai AI Lab; largest open VLM |
-| Gemini 1.5 Pro | VLM | Unknown | ~62% | Google; long-context multimodal |
-| Claude 3.5 Sonnet | VLM | Unknown | ~68% | Anthropic |
-| GPT-4o | VLM | Unknown | ~69% | OpenAI; strongest overall |
-| GPT-4V (GPT-4 Turbo) | VLM | Unknown | ~56% | OpenAI; earlier GPT-4 vision |
-
-### Score Interpretation Guide
-
-<div class="diagram">
-<div class="diagram-title">MMMU Score Ranges</div>
-<div class="diagram-grid cols-3">
-  <div class="diagram-card pink">
-    <div class="card-title">25–35%</div>
-    <div class="card-desc">Near random. Minimal multimodal understanding. Typical for text-only models or early-generation VLMs.</div>
-  </div>
-  <div class="diagram-card orange">
-    <div class="card-title">35–45%</div>
-    <div class="card-desc">Below average. Some visual understanding but struggles with expert-level content. Typical for 7B open VLMs.</div>
-  </div>
-  <div class="diagram-card yellow">
-    <div class="card-title">45–55%</div>
-    <div class="card-desc">Moderate. Solid visual reasoning on simpler questions. Typical for well-trained 8–26B VLMs.</div>
-  </div>
-  <div class="diagram-card green">
-    <div class="card-title">55–65%</div>
-    <div class="card-desc">Strong. Good expert-level multimodal understanding. Typical for large open VLMs and mid-tier API models.</div>
-  </div>
-  <div class="diagram-card cyan">
-    <div class="card-title">65–75%</div>
-    <div class="card-desc">Excellent. Near frontier performance. Only the best API models (GPT-4o, Claude 3.5 Sonnet) consistently reach this range.</div>
-  </div>
-  <div class="diagram-card accent">
-    <div class="card-title">75%+</div>
-    <div class="card-desc">State of the art. Exceeds many human non-expert baselines. Not yet reliably achieved by any model across all disciplines.</div>
-  </div>
-</div>
-</div>
 
 ---
 
@@ -1307,15 +1143,12 @@ MMMU evaluation introduces additional complexity over text-only benchmarks due t
 
 **Common strategies**:
 ```python
-# Strategy 1: First letter/word
 answer = generated_text.split()[0].strip(".,;:")
 
-# Strategy 2: Extract after "Answer:" keyword
 import re
 match = re.search(r"(?i)answer:?\s*(.+?)(?:\.|$)", generated_text)
 answer = match.group(1) if match else generated_text[:50]
 
-# Strategy 3: LLM-based answer extraction (used by some papers)
 answer = ask_gpt4(f"Extract the answer from: {generated_text}")
 ```
 
@@ -1397,7 +1230,6 @@ The official evaluation toolkit from the MMMU authors:
 The community-standard evaluation framework with growing VLM support:
 
 ```bash
-# MMMU validation evaluation
 lm_eval --model hf \
     --model_args pretrained=<vlm_model_name> \
     --tasks mmmu_val \
@@ -1424,36 +1256,3 @@ A comprehensive evaluation platform that includes MMMU alongside many other benc
 - **Website**: [opencompass.org.cn](https://opencompass.org.cn)
 - **Supports**: Both text-only and multimodal models
 - **Provides**: Standardized evaluation protocols and public leaderboards
-
----
-
-## Links & References
-
-### Papers
-
-- [MMMU: A Massive Multi-discipline Multimodal Understanding and Reasoning Benchmark for Expert AGI](https://arxiv.org/abs/2311.16502) — Yue et al., 2023 (CVPR 2024). The original MMMU paper.
-- [MMMU-Pro: A More Robust and Challenging Massive Multi-discipline Multimodal Understanding Benchmark](https://arxiv.org/abs/2409.02813) — Yue et al., 2024. The harder successor with 10 choices and augmented vision settings.
-
-### Dataset
-
-- [MMMU on HuggingFace](https://huggingface.co/datasets/MMMU/MMMU) — canonical dataset on the HuggingFace Hub.
-- [MMMU Official Site](https://mmmu-benchmark.github.io/) — project page with examples, leaderboard, and submission portal.
-
-### Evaluation Frameworks
-
-- [MMMU GitHub](https://github.com/MMMU-Benchmark/MMMU) — official evaluation code.
-- [lm-eval-harness](https://github.com/EleutherAI/lm-evaluation-harness) — EleutherAI's evaluation framework.
-- [VLMEvalKit](https://github.com/open-compass/VLMEvalKit) — OpenCompass VLM evaluation toolkit.
-
-### Leaderboards
-
-- [MMMU Leaderboard](https://mmmu-benchmark.github.io/#leaderboard) — official leaderboard for test-set submissions.
-- [Open VLM Leaderboard](https://huggingface.co/spaces/opencompass/open_vlm_leaderboard) — community leaderboard for VLMs including MMMU scores.
-
----
-
-[← Previous: 02 — MMLU](./02_mmlu.md) · **Next: [04 — RealWorldQA →](./04_realworldqa.md)**
-
----
-
-*Last updated: April 2026*

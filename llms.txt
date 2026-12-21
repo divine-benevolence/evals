@@ -1,0 +1,37 @@
+---
+layout: null
+permalink: /llms.txt
+---
+{%- assign D = site.data.derived -%}{%- assign root = site.url | append: site.baseurl -%}
+# {{ site.title }}
+
+> {{ site.description }}
+
+Edition of {{ site.edition }}. Verified leaderboards come from Artificial Analysis (fetched {{ site.aa_fetched }}); reported leaderboards are collected from papers, vendors and aggregators and dated on each card. Every eval card is generated from one data file in the repository: `_data/evals/<slug>.yml` ({{ site.repo }}).
+
+## Start here
+
+- [The Big Picture]({{ root }}/big_picture.html): the six phases of a model's life (pre-, mid-, post-training, single agent, swarm, deployment), and how grading changes from log-likelihoods to the state of a world.
+- [The Periodic Table of Evals]({{ root }}/periodic_table.html): all {{ D.counts.total }} evals in 19 family columns, with a full index table.
+- [Anatomy of an Eval]({{ root }}/anatomy.html): dataset, harness, prompting, settings, extraction, graders, metrics (accuracy, perplexity, pass@k, pass^k, Elo/Bradley–Terry, time horizon), error bars, contamination, saturation.
+- [The AA Intelligence Index]({{ root }}/aa_index.html): v{{ site.data.aa_index.current }} composition and weights, version history v2.0 → v{{ site.data.aa_index.current }}, standings by size.
+
+## Dimensions
+
+- [LLM evals]({{ root }}/llm_evals.html): pre-training, mid-training and post-training, the kinds of training inside each, and the evals that check them.
+- [Agent evals]({{ root }}/agent_evals.html): tools and software; computer, web and knowledge work; long horizons, science and cyber.
+- [Swarm evals]({{ root }}/swarm_evals.html): multi-agent topologies, incentives, coordination metrics and failure taxonomies.
+- [Superpowers]({{ root }}/superpowers.html): for each of 14 abilities, the evals to read, the exact metric, and the best current result.
+
+## Eval cards
+
+Each card has: links (source, paper, dataset, leaderboard), overview, definitions, dataset stats, samples, how it is run, formula, metrics, pass/fail gate, leaderboard by size (frontier, large, medium, small), takeaways and references.
+{% for s in D.order %}{% assign x = site.data.evals[s] %}
+- [{{ x.n }} · {{ x.name }}]({{ root }}/evals/{{ x.slug }}.html): {{ x.dek | strip_html }} Metric: {{ x.metric_s }}. Gate: {{ x.gate_s }}. Best: {{ x.best | strip_html }}. Status: {{ x.status_s }}.
+{%- endfor %}
+
+## Instruments
+
+- [Glossary]({{ root }}/glossary.html): {{ site.data.glossary | size }} terms.
+- [Sources & Further Reading]({{ root }}/sources.html): every source used.
+- [Search index]({{ root }}/assets/data/search.json) (JSON).

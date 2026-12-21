@@ -1,0 +1,128 @@
+slug: swe-bench
+n: 35
+sym: Sw
+name: SWE-bench
+full: "SWE-bench: Can Language Models Resolve Real-World GitHub Issues? (Verified · Pro)"
+dek: Real GitHub issues from real repositories — the agent writes a patch, and the project's own hidden tests decide.
+dim: agent
+stage: agent
+used: [post, agent]
+family: se
+sub: Software engineering
+year: 2023
+by: Jimenez et al. · Princeton · Verified by OpenAI · Pro by Scale AI
+status: active
+status_s: Verified saturated (~97%) · Pro active (~60%)
+powers: [code]
+measures: Fixing issues in large, unfamiliar codebases
+format: A code patch (diff) applied to the repo, then tests run
+items: "Full 2,294 · Verified 500 · Pro 1,865"
+metric: "% resolved"
+metric_s: "% resolved"
+gate_s: "FAIL→PASS and PASS→PASS tests pass"
+best: "Verified: Claude Opus 5 97.0% · Pro: Muse Spark 1.1 61.5% (reported)"
+links:
+  source: { u: "https://github.com/SWE-bench/SWE-bench", t: "SWE-bench/SWE-bench" }
+  paper: { u: "https://arxiv.org/abs/2310.06770", t: "arXiv 2310.06770 (ICLR 2024)" }
+  data: { u: "https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified", t: "SWE-bench_Verified" }
+  board: { u: "https://www.swebench.com/", t: "swebench.com · Scale SWE-Bench Pro board" }
+overview: |
+  Each task is a **real GitHub issue** and the pull request that fixed it in a popular Python project (Django, astropy, sympy, scikit-learn…). The agent gets the repository at the commit before the fix and the issue text, and must produce a **patch**. The project's tests then run: **FAIL_TO_PASS** tests (written with the real fix) must now pass, and **PASS_TO_PASS** tests must still pass. In 2023 Claude 2 resolved under 2%.
+
+  OpenAI's **SWE-bench Verified** (Aug 2024) kept 500 tasks that human engineers confirmed were well specified and fairly tested; it became the headline agentic-coding number and is now saturated near 97%. Scale AI's **SWE-Bench Pro** (2025) uses 1,865 harder, longer tasks from 41 repositories (including commercial code held out from the public set); the standardised top is ~60%. Audits suggest that a large share of Pro tasks may be broken, so small gaps mean little. It is the classic **agent** eval for coding, also used in **post-training** RL.
+why: |
+  It moved coding evaluation from toy functions to real repositories, and made "% resolved" the number every coding agent is sold on.
+scope_in:
+  - Locating the bug in a large codebase
+  - Writing a correct, minimal patch that passes hidden tests
+scope_out:
+  - Writing new features from scratch or judging code quality (see FrontierCode)
+  - Languages other than Python (see SWE-bench Multilingual, Pro)
+defs:
+  - t: FAIL_TO_PASS / PASS_TO_PASS
+    d: Tests that fail before the real fix and pass after it / tests that passed before and must keep passing.
+  - t: Scaffold (harness)
+    d: The agent program around the model — tools for viewing, editing and running code (SWE-agent, OpenHands, mini-swe-agent). Scores depend on it.
+  - t: Verified
+    d: The 500-task subset human-screened for clear issues and fair tests.
+stats:
+  - { v: "2,294", l: "original tasks, 12 repos" }
+  - { v: "500", l: "Verified tasks" }
+  - { v: "1,865", l: "Pro tasks, 41 repos" }
+  - { v: "1.96%", l: "Claude 2, 2023 (full set)" }
+comp:
+  title: Task sets
+  unit: tasks
+  parts: [["Original (2023)", 2294], ["Pro (2025)", 1865], ["Verified (2024)", 500]]
+samples_intro: A real task from SWE-bench Verified (issue text shortened).
+samples:
+  - t: astropy
+    id: astropy__astropy-12907
+    kind: real
+    q: "Modeling's `separability_matrix` does not compute separability correctly for nested CompoundModels. Consider cm = m.Linear1D(10) & m.Linear1D(5) — its separability matrix is diagonal, as expected. But nesting it, m.Pix2Sky_TAN() & cm, gives a matrix where the two linear models are no longer separable…"
+    a: "The real fix is one line in `astropy/modeling/separable.py` (`_cstack`): assign `right` instead of `1` into the stacked matrix. Hidden tests add the nested-model cases."
+    ak: Gold patch
+run:
+  - t: Set up
+    d: Check out the repo at the base commit in a Docker image with its dependencies.
+  - t: Agent loop
+    d: The scaffold lets the model browse, edit, and run code; it submits a diff.
+  - t: Test
+    d: Apply the patch and run FAIL_TO_PASS and PASS_TO_PASS tests.
+  - t: Score
+    d: Share of tasks where every listed test passes.
+settings:
+  - ["Scaffold", "reported with the score (bash-only mini-swe-agent is the neutral baseline)"]
+  - ["Harness", "SWE-bench Docker harness; sb-cli for cloud runs"]
+cmd:
+  lang: bash
+  code: |
+    python -m swebench.harness.run_evaluation --dataset_name princeton-nlp/SWE-bench_Verified \
+           --predictions_path preds.jsonl --max_workers 8 --run_id my_run
+formula:
+  - "\\%\\,\\mathrm{resolved} = \\frac{1}{|T|}\\sum_{t}\\mathbb{1}\\left[\\forall f \\in F2P_t : \\mathrm{pass}(f)\\ \\land\\ \\forall p \\in P2P_t : \\mathrm{pass}(p)\\right]"
+vars:
+  - ["F2P_t, P2P_t", "FAIL_TO_PASS and PASS_TO_PASS tests of task t"]
+metrics:
+  - { n: "% resolved", head: true, d: "Share of tasks whose patch passes all listed tests.", r: "0–100% · higher" }
+  - { n: Cost and steps per task, d: "Often reported alongside; scaffold-dependent.", r: "$ / steps · lower" }
+gate:
+  pass: "**Task:** all FAIL_TO_PASS tests now pass and no PASS_TO_PASS test breaks."
+  fail: "**Task:** any listed test fails, or the patch does not apply."
+  marks:
+    - { v: 1.96, l: "Claude 2 (2023, full)", k: chance }
+    - { v: 33.2, l: "GPT-4o on Verified (Aug 2024)", k: gate }
+    - { v: 61.5, l: "top of SWE-Bench Pro (2026)", k: expert }
+    - { v: 97.0, l: "top of Verified (2026)", k: sota }
+board:
+  prov: reported
+  src: "Scale AI SWE-Bench Pro public board via Morph LLM (Oct 2026); vendor reports for Verified"
+  date: "2026"
+  unit: "%"
+  tiers:
+    frontier:
+      - ["Muse Spark 1.1", 61.5, "SWE-Bench Pro · Scale-standardised"]
+      - ["GPT-5.4 (xHigh)", 59.1, "SWE-Bench Pro · Scale-standardised"]
+      - ["Claude Opus 5", 97.0, "Verified · saturated"]
+    large: "Best open-weights Pro figure reported: Qwen3.8-Flash-Next 62.5% — a vendor aggregate, not a Scale-standardised run."
+    medium: "No Scale-standardised result found for this size class; see the live board."
+    small: "No Scale-standardised result found for this size class; see the live board."
+  note: "Vendor-reported Pro scores are much higher (e.g. 89.9%) because of custom scaffolds; only compare standardised runs."
+hist:
+  - ["2023-10", 1.96, "Claude 2 (full set)"]
+  - ["2024-08", 33.2, "GPT-4o (Verified)"]
+  - ["2024-10", 49.0, "Claude 3.5 Sonnet (Verified)"]
+  - ["2024-12", 71.7, "o3 (Verified, OpenAI claim)"]
+  - ["2026-06", 97.0, "Claude Opus 5 (Verified)"]
+hist_cap: "Best reported SWE-bench Verified score over time (the first point is on the full set)."
+takeaways:
+  - SWE-bench grades **real issue fixes with the project's own tests**; always read the scaffold next to the score.
+  - >-
+    **Verified** is saturated; **Pro** is the live board, but audits suggest many broken tasks.
+  - Prefer standardised runs over vendor numbers — scaffolds can add 20–30 points.
+refs:
+  - ["Jimenez et al., SWE-bench (ICLR 2024)", "https://arxiv.org/abs/2310.06770"]
+  - ["OpenAI, Introducing SWE-bench Verified (2024)", "https://openai.com/index/introducing-swe-bench-verified/"]
+  - ["Deng et al., SWE-Bench Pro (2025)", "https://arxiv.org/abs/2509.16941"]
+  - ["Scale AI — SWE-Bench Pro public leaderboard", "https://scale.com/leaderboard/swe_bench_pro_public"]
+  - ["Epoch AI — SWE-Bench Pro review", "https://epoch.ai/benchmarks/swe-bench-pro/review"]

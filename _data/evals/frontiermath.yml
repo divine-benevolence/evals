@@ -1,0 +1,115 @@
+slug: frontiermath
+n: 13
+sym: Fm
+name: FrontierMath
+full: "FrontierMath: A Benchmark for Evaluating Advanced Mathematical Reasoning in AI"
+dek: Several hundred unpublished research-grade maths problems with machine-checkable answers, written by working mathematicians.
+dim: llm
+stage: post
+used: [post]
+family: ma
+sub: Research mathematics
+year: 2024
+by: Glazer et al. · Epoch AI
+status: active
+status_s: Active · v2 (Jun 2026); Tier 4 near ceiling
+powers: [reason, discover]
+measures: Solving new, hard mathematics end to end
+format: Exact answer (number or object), checked by a script
+items: "338 in v2 (295 Tiers 1–3 · 43 Tier 4)"
+metric: Accuracy (pass@1)
+metric_s: Accuracy
+gate_s: "Answer verified exactly"
+best: "Reported 100% by three models on Tier 4 v2 (late 2026, verify)"
+links:
+  source: { u: "https://epoch.ai/frontiermath", t: "epoch.ai/frontiermath" }
+  paper: { u: "https://arxiv.org/abs/2411.04872", t: "arXiv 2411.04872" }
+  board: { u: "https://epoch.ai/benchmarks/frontiermath", t: "Epoch AI benchmarking hub" }
+overview: |
+  By 2024 competition maths was nearly solved, so Epoch AI commissioned **original, unpublished problems** from 60+ mathematicians, including Fields medallists as advisers. Each problem has a single, exact answer — a large integer, a matrix, a SymPy expression — that a **Python script verifies**, and the answers are designed so that guessing succeeds less than 1% of the time. Problems take experts hours to days.
+
+  Tiers 1–3 range from hard undergraduate to research level; **Tier 4** (added 2025) holds problems that challenge specialists. Most problems are **private** — Epoch runs the models itself, and only a few samples are public — though OpenAI funded the project and has access to part of the set. At launch the best model solved under 2%; by 2026 frontier models solve most of it, and v2 (June 2026) corrected 135 problems.
+why: |
+  It is the hardest exact-answer maths test with a trusted, private set — the closest thing to measuring whether models can do new mathematics.
+scope_in:
+  - Number theory, algebraic geometry, combinatorics, analysis and more
+  - Long computations combined with insight (models may run Python)
+scope_out:
+  - Writing proofs (only answers are checked)
+  - Open problems with unknown answers
+defs:
+  - t: Automatic verification
+    d: Each problem ships a script that checks the submitted answer exactly — no LLM judge, no partial credit.
+  - t: Tiers
+    d: Difficulty bands. Tiers 1–3 go from advanced undergraduate to early research; Tier 4 is research-level for specialists.
+  - t: Holdout
+    d: Problems no lab has seen, kept by Epoch to detect contamination or over-fitting to the accessible part.
+stats:
+  - { v: "338", l: "problems in v2" }
+  - { v: "295", l: "Tiers 1–3" }
+  - { v: "43", l: "Tier 4" }
+  - { v: "< 1%", l: "chance of guessing an answer" }
+  - { v: "60+", l: "mathematician authors" }
+samples:
+  - t: The answer format (far easier than any real problem)
+    id: illustrative
+    kind: illustrative
+    q: "Let a_n be the number of permutations of {1,…,n} with no fixed point and no 2-cycle. Compute a_20 mod 10⁹+7, and return it as an integer."
+    a: "A single integer; a script compares it exactly. A plausible-looking guess is almost never right."
+run:
+  - t: Prompt
+    d: The problem, with a Python tool for computation and a required answer format.
+  - t: Solve
+    d: The model reasons and computes, within Epoch's token budget and scaffold.
+  - t: Submit
+    d: The model returns its final answer as a Python object.
+  - t: Verify
+    d: Epoch's script checks it; accuracy is reported per tier with confidence intervals.
+settings:
+  - ["Run by", "Epoch AI (private set)"]
+  - ["Tools", "Python interpreter"]
+  - ["Versions", "v1 (2024–25) and v2 (Jun 2026) are not comparable"]
+cmd:
+  lang: text
+  code: |
+    No public runner: the problems are private. Epoch AI evaluates models itself
+    and publishes results on its benchmarking hub.
+formula:
+  - "\\mathrm{Acc}_{\\text{tier}} = \\frac{1}{|P_{\\text{tier}}|}\\sum_{p \\in P_{\\text{tier}}} \\mathbb{1}\\left[\\mathrm{verify}_p(\\hat{a}_p) = \\text{true}\\right]"
+vars:
+  - ["\\mathrm{verify}_p", "the problem's checking script"]
+metrics:
+  - { n: Accuracy (Tiers 1–3), head: true, d: "Share solved in the base set.", r: "0–100% · higher" }
+  - { n: Accuracy (Tier 4), d: "Share of research-level problems solved.", r: "0–100% · higher" }
+gate:
+  pass: "**Item:** the script accepts the answer. **Model:** any Tier 4 solve was notable in 2025; by late 2026 several models reportedly solve all of Tier 4 v2."
+  fail: "**Item:** any wrong or malformed answer. No partial credit."
+  marks:
+    - { v: 2, l: "best at launch (Nov 2024)", k: chance }
+    - { v: 25.2, l: "o3, OpenAI claim (Dec 2024)", k: gate }
+    - { v: 31, l: "GPT-5.2 Pro, Tier 4 v1 (early 2026)", k: expert }
+board:
+  prov: reported
+  src: "Epoch AI benchmarking hub and blog; secondary reports"
+  date: "2024–2026"
+  unit: "%"
+  tiers:
+    frontier: "Late-2026 reports put three frontier models at 100% on Tier 4 v2. Check Epoch AI's live board for names and confidence intervals before citing."
+    large: "Open-weights models trail closed frontier models by a wide margin on Tiers 1–3; see the Epoch hub."
+    medium: No reliable published result.
+    small: No reliable published result.
+hist:
+  - ["2024-11", 2, "best at launch"]
+  - ["2024-12", 25.2, "o3 (OpenAI claim, T1–3)"]
+  - ["2026-01", 31, "GPT-5.2 Pro (Tier 4 v1)"]
+  - ["2026-11", 100, "three models (Tier 4 v2, reported)"]
+hist_cap: "Mixed tiers and versions — the points show the pace, not one consistent series. v1 and v2 scores are not comparable."
+takeaways:
+  - FrontierMath uses **unpublished, script-verified research problems**, so guessing and memorisation do not help.
+  - Results come from **Epoch's own runs** on a private set; versions (v1, v2) and tiers are not comparable.
+  - It went from under 2% to reported saturation of Tier 4 in two years — the steepest climb of any maths benchmark.
+refs:
+  - ["Glazer et al., FrontierMath (2024)", "https://arxiv.org/abs/2411.04872"]
+  - ["Epoch AI — FrontierMath benchmark hub", "https://epoch.ai/benchmarks/frontiermath"]
+  - ["Epoch AI — FrontierMath Tier 4 (v2)", "https://epoch.ai/benchmarks/frontiermath-tier-4-v2"]
+  - ["Epoch AI — New record on FrontierMath Tier 4", "https://epochai.substack.com/p/new-record-on-frontiermath-tier-4"]

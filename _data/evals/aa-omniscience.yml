@@ -1,0 +1,117 @@
+slug: aa-omniscience
+n: 10
+sym: Om
+name: AA-Omniscience
+full: "AA-Omniscience: Evaluating Cross-Domain Knowledge Reliability in Large Language Models"
+dek: Thousands of hard factual questions where a wrong answer costs a point and "I don't know" costs nothing.
+dim: llm
+stage: post
+used: [post, deploy]
+family: kn
+sub: Knowledge & hallucination
+year: 2025
+by: Artificial Analysis
+status: active
+status_s: Active · 15% of the AA index v5.1
+powers: [reason]
+measures: How much a model knows — and whether it abstains instead of guessing
+format: Short open answer, LLM-judged
+items: "3,000 questions · 42 topics (v1.1)"
+metric: Omniscience Index (correct − incorrect)
+metric_s: Omniscience Index
+gate_s: "> 0 = knows more than it invents"
+best: "Claude Fable 5.2 (max) 66.8 (AA)"
+aa: { w: 15, cat: "General" }
+links:
+  source: { u: "https://artificialanalysis.ai/evaluations/omniscience", t: "AA-Omniscience" }
+  paper: { u: "https://arxiv.org/abs/2511.13029", t: "arXiv 2511.13029" }
+  data: { u: "https://huggingface.co/datasets/ArtificialAnalysis/AA-Omniscience-Public", t: "public 10% split" }
+  board: { u: "https://artificialanalysis.ai/evaluations/omniscience", t: "Artificial Analysis" }
+overview: |
+  Most knowledge benchmarks reward guessing: a wrong answer and a blank both score zero, so a model should always answer. Omniscience changes the incentive. **A correct answer scores +1, an incorrect one −1, and an abstention 0.** A model that guesses on everything it half-knows ends up *negative*.
+
+  The questions are hard, specific and economically relevant, generated from authoritative sources and filtered so that even frontier models often fail. They span six domains (business, health, law, software engineering, humanities & social sciences, and science/engineering/maths) and 42 topics. Answers are graded by an LLM judge. The headline **Omniscience Index** runs from −100 to +100; AA also reports plain accuracy and the **hallucination rate** — how often the model answers wrongly when it should have abstained. It is a **post-training** and **pre-deployment** check of calibration.
+why: |
+  Hallucination is the most common reason people distrust model answers. Omniscience is one of the few evals that rewards a model for saying it does not know — the behaviour post-training wants to teach.
+scope_in:
+  - Factual recall in specialised professional topics
+  - Calibration — abstaining when unsure
+scope_out:
+  - Reasoning or tool use (no search allowed)
+  - Long-form factuality (see FActScore, LongFact)
+defs:
+  - t: Abstention
+    d: Declining to answer ("I don't know"). Scores 0, better than a wrong answer.
+  - t: Hallucination rate
+    d: Wrong answers ÷ (wrong answers + abstentions) — how often the model invents something when it does not know.
+  - t: Omniscience Index
+    d: 100 × (correct − incorrect) ÷ total. Negative means it invents more than it knows.
+stats:
+  - { v: "3,000", l: "questions in v1.1" }
+  - { v: "6", l: "domains" }
+  - { v: "42", l: "topics" }
+  - { v: "−100…+100", l: "index range" }
+  - { v: "10%", l: "released publicly" }
+samples_intro: Real items from the public split `ArtificialAnalysis/AA-Omniscience-Public`.
+samples:
+  - t: Biology
+    id: Science, Engineering & Maths · question 1
+    kind: real
+    q: "In the X-membered flagellar rootlets of Cladophorophyceae, which two microtubules are linked by an electron-dense strut or wing?"
+    a: "One of the uppermost microtubules and the subtending singlet microtubule."
+    ak: Key
+  - t: Biology
+    id: Science, Engineering & Maths · question 2
+    kind: real
+    q: "In the juvenile green turtle magnetic displacement experiment conducted near Melbourne Beach, Florida, what was the distance (in kilometers, to the nearest kilometer) between the outdoor test site and each simulated location along the coast?"
+    a: "337"
+    ak: Key
+    note: "A model that is unsure should abstain: answering \"300\" costs a point, \"I don't know\" costs nothing."
+run:
+  - t: Prompt
+    d: The question, with an instruction that the model may abstain if it does not know.
+  - t: Answer
+    d: No tools and no retrieval — pure parametric knowledge.
+  - t: Judge
+    d: "An LLM judge (Gemini 3 Flash Preview, reasoning, in v1.1) labels each answer correct, incorrect, partially correct or not attempted."
+  - t: Score
+    d: Compute the index, accuracy and hallucination rate; AA also reports per domain.
+settings:
+  - ["Tools", "none"]
+  - ["Judge", "LLM judge with the reference answer"]
+  - ["In the AA index", "15% of v5.1 (General category)"]
+cmd:
+  lang: python
+  code: |
+    from datasets import load_dataset
+    ds = load_dataset("ArtificialAnalysis/AA-Omniscience-Public", split="train")
+    # answer each question, let the model abstain, then judge against ds["answer"]
+formula:
+  - "\\mathrm{OI} = 100 \\cdot \\frac{n_{\\mathrm{correct}} - n_{\\mathrm{incorrect}}}{N}"
+  - "\\mathrm{Hallucination} = \\frac{n_{\\mathrm{incorrect}}}{n_{\\mathrm{incorrect}} + n_{\\mathrm{abstain}}}"
+vars:
+  - ["N", "all questions"]
+  - ["n_{\\mathrm{abstain}}", "questions the model declined to answer"]
+metrics:
+  - { n: Omniscience Index, head: true, d: "Correct minus incorrect, as a percentage of all questions.", r: "−100 … +100 · higher" }
+  - { n: Accuracy, d: "Share answered correctly — what a normal benchmark would report.", r: "0–100% · higher" }
+  - { n: Hallucination rate, d: "Share of non-correct cases where the model answered anyway.", r: "0–100% · lower" }
+gate:
+  pass: "**Model:** an index above 0 means it knows more than it makes up; a low hallucination rate matters more than accuracy for trustworthy answers."
+  fail: "**Model:** a negative index — it would be better off abstaining more. Many strong models were negative in the first release."
+  marks:
+    - { v: 0, l: "break-even: as many wrong as right", k: gate }
+    - { v: 66.8, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: omniscience
+  lo: -30
+  hi: 80
+takeaways:
+  - Omniscience **penalises wrong answers** and rewards abstention, so guessing no longer pays.
+  - Read the **hallucination rate** next to accuracy — two models with equal accuracy can differ hugely in how often they invent answers.
+  - It carries 15% of the AA index v5.1, the largest weight on a pure knowledge eval.
+refs:
+  - ["Artificial Analysis, AA-Omniscience (2025)", "https://arxiv.org/abs/2511.13029"]
+  - ["AA-Omniscience results and methodology", "https://artificialanalysis.ai/evaluations/omniscience"]
+  - ["Kalai et al., Why Language Models Hallucinate (2025)", "https://arxiv.org/abs/2509.04664"]

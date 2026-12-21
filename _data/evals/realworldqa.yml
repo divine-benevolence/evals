@@ -1,0 +1,136 @@
+slug: realworldqa
+n: 21
+sym: Rw
+name: RealWorldQA
+full: "RealWorldQA (released with Grok-1.5 Vision)"
+dek: 765 everyday photos — mostly taken from cars — with plain questions about what is where, how many, and which is closer.
+dim: llm
+stage: mid
+used: [mid, post]
+family: mm
+sub: Vision & multimodal
+year: 2024
+by: xAI
+status: active
+status_s: Active · small and noisy, still on VLM cards
+powers: [see, physical]
+measures: Basic real-world spatial understanding
+format: Multiple choice or one-word answer, 1 photo each
+items: "765 questions · test split only"
+metric: Accuracy
+metric_s: acc
+gate_s: "No human baseline · ±3.5 pts noise"
+best: "≈ 79–80% reported by 2025 frontier VLMs (verify per source)"
+links:
+  source: { u: "https://x.ai/news/grok-1.5v", t: "x.ai · Grok-1.5 Vision" }
+  data: { u: "https://huggingface.co/datasets/xai-org/RealworldQA", t: "xai-org/RealworldQA" }
+overview: |
+  RealWorldQA was released by xAI in April 2024 alongside Grok-1.5 Vision. It contains **765 real photographs**, many from vehicle cameras, each with a question a person answers at a glance: *which object is smallest*, *is the red car closer than the truck*, *how many lanes are there*, *what does the sign say*. Answers are a letter or a single word or number, and the prompt tells the model to answer with nothing else.
+
+  Where MMMU asks expert questions about diagrams, RealWorldQA asks **easy questions about the physical world** — and VLMs found them surprisingly hard, because image encoders trained on captions are weak at relative position, distance and counting. It is used as a quick check of spatial perception after multimodal mid-training, and as a proxy for driving and robotics perception.
+why: |
+  It is one of the few public tests of **spatial common sense in real photos** rather than synthetic scenes. Its weakness is size: 765 questions give a 95% confidence interval of about ±3.5 points at 70%, so small differences mean nothing.
+scope_in:
+  - Relative position, size and distance in real scenes
+  - Counting and reading signs in photos
+  - Following a strict answer format
+scope_out:
+  - Expert knowledge (see MMMU)
+  - Video or temporal reasoning
+  - Fine-grained differences between models closer than ~4 points
+defs:
+  - t: Zero-shot
+    d: No examples in the prompt; RealWorldQA has no training split to draw them from.
+  - t: Format instruction
+    d: Each question ends with "Please answer directly with only the letter of the correct option and nothing else." or "…with a single word or number." Models that add explanations must be parsed leniently or they lose points.
+  - t: Confidence interval (binomial)
+    s: "±1.96·√(p(1−p)/N)"
+    d: With N = 765 and accuracy p = 0.7, the 95% interval is about ±3.2 points. Two models inside each other's interval are statistically tied.
+  - t: Spatial reasoning
+    d: Judging where things are relative to each other and the camera — left/right, nearer/further, bigger/smaller.
+stats:
+  - { v: "765", l: "questions, one image each" }
+  - { v: "1", l: "split (test); no train or dev" }
+  - { v: "~±3.5", l: "points of 95% noise at 70% accuracy" }
+  - { v: "Apache 2.0", l: "licence" }
+  - { v: "2–4", l: "options when multiple choice" }
+samples_intro: Two real test items (the photos are not reproduced here).
+samples:
+  - t: Relative size
+    id: test · item 0
+    kind: real
+    q: "Which of the 3 objects is the smallest?\nA. The object on the right is the smallest object.\nB. The object on the left is the smallest object.\nC. The object in the middle is the smallest object.\nPlease answer directly with only the letter of the correct option and nothing else."
+    a: "C"
+  - t: Relative distance, from a car
+    id: test · item 1
+    kind: real
+    q: "Is the closest red car to us closer than the closest semi truck?\nPlease answer directly with a single word or number."
+    a: "Yes"
+    note: Answering needs depth cues in a single photo — exactly what caption-trained image encoders are weakest at.
+run:
+  - t: Send image + question
+    d: One photo and the question with its format instruction, zero-shot.
+  - t: Generate
+    d: Greedy decoding with a short output budget (reasoning models get a larger one).
+  - t: Normalise
+    d: Lower-case, strip punctuation, take the first letter or word; map number words to digits.
+  - t: Exact match
+    d: Compare with the key; 1 or 0.
+  - t: Average with an interval
+    d: Accuracy over 765 items — report the binomial confidence interval too.
+settings:
+  - ["Split", "test (765)"]
+  - ["Shots", "0"]
+  - ["Decoding", "greedy"]
+  - ["Harness", "VLMEvalKit `RealWorldQA`, lmms-eval `realworldqa`"]
+formula:
+  - "\\mathrm{Acc} = \\frac{1}{765} \\sum_{j=1}^{765} \\mathbb{1}\\!\\left[\\mathrm{norm}(\\hat{a}_j) = \\mathrm{norm}(a_j)\\right] \\quad \\pm\\; 1.96\\sqrt{\\frac{\\mathrm{Acc}(1-\\mathrm{Acc})}{765}}"
+vars:
+  - ["\\hat{a}_j", "the model's answer to item j"]
+  - ["\\mathrm{norm}", "lower-case, strip, first token"]
+metrics:
+  - { n: Accuracy, head: true, d: "Exact match after normalisation, over 765 items.", r: "0–100% · higher" }
+  - { n: 95% CI, d: "Binomial interval; about ±3–3.5 points in the 60–80% range.", r: "points" }
+gate:
+  intro: xAI published no human baseline. People answer most items at a glance, so the useful gates are the launch numbers and the noise band.
+  pass: "**Item:** the normalised answer equals the key. **Model:** a gain over a rival only counts if it exceeds ~4–5 points (outside both intervals)."
+  fail: "**Item:** wrong answer, or extra words the parser cannot strip. **Model:** near the ~40–50% mixed-format chance level means the model is guessing at spatial questions."
+  marks:
+    - { v: 49.8, l: "Claude 3 Opus (Apr 2024)", k: chance }
+    - { v: 61.4, l: "GPT-4V (Apr 2024)", k: gate }
+    - { v: 68.7, l: "Grok-1.5V at release", k: gate }
+    - { v: 75.4, l: "GPT-4o (2024)", k: expert }
+board:
+  prov: reported
+  src: "xAI launch post, vendor reports, VLMEvalKit"
+  date: "2024–2025"
+  unit: "%"
+  lo: 0
+  hi: 100
+  tiers:
+    frontier:
+      - ["GPT-4o", 75.4, "OpenAI-reported, 2024"]
+      - ["Grok-1.5V", 68.7, "xAI, Apr 2024"]
+      - ["Gemini 1.5 Pro", 67.5, "xAI table, Apr 2024"]
+    large: "Few public results for open models above 150 B."
+    medium:
+      - ["Qwen2.5-VL-72B", 75.7, "Alibaba, 2025"]
+    small:
+      - ["Qwen2.5-VL-7B", 68.5, "Alibaba, 2025"]
+  note: "Vendors stopped quoting RealWorldQA consistently in 2025–2026, so this board is older than most. With ±3.5 points of noise, the medium and frontier rows are statistically tied."
+hist:
+  - ["2024-04", 61.4, "GPT-4V"]
+  - ["2024-04", 68.7, "Grok-1.5V"]
+  - ["2024-05", 75.4, "GPT-4o"]
+  - ["2025-02", 75.7, "Qwen2.5-VL-72B"]
+takeaways:
+  - RealWorldQA checks **everyday spatial perception** in real photos — the skills driving and robotics need — not expert knowledge.
+  - "With **765 items**, report the confidence interval: differences under ~4 points are noise."
+  - The strict **answer-format instruction** is part of the test; a model that explains itself may lose points to the parser.
+  - >-
+    Pair it with MMMU-Pro: a model can be an expert on diagrams and still misjudge which car is closer.
+refs:
+  - ["xAI, Grok-1.5 Vision Preview (RealWorldQA release, Apr 2024)", "https://x.ai/news/grok-1.5v"]
+  - ["Dataset on Hugging Face (xai-org/RealworldQA)", "https://huggingface.co/datasets/xai-org/RealworldQA"]
+  - ["Qwen Team, Qwen2.5-VL Technical Report (2025)", "https://arxiv.org/abs/2502.13923"]
+  - ["VLMEvalKit (OpenCompass)", "https://github.com/open-compass/VLMEvalKit"]

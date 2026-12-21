@@ -1,0 +1,153 @@
+{%- assign e = include.e -%}
+{%- assign aa = nil -%}{%- if e.board.aa -%}{%- assign aa = site.data.aa_boards[e.board.aa] -%}{%- endif -%}
+<h1>{{ e.name }}</h1>
+<p class="ev-dek">{{ e.dek | markdownify | remove: '<p>' | remove: '</p>' | strip }}</p>
+
+<nav class="ev-links" aria-label="Where this eval lives">
+  {%- assign L = e.links -%}
+  {%- if L.source %}<a href="{{ L.source.u }}" rel="noopener"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M8 7 3 12l5 5M16 7l5 5-5 5M14 4l-4 16" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Source<small>{{ L.source.t }}</small></span></a>{% endif %}
+  {%- if L.paper %}<a href="{{ L.paper.u }}" rel="noopener"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6M9 16h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg><span>Paper<small>{{ L.paper.t }}</small></span></a>{% else %}<a class="off" aria-disabled="true"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><span>Paper<small>none published</small></span></a>{% endif %}
+  {%- if L.data %}<a href="{{ L.data.u }}" rel="noopener"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="2.6" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M5 6v12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6V6M5 12c0 1.4 3.1 2.6 7 2.6s7-1.2 7-2.6" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><span>Dataset<small>{{ L.data.t }}</small></span></a>{% endif %}
+  {%- if L.board %}<a href="{{ L.board.u }}" rel="noopener"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/></svg><span>Leaderboard<small>{{ L.board.t }}</small></span></a>{% endif %}
+</nav>
+
+<dl class="ev-facts">
+  <div><dt>Measures</dt><dd>{{ e.measures }}</dd></div>
+  <div><dt>Format</dt><dd>{{ e.format }}</dd></div>
+  <div><dt>Size</dt><dd>{{ e.items }}</dd></div>
+  <div><dt>Headline metric</dt><dd>{{ e.metric }}</dd></div>
+  <div><dt>Gate</dt><dd>{{ e.gate_s }}</dd></div>
+  <div><dt>Status</dt><dd>{{ e.status_s }}</dd></div>
+</dl>
+
+{%- assign phases = site.data.stages | where: "life", true %}
+<div class="life" aria-label="Where in a model's life this eval is used">
+  {%- for ph in phases %}{% assign on = false %}{% if e.used contains ph.id %}{% assign on = true %}{% endif %}
+  <span class="st-{{ ph.id }}{% if on %} on{% endif %}{% if e.stage == ph.id %} main{% endif %}" title="{{ ph.name }}{% if e.stage == ph.id %}: where it is mainly used{% elsif on %}: also used here{% endif %}"><b>{{ ph.k }}</b>{{ ph.short }}</span>
+  {%- endfor %}
+</div>
+
+<h2 id="overview">Overview</h2>
+{{ e.overview | markdownify }}
+{%- if e.why %}
+<div class="why"><span class="k">Why it matters · scope</span>{{ e.why | markdownify }}</div>
+{%- endif %}
+{%- if e.scope_in %}
+<div class="scope"><div class="in"><span class="k">It tests</span><ul>{% for s in e.scope_in %}<li>{{ s | markdownify | remove: '<p>' | remove: '</p>' | strip }}</li>{% endfor %}</ul></div><div class="out"><span class="k">It does not test</span><ul>{% for s in e.scope_out %}<li>{{ s | markdownify | remove: '<p>' | remove: '</p>' | strip }}</li>{% endfor %}</ul></div></div>
+{%- endif %}
+
+<h2 id="know-these-first">Know these first</h2>
+<p>The terms below are used in every later section of this page. Each is defined here once, in plain words.</p>
+<dl class="defs">
+{%- for d in e.defs %}
+  <div{% if d.id %} id="d-{{ d.id }}"{% endif %}><dt>{{ d.t }}{% if d.s %}<small>{{ d.s }}</small>{% endif %}</dt><dd>{{ d.d | markdownify }}</dd></div>
+{%- endfor %}
+</dl>
+
+<h2 id="the-dataset">The dataset</h2>
+{%- if e.data_intro %}{{ e.data_intro | markdownify }}{% endif %}
+<div class="stats">
+{%- for s in e.stats %}
+  <div><b>{{ s.v }}</b><span>{{ s.l }}</span></div>
+{%- endfor %}
+</div>
+{%- if e.comp %}
+<figure class="plate"><div class="chart" data-chart="comp"></div><figcaption><b>{{ e.comp.title }}.</b> {{ e.comp.cap }}</figcaption></figure>
+{%- endif %}
+
+<h2 id="samples">Samples</h2>
+{%- if e.samples_intro %}{{ e.samples_intro | markdownify }}{% endif %}
+<div class="samples">
+{%- for s in e.samples %}
+  <div class="sample">
+    <div class="sample-h"><b>{{ s.t }}</b>{% if s.id %}<span>{{ s.id }}</span>{% endif %}{% case s.kind %}{% when "real" %}<span class="bdg ok" title="Copied from the public dataset">real item</span>{% when "paper" %}<span class="bdg rep" title="Published in the paper or on the official site">from the paper</span>{% else %}<span class="bdg ill" title="Written for this guide in the dataset's format; the real items are private or gated">illustrative</span>{% endcase %}</div>
+    <div class="sample-b">
+      {%- if s.q %}<p class="q{% if s.mono %} mono{% endif %}">{{ s.q | escape }}</p>{% endif %}
+      {%- if s.ch %}<ol class="ch">{% for c in s.ch %}<li{% if forloop.index0 == s.ok %} class="ok"{% endif %}><i>{% if s.letters %}{{ s.letters | slice: forloop.index0 }}{% else %}{{ "ABCDEFGHIJ" | slice: forloop.index0 }}{% endif %}</i><span>{{ c | escape }}</span></li>{% endfor %}</ol>{% endif %}
+      {%- if s.a %}<div class="ans"><b>{% if s.ak %}{{ s.ak }}{% else %}Answer{% endif %}</b><span>{{ s.a | markdownify | remove: '<p>' | remove: '</p>' | strip }}</span></div>{% endif %}
+      {%- if s.note %}<p class="note">{{ s.note | markdownify | remove: '<p>' | remove: '</p>' | strip }}</p>{% endif %}
+    </div>
+  </div>
+{%- endfor %}
+</div>
+
+<h2 id="how-it-is-run">How it is run</h2>
+{%- if e.run_intro %}{{ e.run_intro | markdownify }}{% endif %}
+<ol class="pipe">
+{%- for r in e.run %}
+  <li><b>{{ r.t }}</b>{{ r.d | markdownify }}</li>
+{%- endfor %}
+</ol>
+{%- if e.settings %}
+<table class="settings"><tbody>
+{%- for s in e.settings %}
+  <tr><th>{{ s[0] }}</th><td>{{ s[1] | markdownify | remove: '<p>' | remove: '</p>' | strip }}</td></tr>
+{%- endfor %}
+</tbody></table>
+{%- endif %}
+{%- if e.cmd %}
+<div class="language-{{ e.cmd.lang | default: 'bash' }} highlighter-rouge"><div class="highlight"><pre class="highlight"><code>{{ e.cmd.code | escape }}</code></pre></div></div>
+{%- if e.cmd.note %}<p class="board-note">{{ e.cmd.note | markdownify | remove: '<p>' | remove: '</p>' | strip }}</p>{% endif %}
+{%- endif %}
+
+<h2 id="the-formula">The formula</h2>
+{%- if e.formula_intro %}{{ e.formula_intro | markdownify }}{% endif %}
+<div class="formula">
+  {%- for f in e.formula %}
+  <div class="fx">\[ {{ f | escape }} \]</div>
+  {%- endfor %}
+  {%- if e.vars %}
+  <ul class="vars">{% for v in e.vars %}<li>\( {{ v[0] | escape }} \) — {{ v[1] | markdownify | remove: '<p>' | remove: '</p>' | strip }}</li>{% endfor %}</ul>
+  {%- endif %}
+</div>
+{%- if e.formula_note %}{{ e.formula_note | markdownify }}{% endif %}
+
+<h2 id="metrics">Metrics</h2>
+<table class="metrics"><thead><tr><th>Metric</th><th>What it is</th><th>Range · better</th></tr></thead><tbody>
+{%- for m in e.metrics %}
+  <tr{% if m.head %} class="head"{% endif %}><td>{{ m.n }}</td><td>{{ m.d | markdownify | remove: '<p>' | remove: '</p>' | strip }}</td><td>{{ m.r }}</td></tr>
+{%- endfor %}
+</tbody></table>
+
+<h2 id="pass-fail-gate">Pass / fail gate</h2>
+{%- if e.gate.intro %}{{ e.gate.intro | markdownify }}{% endif %}
+<div class="gate">
+  <div class="pass"><span class="k">✓ Pass</span>{{ e.gate.pass | markdownify }}</div>
+  <div class="fail"><span class="k">✗ Fail</span>{{ e.gate.fail | markdownify }}</div>
+</div>
+{%- if e.gate.marks %}
+<figure class="plate"><div class="chart" data-chart="ruler"></div><figcaption><b>The ruler.</b> Where the reference points sit on this eval's scale, with the best score in each size tier marked on the same line.</figcaption></figure>
+<ul class="marks">
+{%- for m in e.gate.marks %}
+  <li class="lvl-{{ m.k }}"><b>{{ m.v }}{% if m.u %}{{ m.u }}{% elsif e.board.unit == "%" or aa.unit == "%" %}%{% endif %}</b><span>{{ m.l | markdownify | remove: '<p>' | remove: '</p>' | strip }}</span></li>
+{%- endfor %}
+</ul>
+{%- endif %}
+
+<h2 id="leaderboard">Leaderboard by size</h2>
+{%- assign B = e.board %}
+<div class="board-meta">
+  {%- if aa %}<span class="bdg ok" title="Independent run by Artificial Analysis under one harness">verified · Artificial Analysis</span><span>fetched {{ site.aa_fetched }} · {{ aa.n }} models shown by default</span>
+  {%- elsif B.prov == "snapshot" %}<span class="bdg ret">final snapshot</span><span>{{ B.src }} · {{ B.date }}</span>
+  {%- else %}<span class="bdg rep" title="Collected from papers, vendors and aggregators: check the source before quoting">reported · verify</span><span>{{ B.src }} · {{ B.date }}</span>{% endif %}
+  {%- if B.unit and aa == nil %}<span>unit: {{ B.unit }}</span>{% endif %}
+</div>
+{%- if B.lower %}<p class="tier-key"><b>Lower is better</b> on this eval: the longest bar is the lowest score.</p>{% endif %}
+<p class="tier-key"><b>Frontier</b> = the three best models of any size. <b>Large</b> = best open-weights models above ~150 B parameters. <b>Medium</b> = ~40–150 B, or a vendor's mid-tier API model. <b>Small</b> = ~40 B or fewer, the kind that runs on one GPU or a laptop. ★ marks the tier winner.</p>
+{%- if aa %}
+  {%- assign lo = B.lo | default: 0 -%}{%- assign hi = B.hi | default: 100 -%}
+  {%- if aa.unit == "Elo" -%}{%- assign lo = B.lo | default: 900 -%}{%- assign hi = B.hi | default: 1900 -%}{%- endif -%}
+  {%- include tiers.html t=aa.tiers lo=lo hi=hi unit=aa.unit aa=true empty=B.empty %}
+{%- else %}
+  {%- include tiers.html t=B.tiers lo=B.lo hi=B.hi unit=B.unit empty=B.empty lower=B.lower %}
+{%- endif %}
+{%- if B.note %}<div class="board-note">{{ B.note | markdownify }}</div>{% endif %}
+{%- for alt in B.alt %}{% assign ab = site.data.aa_boards[alt.aa] %}
+<h3 id="board-{{ alt.aa }}">{{ alt.label }}</h3>
+<div class="board-meta"><span class="bdg {% if alt.retired %}ret{% else %}ok{% endif %}">{% if alt.retired %}final AA snapshot{% else %}verified · Artificial Analysis{% endif %}</span><span>{{ ab.n }} models shown by AA</span></div>
+{%- include tiers.html t=ab.tiers lo=alt.lo hi=alt.hi unit=ab.unit aa=true %}
+{%- endfor %}
+{%- if aa or e.hist %}
+<figure class="plate"><div class="chart" data-chart="{% if aa %}scatter{% else %}hist{% endif %}"></div><figcaption>{% if aa %}<b>Score against release date.</b> Every model Artificial Analysis shows by default for this eval, coloured by size class; the line is the running best.{% else %}<b>Best reported score over time.</b> {{ e.hist_cap | default: "Each point is a new state of the art as reported at the time; dashed lines are reference points from the gate." }}{% endif %}</figcaption></figure>
+{%- endif %}
+<script type="application/json" id="evData">{"slug": {{ e.slug | jsonify }}, "unit": {{ B.unit | default: aa.unit | jsonify }}, "lo": {{ B.lo | jsonify }}, "hi": {{ B.hi | jsonify }}, "comp": {{ e.comp | jsonify }}, "hist": {{ e.hist | jsonify }}, "marks": {{ e.gate.marks | jsonify }}, "tiers": {% if aa %}{{ aa.tiers | jsonify }}{% else %}{{ B.tiers | jsonify }}{% endif %}, "pts": {% if aa %}{{ aa.pts | jsonify }}{% else %}null{% endif %}, "aaunit": {% if aa %}{{ aa.unit | jsonify }}{% else %}null{% endif %}}</script>

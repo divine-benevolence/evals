@@ -1,0 +1,101 @@
+slug: aa-lcr
+n: 19
+sym: Lr
+name: AA-LCR
+full: "Artificial Analysis Long Context Reasoning"
+dek: 100 questions that each need reasoning across a ~100k-token bundle of real reports, papers and filings.
+dim: llm
+stage: post
+used: [post]
+family: lc
+sub: Long-document reasoning
+year: 2025
+by: Artificial Analysis
+status: active
+status_s: Left the AA index in v5.0 · still run
+powers: [remember]
+measures: Finding and combining facts spread across several long documents
+format: Short free-text answer, LLM-judged
+items: "100 questions · ~100k input tokens each"
+metric: Accuracy (judged)
+metric_s: Accuracy
+gate_s: "Judge marks equivalent"
+best: "Kimi K3 (max) 88.7% (AA)"
+aa: { span: "v2.2–v4.3.2", cat: "Long context" }
+links:
+  source: { u: "https://artificialanalysis.ai/evaluations/artificial-analysis-long-context-reasoning", t: "AA-LCR" }
+  paper: { u: "https://artificialanalysis.ai/methodology/intelligence-benchmarking", t: "AA methodology" }
+  data: { u: "https://huggingface.co/datasets/ArtificialAnalysis/AA-LCR", t: "ArtificialAnalysis/AA-LCR" }
+  board: { u: "https://artificialanalysis.ai/evaluations/artificial-analysis-long-context-reasoning", t: "Artificial Analysis" }
+overview: |
+  Synthetic tests such as RULER show whether a model can *find* something in a long input; AA-LCR asks whether it can *reason* over real documents. Each question comes with a set of real documents — company reports, government consultations, legal texts, academic papers, industry analyses — totalling about **100k tokens**, and needs information from **several places** combined (rank, compare, exclude).
+
+  Questions were written and checked by people so that they cannot be answered from one passage or from general knowledge. An LLM judge compares the answer with the key. v1.1 added a grading system prompt and corrected 16 keys. It was in the AA index from v2.2 to v4.3.2.
+why: |
+  It tests the long-context skill people actually use — "read these five reports and tell me…" — where retrieval alone is not enough.
+scope_in:
+  - Multi-document, multi-hop reasoning at ~100k tokens
+  - Real, messy documents (tables, footnotes, OCR text)
+scope_out:
+  - Contexts of 1M tokens and more
+  - Tool-based retrieval (the whole bundle is in the prompt)
+defs:
+  - t: Document set
+    d: The bundle of related documents for a group of questions (e.g. five competition-policy reports).
+  - t: LLM judge
+    d: A model that decides whether the answer matches the key, allowing different wording.
+stats:
+  - { v: "100", l: "questions" }
+  - { v: "~100k", l: "input tokens per question" }
+  - { v: "7", l: "document categories" }
+  - { v: "16", l: "keys corrected in v1.1" }
+samples_intro: A real item from `ArtificialAnalysis/AA-LCR` (the documents themselves are ~94k tokens).
+samples:
+  - t: Academia · competition policy
+    id: ac_markets · question 1 · 94,494 tokens
+    kind: real
+    q: "Based on the provided documents, there appears to be a correlation between industry concentration and the frequency of consumer-related infringements and undertakings issued by the ACCC. Identify and rank the industries explicitly mentioned in the paragraphs, according to the number of infringements over the past three decades. Exclude Broadcasting Industry from the answer."
+    a: "1. Airline Industry (12)  2. Accommodation Industry (4)"
+    ak: Key
+    note: The answer requires finding counts in different reports, ranking them, and applying the exclusion.
+run:
+  - t: Assemble
+    d: Concatenate the document set (~100k tokens) and the question.
+  - t: Answer
+    d: The model answers directly; no tools.
+  - t: Judge
+    d: An LLM judge (GPT-5.6 Luna, medium, in v1.1) marks the answer correct or not against the key.
+  - t: Score
+    d: Accuracy over 100 questions (several repeats).
+settings:
+  - ["Context needed", "≥ 128k tokens"]
+  - ["Judge", "LLM equality judge with the key"]
+cmd:
+  lang: python
+  code: |
+    from datasets import load_dataset
+    lcr = load_dataset("ArtificialAnalysis/AA-LCR", split="test")
+    # documents are downloaded separately; build prompt = docs + question
+formula:
+  - "\\mathrm{Acc} = \\frac{1}{100}\\sum_{j=1}^{100}\\mathbb{1}\\left[J(\\hat{y}_j, y_j) = \\text{correct}\\right]"
+vars:
+  - ["J", "the LLM judge"]
+metrics:
+  - { n: Accuracy, head: true, d: "Share judged correct.", r: "0–100% · higher" }
+gate:
+  pass: "**Item:** judged equivalent to the key. **Model:** high RULER but low AA-LCR = it retrieves but does not reason over long inputs."
+  fail: "**Item:** wrong, incomplete or not excluding what the question excludes."
+  marks:
+    - { v: 88.7, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: artificial-analysis-long-context-reasoning
+  note: "Frontier and large tiers overlap here: the three best models on AA-LCR are open-weights models above 150 B."
+takeaways:
+  - AA-LCR tests **reasoning across real ~100k-token document bundles**, not needle retrieval.
+  - Pair it with RULER — one shows the usable window, the other whether the model can think inside it.
+  - Open-weights models lead this board, a rare case where they top the frontier.
+refs:
+  - ["Artificial Analysis — AA-LCR", "https://artificialanalysis.ai/evaluations/artificial-analysis-long-context-reasoning"]
+  - ["ArtificialAnalysis/AA-LCR dataset", "https://huggingface.co/datasets/ArtificialAnalysis/AA-LCR"]
+  - ["Artificial Analysis Intelligence Benchmarking Methodology", "https://artificialanalysis.ai/methodology/intelligence-benchmarking"]

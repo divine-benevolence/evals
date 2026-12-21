@@ -1,0 +1,134 @@
+slug: ruler
+n: 18
+sym: Ru
+name: RULER
+full: "RULER: What's the Real Context Size of Your Long-Context Language Models?"
+dek: Synthetic needle, tracing and aggregation tasks at 4k–128k tokens that find a model's real usable context length.
+dim: llm
+stage: mid
+used: [mid, post]
+family: lc
+sub: Long context
+year: 2024
+by: Hsieh et al. · NVIDIA
+status: active
+status_s: Active · standard long-context extension check
+powers: [remember]
+measures: Retrieval and reasoning that still works deep into the context window
+format: Generated tasks; output checked for the expected strings
+items: "13 tasks × 6 lengths (4k–128k), 500 samples each by default"
+metric: Recall-based accuracy per length
+metric_s: Accuracy by length
+gate_s: "≥ Llama-2-7B at 4k (85.6)"
+best: "Gemini 1.5 Pro 95.8 at 128k (paper) — newer models extend past 1M"
+links:
+  source: { u: "https://github.com/NVIDIA/RULER", t: "NVIDIA/RULER" }
+  paper: { u: "https://arxiv.org/abs/2404.06654", t: "arXiv 2404.06654 (COLM 2024)" }
+overview: |
+  Models advertise context windows of 128k or 1M tokens, but a simple **needle-in-a-haystack** test (hide one fact in a long text, ask for it) is almost always passed and says little. RULER generates harder synthetic tasks at any length: **many needles** with distractors, **variable tracing** through chains of assignments, **aggregation** (most common words), and QA with distracting documents.
+
+  The headline number is the **effective context length**: the longest length at which the model still scores above a fixed bar (85.6%, Llama-2-7B at 4k). In the paper most models claiming 32k+ fell below the bar well before their advertised length. RULER is the standard check during **mid-training context extension** (RoPE scaling, long-document data) and before claiming a context size.
+why: |
+  Long-context extension is a distinct mid-training phase. RULER is cheap, needs no human labels, and can be generated at any length, so it is the curve labs watch while stretching the window.
+scope_in:
+  - Retrieving one or many facts deep in long inputs
+  - Tracking chains (multi-hop tracing) and counting (aggregation)
+scope_out:
+  - Natural long-document reasoning (see AA-LCR, LongBench v2)
+  - Output length — RULER only tests reading
+defs:
+  - t: Needle in a haystack (NIAH)
+    d: Hide a key–value "needle" in filler text and ask for the value. RULER varies the number of needles, keys and values.
+  - t: Effective context length
+    d: The longest tested length where the score stays above the threshold — the honest context size.
+  - t: Variable tracing
+    d: "Text contains chains like X1 = 12345, X2 = X1, X3 = X2…; the model lists every variable equal to 12345."
+  - t: Weighted average (wAvg)
+    d: An average over lengths with weights rising (inc) or falling (dec) with length, to favour long- or short-context strength.
+stats:
+  - { v: "13", l: "tasks in 4 categories" }
+  - { v: "4k–128k", l: "standard lengths (extendable)" }
+  - { v: "8 / 1 / 2 / 2", l: "retrieval / tracing / aggregation / QA tasks" }
+  - { v: "85.6%", l: "threshold for effective length" }
+  - { v: "0", l: "human labels needed" }
+comp:
+  title: The 13 tasks by category
+  unit: tasks
+  parts: [["Retrieval (NIAH variants)", 8], ["Multi-hop tracing", 1], ["Aggregation", 2], ["Question answering", 2]]
+samples:
+  - t: Multi-key needle
+    id: niah_multikey · illustrative
+    kind: illustrative
+    q: "…The grass is green. The sky is blue… One of the special magic numbers for long-context is: 7318203. …[100k tokens of essays with other keys]… What is the special magic number for long-context mentioned in the provided text?"
+    a: "7318203 — graded by checking the string is in the output."
+  - t: Common words extraction
+    id: cwe · real (Llama 3.1 8B run, ~128k tokens)
+    kind: real
+    q: "Below is a numbered list of words… What are the 10 most common words in the above list?"
+    a: "Key: boxspring, joey, sweatshirt, destroyer, lettuce, bull-fighter, container, constitution, … — score is the share of the 10 found."
+    note: From a public RULER run log on Hugging Face (127,661-token input).
+run:
+  - t: Generate
+    d: Build each task at each target length with the model's tokenizer (filler from Paul Graham essays or repeated text).
+  - t: Prompt
+    d: The long input plus the question; the answer prefix is given to keep outputs short.
+  - t: Score per sample
+    d: Share of expected strings found in the output (string recall).
+  - t: Average
+    d: Mean over tasks at each length; plot the curve and read off the effective length.
+settings:
+  - ["Lengths", "4k, 8k, 16k, 32k, 64k, 128k (more with flags)"]
+  - ["Samples", "500 per task per length (often 100 to save time)"]
+  - ["Decoding", "greedy"]
+  - ["Harness", "NVIDIA/RULER scripts; lm-eval `ruler`"]
+cmd:
+  lang: bash
+  code: |
+    lm_eval --model vllm --model_args pretrained=meta-llama/Llama-3.1-8B-Instruct,max_model_len=131072 \
+            --tasks ruler --metadata='{"max_seq_lengths":[4096,32768,131072]}'
+formula:
+  - "S(L) = \\frac{1}{|T|}\\sum_{t \\in T}\\frac{1}{N}\\sum_{j=1}^{N}\\frac{|\\{k \\in K_{tj} : k \\subseteq \\hat{y}_{tj}\\}|}{|K_{tj}|}"
+  - "L_{\\mathrm{eff}} = \\max\\{L : S(L) \\ge 85.6\\}"
+vars:
+  - ["S(L)", "average score at context length L"]
+  - ["K_{tj}", "expected strings for sample j of task t"]
+metrics:
+  - { n: Score at each length, head: true, d: "Average over 13 tasks.", r: "0–100% · higher" }
+  - { n: Effective length, d: "Longest length above the 85.6% bar.", r: "tokens · higher" }
+  - { n: wAvg (inc / dec), d: "Length-weighted averages used for ranking in the paper.", r: "0–100%" }
+gate:
+  pass: "**Length:** score ≥ 85.6% (Llama-2-7B at 4k). **Model:** a context window counts as real only up to its effective length."
+  fail: "**Length:** below 85.6% — the model should not be trusted with inputs this long, whatever its advertised window."
+  marks:
+    - { v: 85.6, l: "effective-length threshold", k: gate }
+    - { v: 95.8, l: "Gemini 1.5 Pro at 128k (paper)", k: sota }
+board:
+  prov: reported
+  src: "RULER paper and repository (scores at 128k)"
+  date: "2024"
+  unit: "%"
+  lo: 0
+  hi: 100
+  tiers:
+    frontier:
+      - ["Gemini 1.5 Pro", 95.8, "128k · claimed 1M"]
+      - ["Jamba-1.5-large", 95.1, "128k · repo table"]
+      - ["GPT-4-1106-preview", 81.2, "128k · effective 64k"]
+    large:
+      - ["Jamba-1.5-large (398B MoE)", 95.1, "128k"]
+      - ["Llama 3.1 405B Instruct", 77.0, "128k · repo table"]
+    medium:
+      - ["Llama 3.1 70B Instruct", 66.6, "128k · effective 64k"]
+      - ["Qwen2 72B Instruct", 53.7, "128k · repo table"]
+    small:
+      - ["Llama 3.1 8B Instruct", 77.0, "128k · repo table"]
+      - ["Mistral-Nemo 12B", 16.0, "128k · claimed 128k, effective 16k"]
+  note: Scores at 128k from the RULER README table (verify against the repo — it is updated as models are added). Newer models are usually tested at 1M with RULER-style or MRCR tasks instead.
+takeaways:
+  - RULER measures the **effective** context length — where performance falls below a fixed bar — not the advertised one.
+  - Its synthetic tasks (many needles, tracing, aggregation) are **much harder than single-needle tests** and need no labels.
+  - It is the standard curve for **mid-training context extension**; check real long-document reasoning with AA-LCR afterwards.
+refs:
+  - ["Hsieh et al., RULER (COLM 2024)", "https://arxiv.org/abs/2404.06654"]
+  - ["NVIDIA/RULER repository and results table", "https://github.com/NVIDIA/RULER"]
+  - ["Kamradt, Needle In A Haystack — pressure testing LLMs", "https://github.com/gkamradt/LLMTest_NeedleInAHaystack"]

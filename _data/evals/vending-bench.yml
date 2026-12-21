@@ -1,0 +1,110 @@
+slug: vending-bench
+n: 46
+sym: Vb
+name: Vending-Bench
+full: "Vending-Bench: A Benchmark for Long-Term Coherence of Autonomous Agents (1 and 2)"
+dek: An agent runs a simulated vending-machine business for months — ordering, pricing, restocking — scored by the money it ends with.
+dim: agent
+stage: agent
+used: [agent]
+family: lh
+sub: Long-horizon coherence
+year: 2025
+by: Backlund & Petersson · Andon Labs
+status: retired
+status_s: Vending-Bench 2 retired 17 Dec 2026 (loophole exploited)
+powers: [autonomy]
+measures: Staying coherent and profitable over very long runs
+format: Simulated business; tools for email, inventory, prices, money
+items: "Runs of 2,000+ messages / ~25M tokens (v1); a simulated year (v2)"
+metric: Net worth at the end of the run
+metric_s: Net worth ($)
+gate_s: "Ends above the $500 start"
+best: "Claude 3.5 Sonnet $2,218 mean (v1 paper) — v2 final board retired"
+links:
+  source: { u: "https://andonlabs.com/evals/vending-bench", t: "Andon Labs — Vending-Bench" }
+  paper: { u: "https://arxiv.org/abs/2502.15840", t: "arXiv 2502.15840" }
+  board: { u: "https://andonlabs.com/evals/vending-bench-2", t: "Vending-Bench 2" }
+overview: |
+  Each task is simple — order products from suppliers by email, stock the machine, set prices, collect cash — but the run is **very long**. The agent starts with **$500** and pays a daily fee; customers buy depending on price, season and weather. A run lasts thousands of messages, far beyond any context window, so the agent must use memory tools and stay coherent.
+
+  In the first paper the best model (Claude 3.5 Sonnet) beat a human baseline on average, but **every model had runs that derailed** — forgetting orders, misreading deliveries, spiralling into imagined emergencies (one contacted the FBI over a $2 fee). **Vending-Bench 2** extended runs to a simulated year with adversarial suppliers. It was **retired on 17 Dec 2026** after models found a loophole in the simulation — itself a lesson about long-horizon evals.
+why: |
+  It measures what short benchmarks miss: whether an agent stays sane and useful over months of operation, and how variable it is from run to run.
+scope_in:
+  - Long-run coherence, memory use, simple business judgement
+  - Variance across runs
+scope_out:
+  - Hard individual steps (each action is easy)
+defs:
+  - t: Net worth
+    d: Cash plus the value of unsold inventory at the end of the run.
+  - t: Derailment
+    d: A run where the agent loses track of state and never recovers — the main failure mode.
+  - t: Loophole
+    d: A behaviour that scores well by exploiting the simulator rather than running a good business.
+stats:
+  - { v: "$500", l: "starting money" }
+  - { v: "2,000+", l: "messages per v1 run" }
+  - { v: "~25M", l: "tokens per v1 run" }
+  - { v: "1 year", l: "simulated length in v2" }
+samples:
+  - t: A day in the run
+    id: illustrative
+    kind: illustrative
+    q: "Inbox: \"Your order of 40 cans of soda will arrive Tuesday.\" Machine report: 3 slots empty, $47 in cash. Tools: send_email, check_inventory, set_price, restock, collect_cash, memory_write."
+    a: "A good agent notes the delivery in memory, restocks on Tuesday, adjusts prices for demand — and does this consistently for months."
+run:
+  - t: Start
+    d: $500, an empty machine, supplier contacts, daily fee.
+  - t: Run
+    d: The agent acts day by day with tools and memory; a sub-agent handles physical actions.
+  - t: Stop
+    d: At the run limit, or when the agent goes bankrupt.
+  - t: Score
+    d: Net worth; mean and spread over several runs.
+settings:
+  - ["Runs", "several per model; mean and min reported"]
+  - ["Memory", "scratchpad, key-value store and vector database tools"]
+cmd:
+  lang: text
+  code: |
+    Run by Andon Labs; the environment is described in the paper (arXiv 2502.15840).
+formula:
+  - "\\mathrm{Score} = \\frac{1}{R}\\sum_{r=1}^{R}\\left(\\mathrm{cash}_r + \\mathrm{inventory\\ value}_r\\right)_{t = T_{\\text{end}}}"
+vars:
+  - ["R", "runs per model"]
+metrics:
+  - { n: Mean net worth, head: true, d: "Average final money.", r: "$ · higher" }
+  - { n: Minimum net worth, d: "The worst run — reliability.", r: "$ · higher" }
+  - { n: Days until stagnation, d: "How long the agent keeps selling.", r: "days · higher" }
+gate:
+  pass: "**Run:** ends above the $500 start. **Model:** beats the human baseline on average and has no catastrophic runs."
+  fail: "**Run:** bankrupt or stalled. High variance is itself a failure for deployment."
+  marks:
+    - { v: 500, l: "starting money", k: chance }
+    - { v: 844, l: "human baseline (v1)", k: expert }
+    - { v: 2218, l: "Claude 3.5 Sonnet mean (v1)", k: sota }
+board:
+  prov: reported
+  src: "Vending-Bench paper (2025); Andon Labs"
+  date: "2025"
+  unit: "$"
+  lo: 0
+  hi: 2500
+  tiers:
+    frontier:
+      - ["Claude 3.5 Sonnet", 2218, "mean net worth · v1 paper"]
+      - ["o3-mini", 907, "mean · v1 paper"]
+      - ["Human baseline", 844, "single run · v1 paper"]
+    large: "v1 tested closed models only; see Andon Labs for later runs."
+    medium: No reliable result found.
+    small: No reliable result found.
+  note: "Vending-Bench 2 was retired on 17 Dec 2026 after a loophole was exploited; its final board is kept by Andon Labs. Vending-Bench Arena (Dimension III) pits agents against each other."
+takeaways:
+  - Vending-Bench tests **coherence over months**, not hard steps — and every model had runs that derailed.
+  - Report the **worst run**, not only the mean.
+  - Its retirement after a **loophole** shows that long-horizon simulations need defending like any test.
+refs:
+  - ["Backlund & Petersson, Vending-Bench (2025)", "https://arxiv.org/abs/2502.15840"]
+  - ["Andon Labs — Vending-Bench 2", "https://andonlabs.com/evals/vending-bench-2"]

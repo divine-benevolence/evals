@@ -1,0 +1,55 @@
+# Artificial Analysis Intelligence Index: composition by version, from AA's published methodology
+# changelog (fetched 21 Dec 2026). `exact: false` marks versions whose per-eval weights the changelog
+# does not list; those bars split weight equally (within each category, from v4.0), as an approximation.
+groups:
+  - { id: qa, label: "Knowledge & reasoning Q&A", c: "--c1" }
+  - { id: sci, label: "Maths & science", c: "--c6" }
+  - { id: code, label: "Coding", c: "--c2" }
+  - { id: work, label: "Agents & knowledge work", c: "--acc" }
+current: "5.1"
+categories:
+  - { name: "Knowledge Work", w: 25, parts: [[aa-briefcase, 15], [automationbench, 5], [gdp-pdf, 5]] }
+  - { name: "Coding", w: 25, parts: [[frontiercode, 15], [terminal-bench, 10]] }
+  - { name: "Science", w: 25, parts: [[tb-science, 15], [frontierphysics, 10]] }
+  - { name: "General", w: 25, parts: [[aa-omniscience, 15], [hle-diamond, 10]] }
+versions:
+  - v: "2.0"
+    d: "Feb–Aug 2025"
+    exact: false
+    parts: [["MMLU-Pro", 14.3, qa], ["GPQA", 14.3, qa], ["HLE", 14.3, qa], ["LiveCodeBench", 14.3, code], ["SciCode", 14.3, code], ["AIME 2024", 14.3, sci], ["MATH-500", 14.2, sci]]
+  - v: "2.1"
+    d: "Aug 2025"
+    exact: false
+    parts: [["MMLU-Pro", 14.3, qa], ["GPQA", 14.3, qa], ["HLE", 14.3, qa], ["IFBench", 14.3, qa], ["LiveCodeBench", 14.3, code], ["SciCode", 14.3, code], ["AIME 2025", 14.2, sci]]
+  - v: "2.2"
+    d: "Aug 2025"
+    exact: false
+    parts: [["MMLU-Pro", 12.5, qa], ["GPQA", 12.5, qa], ["HLE", 12.5, qa], ["IFBench", 12.5, qa], ["AA-LCR", 12.5, qa], ["LiveCodeBench", 12.5, code], ["SciCode", 12.5, code], ["AIME 2025", 12.5, sci]]
+  - v: "3.0"
+    d: "Sep–Dec 2025"
+    exact: false
+    parts: [["MMLU-Pro", 10, qa], ["GPQA", 10, qa], ["HLE", 10, qa], ["IFBench", 10, qa], ["AA-LCR", 10, qa], ["LiveCodeBench", 10, code], ["SciCode", 10, code], ["TB Hard", 10, code], ["AIME 2025", 10, sci], ["τ²-Bench", 10, work]]
+  - v: "4.0"
+    d: "Jan–Jun 2026"
+    exact: false
+    parts: [["Omniscience", 8.3, qa], ["AA-LCR", 8.3, qa], ["IFBench", 8.4, qa], ["HLE", 8.3, qa], ["GPQA", 8.3, qa], ["TB Hard", 12.5, code], ["SciCode", 12.5, code], ["CritPt", 8.4, sci], ["GDPval-AA", 12.5, work], ["τ²-Bench", 12.5, work]]
+  - v: "4.1"
+    d: "Jun–Aug 2026"
+    exact: false
+    parts: [["Omniscience", 12, qa], ["AA-LCR", 6, qa], ["HLE", 8, qa], ["GPQA", 8, qa], ["TB 2.1", 12, code], ["SciCode", 12, code], ["CritPt", 8, sci], ["GDPval-AA v2", 17, work], ["τ³-Banking", 17, work]]
+  - v: "4.2"
+    d: "Sep 2026"
+    exact: true
+    parts: [["Omniscience", 15, qa], ["AA-LCR", 5, qa], ["HLE", 10, qa], ["TB 2.1", 10, code], ["SciCode", 10, code], ["CritPt", 10, sci], ["AA-Briefcase", 15, work], ["GDPval-AA v2", 10, work], ["GDP.pdf", 10, work], ["τ³-Banking", 5, work]]
+  - v: "4.3"
+    d: "Sep–Oct 2026"
+    exact: true
+    parts: [["Omniscience", 15, qa], ["AA-LCR", 5, qa], ["HLE", 10, qa], ["TB 4.0", 10, code], ["SciCode", 10, code], ["CritPt", 10, sci], ["AA-Briefcase", 15, work], ["GDPval-AA v2", 10, work], ["GDP.pdf", 10, work], ["AutomationBench", 5, work]]
+  - v: "5.0"
+    d: "Oct–Dec 2026"
+    exact: true
+    parts: [["Omniscience", 15, qa], ["HLE-Diamond", 10, qa], ["FrontierCode", 15, code], ["TB 4.0", 10, code], ["TB-Science", 15, sci], ["CritPt v2", 10, sci], ["AA-Briefcase", 15, work], ["AutomationBench", 5, work], ["GDP.pdf", 5, work]]
+  - v: "5.1"
+    d: "Dec 2026 –"
+    exact: true
+    parts: [["Omniscience", 15, qa], ["HLE-Diamond", 10, qa], ["FrontierCode", 15, code], ["TB 4.1", 10, code], ["TB-Science", 15, sci], ["FrontierPhysics", 10, sci], ["AA-Briefcase", 15, work], ["AutomationBench", 5, work], ["GDP.pdf", 5, work]]

@@ -1,0 +1,99 @@
+slug: multiagentbench
+n: 54
+sym: Mb
+name: MultiAgentBench
+full: "MultiAgentBench (MARBLE): Evaluating the Collaboration and Competition of LLM Agents"
+dek: Teams of LLM agents in research, coding, database, Minecraft, bargaining and werewolf scenarios — scored on the task and on how they coordinated.
+dim: swarm
+stage: swarm
+used: [swarm]
+family: cp
+sub: Team coordination
+year: 2025
+by: Zhu et al. · UIUC
+status: active
+status_s: Active · research benchmark
+powers: [team]
+measures: Task success of agent teams and the quality of their coordination
+format: Multi-agent episodes with milestones; LLM-judged coordination
+items: "6 scenario families · 4 coordination topologies"
+metric: Task score (milestones) and coordination score
+metric_s: Task + coordination
+gate_s: "Milestones met; coherent coordination"
+best: "No standard model leaderboard — compare topologies and planners"
+links:
+  source: { u: "https://github.com/MultiagentBench/MARBLE", t: "MultiagentBench/MARBLE" }
+  paper: { u: "https://arxiv.org/abs/2503.01935", t: "arXiv 2503.01935 (ACL 2025)" }
+overview: |
+  MultiAgentBench puts **several LLM agents** on one task and scores two things: the **task score** (milestone-based key performance indicators) and a **coordination score** (communication quality and planning, judged by an LLM). Scenarios include **cooperative** ones (co-writing a research proposal, building in Minecraft, fixing a database, coding) and **competitive** ones (bargaining, werewolf).
+
+  Its framework, **MARBLE**, lets you vary the **coordination topology** — star (one leader), chain, tree, or graph (everyone talks to everyone) — and the planning strategy. The paper found graph topologies best for research tasks and that explicit **cognitive planning** raised milestone achievement — useful for designing swarms, not only for ranking models.
+why: |
+  For swarms, *how* agents are organised matters as much as which model they run. MultiAgentBench measures both outcome and coordination.
+scope_in:
+  - Cooperative and competitive multi-agent tasks
+  - Communication topology and planning strategies
+scope_out:
+  - Single-agent skill
+defs:
+  - t: Topology
+    d: Who can talk to whom — star, chain, tree or graph.
+  - t: Milestone KPI
+    d: Intermediate goals checked during the episode; the task score is the share reached.
+  - t: Coordination score
+    d: LLM-judged communication and planning quality of the team.
+stats:
+  - { v: "6", l: "scenario families" }
+  - { v: "4", l: "coordination topologies" }
+  - { v: "2", l: "scores: task and coordination" }
+samples:
+  - t: Research scenario
+    id: illustrative
+    kind: illustrative
+    q: "Three agents with different expertise must jointly propose a research idea from a set of papers, agree on it, and write a structured 5-question proposal."
+    a: "Task score from milestones (idea, agreement, proposal sections); coordination score from the message log."
+run:
+  - t: Configure
+    d: Scenario, agents' roles, topology and planner.
+  - t: Run
+    d: Agents communicate and act over rounds.
+  - t: Judge
+    d: Milestone checks and LLM-judged coordination.
+  - t: Score
+    d: Task and coordination scores per scenario.
+settings:
+  - ["Framework", "MARBLE"]
+  - ["Topologies", "star, chain, tree, graph"]
+cmd:
+  lang: bash
+  code: |
+    git clone https://github.com/MultiagentBench/MARBLE && cd MARBLE
+    python marble/main.py --config_path marble/configs/research_config.yaml
+formula:
+  - "\\mathrm{TS} = \\frac{|\\text{milestones reached}|}{|\\text{milestones}|}, \\qquad \\mathrm{CS} = \\tfrac{1}{2}\\left(\\mathrm{Comm} + \\mathrm{Plan}\\right)"
+vars:
+  - ["\\mathrm{Comm}, \\mathrm{Plan}", "judged communication and planning scores"]
+metrics:
+  - { n: Task score, head: true, d: "Milestone achievement.", r: "0–100% · higher" }
+  - { n: Coordination score, d: "Communication + planning quality.", r: "1–5 · higher" }
+gate:
+  pass: "**Team:** milestones reached with coherent communication."
+  fail: "**Team:** duplicated work, agents talking past each other, no agreement."
+  marks: []
+board:
+  prov: reported
+  src: "MultiAgentBench paper (2025)"
+  date: "2025"
+  unit: "%"
+  tiers:
+    frontier: "The paper compares a handful of 2024–25 models and finds topology and planning choices move scores as much as the model. No maintained leaderboard."
+    large: No maintained leaderboard.
+    medium: No maintained leaderboard.
+    small: No maintained leaderboard.
+takeaways:
+  - MultiAgentBench scores **both the outcome and the coordination** of agent teams.
+  - >-
+    **Topology and planning** strategy matter as much as the base model — it is a design tool for swarms.
+refs:
+  - ["Zhu et al., MultiAgentBench (ACL 2025)", "https://arxiv.org/abs/2503.01935"]
+  - ["MARBLE framework", "https://github.com/MultiagentBench/MARBLE"]

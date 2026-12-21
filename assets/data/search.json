@@ -1,0 +1,25 @@
+---
+layout: null
+---
+{%- assign secs = "overview:Overview,the-dataset:The dataset,how-it-is-run:How it is run,the-formula:The formula,pass-fail-gate:Pass / fail gate,leaderboard:Leaderboard by size" | split: "," -%}
+[
+{%- for item in site.navigation %}{% if item.url != "" and item.sym == nil %}
+{"kind": "page", "t": {{ item.title | jsonify }}, "s": "", "u": {% if item.url == "/" %}"/"{% else %}{{ item.url | append: ".html" | jsonify }}{% endif %}, "n": {{ item.n | jsonify }}},
+{%- endif %}{% endfor %}
+{%- for s in site.data.derived.order %}{% assign x = site.data.evals[s] %}{% assign fam = site.data.families | where: "id", x.family | first %}
+{"kind": "eval", "t": {{ x.name | jsonify }}, "s": {{ x.dek | strip_html | jsonify }}, "k": {{ x.sym | append: " " | append: fam.name | append: " " | append: x.metric | append: " " | append: x.full | jsonify }}, "u": {{ "/evals/" | append: x.slug | append: ".html" | jsonify }}, "n": {{ x.n | jsonify }}},
+{%- for sec in secs %}{% assign sp = sec | split: ":" %}
+{"kind": "sec", "t": {{ x.name | append: " · " | append: sp[1] | jsonify }}, "s": "", "u": {{ "/evals/" | append: x.slug | append: ".html#" | append: sp[0] | jsonify }}, "n": {{ x.sym | jsonify }}},
+{%- endfor %}
+{%- endfor %}
+{%- assign gsecs = "anatomy~pipeline~The pipeline end to end|anatomy~dataset~The dataset: splits, private sets, canaries|anatomy~harness~The harness and agent scaffolds|anatomy~few-shot-and-zero-shot~Few-shot, zero-shot and chain-of-thought|anatomy~reasoning-effort~Settings that move the score: reasoning effort, temperature, budget|anatomy~log-likelihood-scoring~Log-likelihood scoring and acc_norm|anatomy~perplexity~Perplexity|anatomy~graders~The six graders: exact match, execution, LLM judge, votes, environment, outcome|anatomy~accuracy~Accuracy and penalised accuracy|anatomy~pass-at-k~pass@k and its unbiased estimator|anatomy~pass-hat-k~pass^k: reliability over k tries|anatomy~elo-and-bradley-terry~Elo, Bradley–Terry and Crowd-BT|anatomy~time-horizon~Time horizon (METR)|anatomy~confidence-intervals~Error bars and confidence intervals|anatomy~contamination~Contamination|anatomy~saturation~Saturation and ceilings|big_picture~phase-pre~Phase 1 · Pre-training|big_picture~phase-mid~Phase 2 · Mid-training|big_picture~phase-post~Phase 3 · Post-training|big_picture~phase-agent~Phase 4 · Single agent|big_picture~phase-swarm~Phase 5 · Agent swarm|big_picture~phase-deploy~Phase 6 · Deployment & monitoring|aa_index~composition~AA index v5.1: what is in it|aa_index~versions~AA index: how it changed, v1 to v5.1|aa_index~standings~AA index: standings by size|llm_evals~pre-training~I.a Pre-training evals|llm_evals~mid-training~I.b Mid-training evals|llm_evals~post-training~I.c Post-training evals|agent_evals~how-it-is-run~How an agent eval is run|agent_evals~tools-and-software~II.a Tools & software|agent_evals~computer-web-and-work~II.b Computer, web & work|agent_evals~horizon-science-and-cyber~II.c Horizon, science & cyber|swarm_evals~shapes~Swarm topologies and incentives|swarm_evals~metrics~What a swarm eval measures" | split: "|" -%}
+{%- for g in gsecs %}{% assign gp = g | split: "~" %}
+{"kind": "sec", "t": {{ gp[2] | jsonify }}, "s": "", "u": {{ "/" | append: gp[0] | append: ".html#" | append: gp[1] | jsonify }}, "n": ""},
+{%- endfor %}
+{%- for p in site.data.powers %}
+{"kind": "sec", "t": {{ "Superpower · " | append: p.name | jsonify }}, "s": {{ p.q | jsonify }}, "u": {{ "/superpowers.html#" | append: p.id | jsonify }}, "n": {{ p.sym | jsonify }}},
+{%- endfor %}
+{%- for t in site.data.glossary %}
+{"kind": "term", "t": {{ t.term | jsonify }}, "s": {{ t.means | jsonify }}, "k": {{ t.cat | jsonify }}, "u": {{ "/glossary.html#" | append: t.id | jsonify }}, "n": "G"}{% unless forloop.last %},{% endunless %}
+{%- endfor %}
+]

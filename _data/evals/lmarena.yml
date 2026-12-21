@@ -1,0 +1,120 @@
+slug: lmarena
+n: 23
+sym: Ar
+name: LMArena
+full: "LMArena (formerly Chatbot Arena): An Open Platform for Evaluating LLMs by Human Preference"
+dek: Millions of anonymous head-to-head votes from real users, turned into a rating with a Bradley–Terry model.
+dim: llm
+stage: post
+used: [post, deploy]
+family: if
+sub: Human preference
+year: 2023
+by: Chiang et al. · LMSYS, UC Berkeley → LMArena
+status: active
+status_s: Active · the main human-preference board
+powers: [write]
+measures: Which answer real users prefer, across everyday prompts
+format: Pairwise battles between two anonymous models; users vote
+items: "Millions of votes; hundreds of models"
+metric: Arena score (Bradley–Terry, Elo scale)
+metric_s: Arena score (Elo)
+gate_s: "Above the peer you replace"
+best: "Gemini 4 Carbon (High) 1,527 (text, 22 Nov 2026 snapshot)"
+links:
+  source: { u: "https://github.com/lm-sys/FastChat", t: "lm-sys/FastChat" }
+  paper: { u: "https://arxiv.org/abs/2403.04132", t: "arXiv 2403.04132 (ICML 2024)" }
+  data: { u: "https://huggingface.co/datasets/lmarena-ai/arena-human-preference-140k", t: "released vote data" }
+  board: { u: "https://lmarena.ai/leaderboard", t: "lmarena.ai leaderboard" }
+overview: |
+  A user types any prompt, two anonymous models answer side by side, and the user votes for the better one (or a tie). Only after voting are the names shown. With millions of such **battles**, a **Bradley–Terry** model estimates a strength for each model; the scores are shown on an Elo-like scale where a 100-point gap means the stronger model wins about 64% of the time.
+
+  The arena captures what static benchmarks miss — style, helpfulness, tone, formatting — on prompts people actually write. It also rewards things people like but that are not quality (length, bullet points, flattery), so a **style-controlled** score is the default. Studies such as *The Leaderboard Illusion* (2025) showed that private testing of many variants before release can inflate a lab's score. There are separate arenas for coding (WebDev), vision, search, text-to-image and more. Labs watch it during **post-training** and after **deployment**.
+why: |
+  It is the largest live measure of human preference and the only one where users choose the prompts, so models cannot be tuned to a fixed test set — only to the crowd's taste.
+scope_in:
+  - Overall helpfulness and style on real prompts
+  - Category boards (coding, maths, creative writing, long queries, languages)
+scope_out:
+  - Correctness the voter cannot check
+  - Agentic and long-horizon work
+defs:
+  - t: Battle
+    d: One prompt, two anonymous answers, one vote (A, B, tie, both bad).
+  - t: Bradley–Terry model
+    d: "Assumes P(i beats j) = 1 / (1 + 10^((R_j − R_i)/400)) and fits all ratings R at once by maximum likelihood."
+  - t: Style control
+    d: Adds answer length and markdown features to the regression, so the rating reflects content more than formatting.
+  - t: Confidence interval
+    d: Bootstrapped range of each rating; overlapping intervals mean a statistical tie, shown by shared rank.
+stats:
+  - { v: "6M+", l: "human votes (text, cumulative)" }
+  - { v: "300+", l: "models rated" }
+  - { v: "100+", l: "languages in prompts" }
+  - { v: "64%", l: "win rate implied by a 100-point gap" }
+samples:
+  - t: A battle
+    id: illustrative
+    kind: illustrative
+    q: "Prompt: \"Explain why the sky is blue to a 10-year-old in three sentences.\"  →  Model A answers; Model B answers; the user picks one."
+    a: "One vote updates the pairwise record of the two models; ratings are refit from all votes."
+    ak: Result
+run:
+  - t: Sample a pair
+    d: Two models are drawn (new models more often) and stay anonymous.
+  - t: Collect the vote
+    d: The user votes; votes that reveal identity (e.g. "which model are you?") are discarded.
+  - t: Filter
+    d: De-duplicate, remove abuse; tag prompts by category and language.
+  - t: Fit
+    d: Bradley–Terry (with style covariates) by logistic regression; bootstrap for intervals.
+settings:
+  - ["Default view", "style control on"]
+  - ["Rating scale", "Elo-like; anchored offset"]
+  - ["Code", "FastChat (open); LMArena platform"]
+cmd:
+  lang: python
+  code: |
+    # Fit Bradley–Terry from (model_a, model_b, winner) rows with logistic regression
+    import pandas as pd, numpy as np
+    from sklearn.linear_model import LogisticRegression
+formula:
+  - "P(i \\succ j) = \\frac{1}{1 + 10^{(R_j - R_i)/400}}"
+  - "\\hat{R} = \\arg\\max_R \\sum_{(i,j,y)} y \\log P(i \\succ j) + (1-y)\\log P(j \\succ i)"
+vars:
+  - ["R_i", "rating of model i"]
+  - ["y", "1 if model i won the battle"]
+metrics:
+  - { n: Arena score, head: true, d: "Bradley–Terry rating on an Elo-like scale, style-controlled by default.", r: "~1,000–1,600 · higher" }
+  - { n: Rank (UB), d: "Rank allowing for confidence intervals — ties share a rank.", r: "1… · lower" }
+  - { n: Category scores, d: "Same fit on a subset of prompts.", r: "Elo" }
+gate:
+  pass: "**Model:** a new version should rank at or above the one it replaces, with non-overlapping intervals, in the categories its users care about."
+  fail: "**Model:** a high score with weak static benchmarks often means style over substance — check style-controlled and category views."
+  marks:
+    - { v: 1527, l: "top text model, Nov 2026", u: "", k: sota }
+board:
+  prov: reported
+  src: "LMArena text leaderboard via a secondary write-up (22 Nov 2026)"
+  date: "Nov 2026"
+  unit: Elo
+  lo: 1100
+  hi: 1600
+  tiers:
+    frontier:
+      - ["Gemini 4 Carbon (High)", 1527, "Google · text arena"]
+      - ["Gemini 4 Argon (High)", 1520, "Google"]
+      - ["Gemini 4 Neon (xHigh)", 1512, "Google"]
+    large: "See the live board filtered by license (open weights); positions change weekly."
+    medium: "See the live board — mid-tier API models trail the top by roughly 50–100 points."
+    small: "See the live board; small open models are rated mostly in the open-weights view."
+  note: The same snapshot put eight Anthropic models in the top 15 and none from OpenAI before GPT-6.3 Astra was rated. Ratings move weekly; cite the date.
+takeaways:
+  - LMArena turns **millions of blind pairwise votes** into ratings with a Bradley–Terry model.
+  - Use the **style-controlled** view and **category** boards, and treat overlapping intervals as ties.
+  - It measures **preference, not correctness**; pair it with static and agentic evals.
+refs:
+  - ["Chiang et al., Chatbot Arena (ICML 2024)", "https://arxiv.org/abs/2403.04132"]
+  - ["LMArena leaderboard", "https://lmarena.ai/leaderboard"]
+  - ["Singh et al., The Leaderboard Illusion (2025)", "https://arxiv.org/abs/2504.20879"]
+  - ["LMArena blog — style control", "https://blog.lmarena.ai/blog/2024/style-control/"]

@@ -1,0 +1,121 @@
+slug: arc-agi
+n: 26
+sym: Ag
+name: ARC-AGI
+full: "Abstraction and Reasoning Corpus for Artificial General Intelligence (ARC-AGI-1, -2, -3)"
+dek: Puzzles that are easy for people and hard for AI — infer a rule from a few grid examples, or now, learn a game by playing it.
+dim: llm
+stage: post
+used: [post, agent]
+family: fx
+sub: Fluid intelligence
+year: 2019
+by: François Chollet · ARC Prize Foundation
+status: active
+status_s: Active · v3 (interactive) launched Mar 2026
+powers: [reason]
+measures: Skill-acquisition efficiency on novel tasks
+format: Output grids (v1, v2); actions in game environments (v3)
+items: "v1: 800 public · v2: 1,120 public · v3: interactive games"
+metric: Task accuracy (pass@2) · v3 action-efficiency score
+metric_s: Accuracy (pass@2)
+gate_s: "Exact grid in ≤ 2 tries"
+best: "ARC Prize results log: GPT-6.2 100% on ARC-AGI-3 (Nov 2026, reported)"
+links:
+  source: { u: "https://github.com/arcprize/ARC-AGI-2", t: "arcprize/ARC-AGI-2" }
+  paper: { u: "https://arxiv.org/abs/1911.01547", t: "On the Measure of Intelligence (2019)" }
+  data: { u: "https://arcprize.org/arc-agi", t: "ARC-AGI tasks (v1, v2, v3)" }
+  board: { u: "https://arcprize.org/leaderboard", t: "ARC Prize leaderboard" }
+overview: |
+  Chollet defined intelligence as **skill-acquisition efficiency**: how quickly a system learns a new task from little data, given only core priors (objects, counting, geometry). ARC tasks show 2–5 input→output pairs of coloured grids; the solver must infer the rule and produce the output grid for a new input, exactly, within two attempts. Every task is new, so memorisation does not help.
+
+  **ARC-AGI-1** (2019) resisted language models for five years until o3 reached 75.7% in December 2024 (87.5% at very high compute). **ARC-AGI-2** (2025) was built so every task was solved by at least two people in two tries but frontier models scored in single digits. **ARC-AGI-3** (March 2026) switched to **interactive games**: the agent gets no instructions, must explore, find the goal and finish levels, and is scored on action efficiency against humans. Leaderboards report accuracy **and cost per task**.
+why: |
+  ARC is the best-known test of generalisation to the truly new, and its cost axis keeps "more compute" honest.
+scope_in:
+  - Few-shot rule induction on grids (v1, v2)
+  - Exploration and goal discovery in unknown environments (v3)
+scope_out:
+  - Knowledge, language or maths
+defs:
+  - t: Core knowledge priors
+    d: The innate concepts ARC assumes — objectness, basic geometry, counting, goal-directedness — and nothing else.
+  - t: pass@2
+    d: Two attempts per test output; a task counts only if every output grid is exactly right.
+  - t: Semi-private set
+    d: Tasks shared only with evaluated API providers; the private set is only for the Kaggle competition.
+  - t: Action efficiency (v3)
+    d: How many actions the agent needs to complete levels, compared with human players.
+stats:
+  - { v: "400 + 400", l: "v1 public training + evaluation tasks" }
+  - { v: "1,000 + 120", l: "v2 public training + evaluation tasks" }
+  - { v: "100%", l: "of v2 tasks solved by ≥ 2 people in ≤ 2 tries" }
+  - { v: "~$", l: "cost per task reported with every score" }
+samples:
+  - t: A grid task (format)
+    id: illustrative · ARC-AGI-1 style
+    kind: illustrative
+    q: "Example 1: a 3×3 grid with one blue cell → the same grid with the blue cell's row painted blue. Example 2: … Test: a 5×5 grid with two blue cells → ?"
+    a: "The exact 5×5 output grid (every cell's colour). Two tries allowed."
+run:
+  - t: Present
+    d: Training pairs and the test input as JSON grids (v1, v2), or a game screen and action interface (v3).
+  - t: Solve
+    d: The model reasons, possibly writes and runs programs, and returns grids or actions.
+  - t: Check
+    d: Exact match on grids (pass@2) or level completion and actions used (v3).
+  - t: Report
+    d: Accuracy on the semi-private set with cost per task.
+settings:
+  - ["Verified results", "run by ARC Prize on semi-private tasks"]
+  - ["Cost", "reported in $ per task; Kaggle track has a compute cap"]
+cmd:
+  lang: bash
+  code: |
+    git clone https://github.com/arcprize/ARC-AGI-2   # data/evaluation/*.json
+    # each task: {"train": [{"input": grid, "output": grid}, …], "test": [{"input": grid}]}
+formula:
+  - "\\mathrm{Acc} = \\frac{1}{|T|}\\sum_{t \\in T}\\mathbb{1}\\left[\\forall\\,k:\\ \\hat{G}^{(1)}_{t,k} = G_{t,k}\\ \\lor\\ \\hat{G}^{(2)}_{t,k} = G_{t,k}\\right]"
+vars:
+  - ["G_{t,k}", "the k-th test output grid of task t"]
+  - ["\\hat{G}^{(1)}, \\hat{G}^{(2)}", "the two attempts"]
+metrics:
+  - { n: Accuracy (pass@2), head: true, d: "Share of tasks fully solved (v1, v2).", r: "0–100% · higher" }
+  - { n: Cost per task, d: "Dollars of compute per task — part of the result.", r: "$ · lower" }
+  - { n: v3 score, d: "Levels completed weighted by action efficiency against humans.", r: "0–100% · higher" }
+gate:
+  pass: "**Task:** exact output in two tries. **ARC Prize:** 85% on the private v2 set within the Kaggle compute limit wins the grand prize."
+  fail: "**Model:** high accuracy at very high cost per task counts for less — the leaderboard plots both."
+  marks:
+    - { v: 60, l: "average human test-taker on v2 (approx.)", k: expert }
+    - { v: 75.7, l: "o3 on ARC-AGI-1 (Dec 2024)", k: gate }
+    - { v: 100, l: "GPT-6.2 on ARC-AGI-3 (reported)", k: sota }
+board:
+  prov: reported
+  src: "ARC Prize results log (arcprize.org/results), retrieved Dec 2026"
+  date: "Nov 2026"
+  unit: "%"
+  tiers:
+    frontier:
+      - ["GPT-6.2", 100.0, "ARC-AGI-3 · 17 Nov 2026"]
+      - ["Gemini 4 Carbon", 99.09, "ARC-AGI-3"]
+      - ["Claude Fable 5.2", 97.72, "ARC-AGI-3"]
+    large: "Check the ARC Prize leaderboard's open-weights entries; scores and costs are listed together."
+    medium: No verified result for this size class.
+    small: "Kaggle competition entries (compute-capped, often small models with test-time training) are on the Kaggle board."
+  note: "Snapshots disagree: another capture of the ARC-AGI-3 standard board shows a top entry of ~72.6%. Verify on arcprize.org before citing."
+hist:
+  - ["2020-06", 21, "Kaggle 2020 winner (v1, private)"]
+  - ["2024-06", 43, "GPT-4o + program search (v1)"]
+  - ["2024-12", 75.7, "o3 (v1, semi-private)"]
+  - ["2026-11", 100, "GPT-6.2 (v3, reported)"]
+hist_cap: "Mixed versions — v1 points then v3. Each new version reset the scale; the pattern is fast saturation after each release."
+takeaways:
+  - ARC measures **learning new skills from a few examples**, with only core priors — easy for people, long hard for AI.
+  - Read **accuracy together with cost per task**; brute compute is not intelligence by ARC's definition.
+  - Each version (v1 → v2 → interactive v3) was built when the previous one fell; check **which version** a score is on.
+refs:
+  - ["Chollet, On the Measure of Intelligence (2019)", "https://arxiv.org/abs/1911.01547"]
+  - ["Chollet et al., ARC-AGI-2 (2025)", "https://arxiv.org/abs/2505.11831"]
+  - ["ARC-AGI-3 technical report (2026)", "https://arxiv.org/abs/2603.24621"]
+  - ["ARC Prize leaderboard and results", "https://arcprize.org/leaderboard"]

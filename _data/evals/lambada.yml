@@ -1,0 +1,133 @@
+slug: lambada
+n: 2
+sym: La
+name: LAMBADA
+full: "The LAMBADA dataset: Word prediction requiring a broad discourse context"
+dek: Guess the last word of a passage from a novel — a word people get easily only if they read the whole passage, not just the last sentence.
+dim: llm
+stage: pre
+used: [pre]
+family: lm
+sub: Language modelling
+year: 2016
+by: Paperno et al. · University of Trento & Amsterdam
+status: saturated
+status_s: Saturated for large models · still a pre-training probe
+powers: [write, remember]
+measures: Use of long-range context in narrative text
+format: Predict one final word (cloze)
+items: "5,153 test passages (+ 4,869 dev)"
+metric: Accuracy of the last word (greedy)
+metric_s: acc (last word)
+gate_s: "Last word exactly right"
+best: "PaLM 540B 89.7% (few-shot, 2022)"
+links:
+  source: { u: "https://zenodo.org/records/2630551", t: "zenodo · LAMBADA" }
+  paper: { u: "https://arxiv.org/abs/1606.06031", t: "arXiv 1606.06031 · ACL 2016" }
+  data: { u: "https://huggingface.co/datasets/EleutherAI/lambada_openai", t: "EleutherAI/lambada_openai" }
+overview: |
+  LAMBADA passages come from unpublished novels (BookCorpus). Each passage was kept only if **people could guess its final word after reading the whole passage, but not after reading just the last sentence**. So a model that only looks at the local sentence fails; it has to track characters, objects and events across several sentences.
+
+  In 2016 no model scored above a few percent. GPT-2 reached 63% zero-shot in 2019 and GPT-3 76% (86% few-shot) in 2020 — LAMBADA became one of the clearest demonstrations that scale buys long-range context. Today it is a cheap **pre-training health check**: accuracy rises steadily with training tokens and drops quickly if long-context handling or the tokenizer is broken.
+why: |
+  It is the classic test of *discourse-level* context use with a single exact answer, so it needs no judge and no prompt engineering. In pre-training ablations it complements perplexity: it checks a specific prediction instead of an average.
+scope_in:
+  - Tracking entities and events across a passage
+  - Exact next-word prediction in narrative English
+scope_out:
+  - Very long context (passages average ~80 words)
+  - Instruction following or factual knowledge
+defs:
+  - t: Cloze task
+    d: Fill in a missing word. Here the missing word is always the last one of the passage.
+  - t: Greedy last-word accuracy
+    d: The model must assign the highest probability to every token of the target word in turn (greedy decoding reproduces it exactly). Any other word, even a synonym, is wrong.
+  - t: Target-word perplexity
+    d: exp of the mean negative log-likelihood of just the target words. Reported alongside accuracy (GPT-2 1.5B — 8.6).
+  - t: lambada_openai vs lambada_standard
+    d: OpenAI's GPT-2 release uses a differently detokenised copy of the test set; numbers on the two versions differ by a few points. Most papers since GPT-3 use `lambada_openai`.
+stats:
+  - { v: "10,022", l: "passages (dev + test)" }
+  - { v: "5,153", l: "test passages" }
+  - { v: "4,869", l: "development passages" }
+  - { v: "~4.6", l: "sentences per passage (avg.)" }
+  - { v: "~75", l: "words of context per passage (avg.)" }
+  - { v: "2,662", l: "novels in the separate training corpus" }
+samples_intro: A real test passage. The model sees everything up to the last word and must produce it.
+samples:
+  - t: Passage from a novel
+    id: lambada_openai · test · 1st item
+    kind: real
+    q: "In my palm is a clear stone, and inside it is a small ivory statuette. A guardian angel.\n\n\"Figured if you're going to be out at night getting hit by cars, you might as well have some backup.\"\n\nI look at him, feeling stunned. Like this is some sort of sign. But as I stare at Harlin, his mouth curved in a confident grin, I don't care about ___"
+    a: "signs — the word \"sign\" two sentences earlier is the clue the last sentence alone does not give."
+run:
+  - t: Split context and target
+    d: The target is the passage's final word; the context is everything before it.
+  - t: Score or generate
+    d: "Feed the context; check whether greedy decoding produces exactly the target's tokens (lm-eval: `is_greedy`), and record their log-likelihood."
+  - t: Exact match
+    d: 1 if every target token is the model's top prediction, else 0.
+  - t: Average
+    d: Accuracy over 5,153 test passages; perplexity over the target words.
+settings:
+  - ["Version", "`lambada_openai` (most papers since GPT-3)"]
+  - ["Shots", "0 (standard); few-shot uses a fill-in-the-blank format"]
+  - ["Cost", "one forward pass per passage — about a minute for a 7B model"]
+  - ["Harness", "lm-evaluation-harness task `lambada_openai`"]
+cmd:
+  lang: bash
+  code: |
+    lm_eval --model hf --model_args pretrained=EleutherAI/pythia-1.4b \
+            --tasks lambada_openai --batch_size 32
+formula:
+  - "\\mathrm{Acc} = \\frac{1}{N}\\sum_{j=1}^{N} \\prod_{t=1}^{|w_j|} \\mathbb{1}\\!\\left[\\arg\\max_{v} p_\\theta(v \\mid c_j, w_{j,<t}) = w_{j,t}\\right]"
+  - "\\mathrm{PPL}_{\\text{target}} = \\exp\\!\\Big(-\\tfrac{1}{N}\\textstyle\\sum_j \\log p_\\theta(w_j \\mid c_j)\\Big)"
+vars:
+  - ["c_j", "the context of passage j"]
+  - ["w_{j,t}", "token t of the target word"]
+metrics:
+  - { n: Accuracy, head: true, d: "Share of passages whose last word is reproduced exactly by greedy decoding.", r: "0–100% · higher" }
+  - { n: Perplexity (target), d: "Uncertainty about the target words only.", r: "≥ 1 · lower" }
+gate:
+  pass: "**Item:** greedy decoding gives exactly the target word. **Model:** above ~60% zero-shot shows working long-range context for a small model; large models exceed 75% zero-shot."
+  fail: "**Item:** any other word. **Model:** a sudden drop between checkpoints often means a broken attention mask, positional encoding or tokenizer change."
+  marks:
+    - { v: 1, l: "2016 baselines (≈ 0%)", k: chance }
+    - { v: 63.2, l: "GPT-2 1.5B zero-shot (2019)", k: gate }
+    - { v: 76.2, l: "GPT-3 175B zero-shot", k: expert }
+    - { v: 89.7, l: "PaLM 540B few-shot", k: sota }
+board:
+  prov: reported
+  src: "GPT-2, GPT-3, PaLM and MT-NLG papers"
+  date: "2019–2022"
+  unit: "%"
+  lo: 0
+  hi: 100
+  tiers:
+    frontier:
+      - ["PaLM 540B", 89.7, "few-shot · PaLM paper, 2022"]
+      - ["Megatron-Turing NLG 530B", 87.2, "few-shot · 2022"]
+      - ["GPT-3 175B", 86.4, "few-shot · GPT-3 paper, 2020"]
+    large: "Not reported for current open models above 150 B; it is used internally during pre-training."
+    medium:
+      - ["Chinchilla 70B", 77.4, "0-shot · Chinchilla paper, 2022"]
+    small:
+      - ["GPT-3 13B", 72.5, "0-shot · GPT-3 paper"]
+      - ["GPT-3 6.7B", 70.3, "0-shot · GPT-3 paper"]
+      - ["GPT-2 1.5B", 63.2, "0-shot · GPT-2 paper"]
+  note: Model cards stopped quoting LAMBADA after 2022; it lives on in pre-training ablation tables (Pythia, OLMo, FineWeb).
+hist:
+  - ["2016-06", 1, "best 2016 model"]
+  - ["2019-02", 63.2, "GPT-2 1.5B (0-shot)"]
+  - ["2020-05", 86.4, "GPT-3 175B (few-shot)"]
+  - ["2022-04", 89.7, "PaLM 540B (few-shot)"]
+takeaways:
+  - >-
+    LAMBADA checks **long-range context in narrative text** with one exact answer: no judge, no prompt tricks.
+  - "Say which copy you used: `lambada_openai` and `lambada_standard` differ by several points."
+  - It is a **pre-training signal**, not a frontier benchmark — useful to spot broken attention or positional encodings, saturated for large models.
+refs:
+  - ["Paperno et al., The LAMBADA dataset (ACL 2016)", "https://arxiv.org/abs/1606.06031"]
+  - ["Brown et al., Language Models are Few-Shot Learners (GPT-3, 2020)", "https://arxiv.org/abs/2005.14165"]
+  - ["Chowdhery et al., PaLM (2022)", "https://arxiv.org/abs/2204.02311"]
+  - ["EleutherAI lambada_openai dataset", "https://huggingface.co/datasets/EleutherAI/lambada_openai"]

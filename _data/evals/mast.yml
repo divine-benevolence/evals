@@ -1,0 +1,101 @@
+slug: mast
+n: 56
+sym: Ms
+name: MAST
+full: "MAST: Multi-Agent System Failure Taxonomy (Why Do Multi-Agent LLM Systems Fail?)"
+dek: A taxonomy of 14 ways multi-agent systems fail, with annotated traces and an LLM annotator to diagnose your own swarm.
+dim: swarm
+stage: swarm
+used: [swarm, deploy]
+family: so
+sub: Failure diagnosis
+year: 2025
+by: Cemri et al. · UC Berkeley
+status: active
+status_s: Active · diagnostic, not a leaderboard
+powers: [team]
+measures: Where and why multi-agent systems break
+format: Annotation of execution traces against 14 failure modes
+items: "14 failure modes in 3 categories · 150+ expert-annotated traces"
+metric: Failure-mode frequencies per system
+metric_s: Failure frequencies
+gate_s: "No critical failure mode on the trace"
+best: "Not ranked — used to compare designs of the same system"
+links:
+  source: { u: "https://github.com/multi-agent-systems-failure-taxonomy/MAST", t: "MAST repository" }
+  paper: { u: "https://arxiv.org/abs/2503.13657", t: "arXiv 2503.13657" }
+overview: |
+  Multi-agent frameworks (ChatDev, MetaGPT, AG2, HyperAgent…) often do **no better than a single agent**. The authors annotated execution traces from several popular systems and derived **MAST**, a taxonomy of **14 failure modes** in three groups: **specification and system design** (disobeying role or task spec, step repetition, losing conversation history, not knowing when to stop), **inter-agent misalignment** (conversation reset, failing to ask for clarification, task derailment, withholding information, ignoring other agents, reasoning–action mismatch), and **task verification** (premature termination, no or incomplete verification, incorrect verification).
+
+  Expert annotators agreed strongly (Cohen's κ ≈ 0.88), and an **LLM-as-annotator** pipeline reproduces their labels well enough to diagnose new systems at scale. MAST is not a leaderboard: it is the **diagnostic** layer of swarm evaluation — run it on your traces to see why the swarm fails.
+why: |
+  Swarm scores alone do not tell you what to fix. MAST turns failed traces into a profile of design problems.
+scope_in:
+  - Diagnosing multi-agent traces in any domain
+scope_out:
+  - Ranking models
+defs:
+  - t: Failure mode
+    d: A recurring way an agent team goes wrong, defined precisely enough to annotate.
+  - t: Cohen's kappa
+    d: Agreement between annotators beyond chance; 0.88 is very high.
+  - t: LLM-as-annotator
+    d: A model prompted with the taxonomy that labels new traces automatically.
+stats:
+  - { v: "14", l: "failure modes" }
+  - { v: "3", l: "categories" }
+  - { v: "7+", l: "multi-agent frameworks studied" }
+  - { v: "0.88", l: "inter-annotator κ" }
+comp:
+  title: Failure modes by category
+  unit: modes
+  parts: [["Inter-agent misalignment", 6], ["Specification & system design", 5], ["Task verification", 3]]
+samples:
+  - t: A diagnosed trace
+    id: illustrative
+    kind: illustrative
+    q: "A coder agent and a tester agent build a chess app. The tester only checks that the code compiles, reports success, and the system stops; the moves are never validated against chess rules."
+    a: "MAST labels: incomplete verification (task verification) and premature termination."
+    ak: Diagnosis
+run:
+  - t: Collect traces
+    d: Run your multi-agent system on its tasks.
+  - t: Annotate
+    d: Experts or the LLM annotator label failure modes per trace.
+  - t: Aggregate
+    d: Frequency of each mode and category.
+  - t: Intervene
+    d: Change roles, topology or verification and re-measure.
+settings:
+  - ["Annotator", "LLM prompted with MAST definitions (validated)"]
+cmd:
+  lang: bash
+  code: |
+    git clone https://github.com/multi-agent-systems-failure-taxonomy/MAST
+    # annotate your traces with the provided LLM annotator script
+formula:
+  - "f_m = \\frac{|\\{\\tau \\in \\mathcal{T} : m \\in \\mathrm{labels}(\\tau)\\}|}{|\\mathcal{T}|}"
+vars:
+  - ["f_m", "share of traces showing failure mode m"]
+metrics:
+  - { n: Failure-mode frequency, head: true, d: "Share of traces with each mode.", r: "0–100% · lower" }
+  - { n: Category shares, d: "Specification vs misalignment vs verification.", r: "0–100%" }
+gate:
+  pass: "**System:** critical modes (missing verification, derailment) rare after changes."
+  fail: "**System:** verification failures dominate — the commonest cause of wrong 'success'."
+  marks: []
+board:
+  prov: reported
+  src: "MAST paper (2025)"
+  date: "2025"
+  unit: "%"
+  tiers:
+    frontier: "MAST is diagnostic: it profiles failures of a given system rather than ranking models."
+    large: Not applicable.
+    medium: Not applicable.
+    small: Not applicable.
+takeaways:
+  - MAST is a **taxonomy of 14 failure modes** for diagnosing multi-agent systems.
+  - Many swarm failures are **design and verification** problems, not model weakness.
+refs:
+  - ["Cemri et al., Why Do Multi-Agent LLM Systems Fail? (2025)", "https://arxiv.org/abs/2503.13657"]

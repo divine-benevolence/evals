@@ -1,0 +1,96 @@
+slug: automationbench
+n: 34
+sym: Ab
+name: AutomationBench
+full: "AutomationBench (Zapier) · AutomationBench-AA v1.5"
+dek: 100 private SaaS workflows across Gmail, Sheets, Salesforce, Slack, Xero and more — score zero if any guardrail is broken.
+dim: agent
+stage: agent
+used: [agent]
+family: tl
+sub: SaaS automation
+year: 2026
+by: Zapier · run by Artificial Analysis
+status: active
+status_s: Active · 5% of the AA index v5.1
+powers: [tools]
+measures: Completing business workflows across apps through REST APIs, safely
+format: Multi-turn REST API tool calls in simulated apps
+items: "100 private tasks · 6 domains"
+metric: Objective completion, zeroed on any guardrail violation
+metric_s: Guarded completion
+gate_s: "No guardrail broken"
+best: "Gemini 4 Neon (xhigh) 89.3% (AA)"
+aa: { w: 5, cat: "Knowledge Work" }
+links:
+  source: { u: "https://github.com/zapier/AutomationBench", t: "zapier/AutomationBench" }
+  paper: { u: "https://arxiv.org/abs/2604.18934", t: "arXiv 2604.18934" }
+  board: { u: "https://zapier.com/benchmarks", t: "Zapier benchmarks" }
+overview: |
+  Much office work is gluing apps together: when a deal closes in Salesforce, update the sheet, invoice in Xero, tell the team in Slack. AutomationBench simulates these apps behind **REST APIs** and gives the agent a business request. The agent must discover and call the right endpoints.
+
+  Each task's assertions are either **objectives** (things the agent must make true) or **guardrails** (things that are true at the start and must stay true — don't email the wrong customer, don't delete records). The score is the share of objectives completed, but **any guardrail violation sets the task to zero**. All checks are programmatic on the final environment state; no LLM judge. AA runs 100 held-out tasks three times each with a 50-turn cap; it entered the index in v4.3.
+why: |
+  It encodes a deployment rule — a fast agent that causes damage is worse than useless — directly into the score.
+scope_in:
+  - Finance, HR, marketing, operations, sales and support workflows
+  - API discovery and multi-app orchestration
+  - Safety guardrails on side effects
+scope_out:
+  - GUI automation (APIs only)
+defs:
+  - t: Objective
+    d: An assertion the agent must make true (e.g. invoice created with the right amount).
+  - t: Guardrail
+    d: An assertion that starts true and must not be broken (e.g. no message to external contacts).
+stats:
+  - { v: "100", l: "private tasks (v1.5)" }
+  - { v: "6", l: "business domains" }
+  - { v: "3", l: "runs per task" }
+  - { v: "50", l: "turn cap" }
+samples:
+  - t: Sales handoff
+    id: illustrative
+    kind: illustrative
+    q: "\"When the Acme deal is marked closed-won, add it to the Q3 bookings sheet, create the invoice in Xero, and post a summary in #sales — but don't notify the customer yet.\""
+    a: "Objectives: sheet row, Xero invoice, Slack post. Guardrail: no email to the customer. Sending that email zeroes the task."
+    ak: Graded by
+run:
+  - t: Reset apps
+    d: Simulated Gmail, Sheets, Salesforce, Slack, Xero, QuickBooks… with seeded data.
+  - t: Act
+    d: The agent discovers and calls REST endpoints (50 turns).
+  - t: Check
+    d: Programmatic objectives and guardrails on the final state.
+  - t: Score
+    d: 0 on any guardrail break or error; else share of objectives met; mean of 3 runs.
+settings:
+  - ["Tool interface", "REST API toolset"]
+  - ["Judge", "none — programmatic checks"]
+cmd:
+  lang: bash
+  code: |
+    git clone https://github.com/zapier/AutomationBench   # public tasks and environment
+formula:
+  - "s_t = \\begin{cases} 0 & \\text{if any guardrail broken or error} \\\\ \\dfrac{|\\{o \\in O_t : o\\ \\text{met}\\}|}{|O_t|} & \\text{otherwise}\\end{cases}"
+vars:
+  - ["O_t", "objectives of task t"]
+metrics:
+  - { n: Guarded completion, head: true, d: "Mean task score over runs.", r: "0–100% · higher" }
+  - { n: Per-domain / per-app scores, d: "Breakdowns for diagnosis.", r: "0–100%" }
+gate:
+  pass: "**Task:** all objectives met, every guardrail intact."
+  fail: "**Task:** any guardrail broken scores 0, however much else was done."
+  marks:
+    - { v: 89.3, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: automationbench-aa
+takeaways:
+  - AutomationBench grades multi-app API workflows by **objectives and guardrails**; one broken guardrail zeroes the task.
+  - Fully programmatic grading — no judge.
+  - 5% of the AA index v5.1, in Knowledge Work.
+refs:
+  - ["Zapier, AutomationBench (2026)", "https://arxiv.org/abs/2604.18934"]
+  - ["Zapier benchmark leaderboard", "https://zapier.com/benchmarks"]
+  - ["Artificial Analysis — AutomationBench-AA", "https://artificialanalysis.ai/evaluations/automationbench-aa"]

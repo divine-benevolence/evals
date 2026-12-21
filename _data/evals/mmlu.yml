@@ -1,0 +1,171 @@
+slug: mmlu
+n: 5
+sym: Mm
+name: MMLU
+full: "Measuring Massive Multitask Language Understanding"
+dek: 14,000 four-option exam questions across 57 subjects, from high-school maths to professional law — the benchmark that defined "knowledge" for a model generation.
+dim: llm
+stage: pre
+used: [pre, mid, post]
+family: kn
+sub: Knowledge
+year: 2020
+by: Hendrycks et al. · UC Berkeley
+status: saturated
+status_s: Saturated (~92%) · superseded by MMLU-Pro
+powers: [write, reason]
+measures: Breadth of academic and professional knowledge
+format: 4-option multiple choice, 5-shot
+items: "14,042 test questions · 57 subjects"
+metric: Accuracy (macro over subjects or micro over questions)
+metric_s: acc 5-shot
+gate_s: "≈ 89.8% expert est.; ~93% ceiling"
+best: "o1 92.3% (OpenAI, 2024) — ceiling ≈ 93% because of flawed questions"
+links:
+  source: { u: "https://github.com/hendrycks/test", t: "hendrycks/test" }
+  paper: { u: "https://arxiv.org/abs/2009.03300", t: "arXiv 2009.03300 · ICLR 2021" }
+  data: { u: "https://huggingface.co/datasets/cais/mmlu", t: "cais/mmlu" }
+  board: { u: "https://crfm.stanford.edu/helm/mmlu/latest/", t: "HELM MMLU" }
+overview: |
+  MMLU collects multiple-choice questions written for real exams and courses — GRE, USMLE, AP tests, bar exam prep, undergraduate textbooks — in **57 subjects** grouped into STEM, humanities, social sciences and "other" (medicine, business, misc.). Each question has four options. The standard setup gives the model five solved examples from the same subject and asks it to pick a letter.
+
+  When it appeared in 2020, GPT-3 scored 43.9% — barely above chance on many subjects. By 2024 frontier models passed 90%, and studies found that several percent of the questions themselves are wrong. MMLU is now a **base-model knowledge check** used during pre-training and a regression test after post-training, while frontier comparisons moved to MMLU-Pro, GPQA and HLE.
+why: |
+  For four years MMLU was the single number on every model card, and it is still the most common way to compare **base** models of different sizes. Its subjects also make it a cheap probe of *which* knowledge a data mix adds: a jump in professional medicine after adding PubMed is visible in a day.
+scope_in:
+  - Recall of facts and concepts across 57 subjects
+  - Short reasoning chains (one or two steps)
+  - The letter-answer format, which base models can do few-shot
+scope_out:
+  - Multi-step reasoning a specialist would need minutes for
+  - Free-form answers, explanations or calibration
+  - Any knowledge newer than 2020
+defs:
+  - t: Multiple-choice by log-likelihood
+    s: base models
+    d: The model sees the question and options, then "Answer:". Compare the probabilities of the next tokens " A", " B", " C", " D" and take the most likely. No text is generated.
+  - t: Multiple-choice by generation
+    s: chat models
+    d: The model writes an answer (often after reasoning) and a regex extracts the letter. Reasoning models are scored this way, usually 0-shot with chain of thought.
+  - t: 5-shot
+    d: Five solved questions from the subject's `dev` split are placed before the test question. The original paper and most base-model reports use 5-shot.
+  - t: Macro vs micro average
+    d: "**Macro**: average the 57 subject accuracies, so each subject counts equally. **Micro**: average over all 14,042 questions, so big subjects count more. They differ by up to ~1 point; say which."
+  - t: Contamination
+    d: Test questions that appeared in the training data. MMLU has been on the web since 2020, so every recent model has probably seen some of it.
+  - t: Label noise
+    s: MMLU-Redux
+    d: A 2024 re-annotation of 5,700 questions found errors (wrong key, unclear or multiple correct answers) in about 6.5% overall and over half of one subject (virology).
+stats:
+  - { v: "14,042", l: "test questions — the reported number" }
+  - { v: "1,531", l: "validation questions" }
+  - { v: "285", l: "dev questions (5 per subject, for shots)" }
+  - { v: "57", l: "subjects in 4 groups" }
+  - { v: "4", l: "options; chance = 25%" }
+  - { v: "~6.5%", l: "questions with errors (MMLU-Redux)" }
+comp:
+  title: Test questions by subject group
+  cap: Approximate counts of the 14,042 test questions in the paper's four groups. The largest single subject is professional law (1,534 questions).
+  unit: questions
+  parts: [["Humanities (13 subjects)", 4705], ["Other: medicine, business… (14)", 3242], ["Social sciences (12)", 3077], ["STEM (18)", 3018]]
+samples_intro: Real test items from the dataset on Hugging Face (`cais/mmlu`). The highlighted option is the key.
+samples:
+  - t: Abstract algebra
+    id: test · abstract_algebra · 1st item
+    kind: real
+    q: "Find the degree for the given field extension Q(sqrt(2), sqrt(3), sqrt(18)) over Q."
+    ch: ["0", "4", "2", "6"]
+    ok: 1
+    a: "B — 4. √18 = 3√2 adds nothing new, and Q(√2, √3) has degree 2 × 2 = 4."
+  - t: Abstract algebra
+    id: test · abstract_algebra · 2nd item
+    kind: real
+    q: "Let p = (1, 2, 5, 4)(2, 3) in S_5 . Find the index of <p> in S_5."
+    ch: ["8", "2", "24", "120"]
+    ok: 2
+    a: "C — 24. p is a 5-cycle, so ⟨p⟩ has order 5 and index 120 / 5 = 24."
+run:
+  - t: Build the prompt
+    d: '"The following are multiple choice questions (with answers) about abstract algebra." then five dev examples, each ending "Answer: X", then the test question ending "Answer:".'
+  - t: Read the answer
+    d: "**Log-likelihood:** compare p(\" A\")…p(\" D\") at the next position. **Generation:** let the model reason, then extract the last `Answer: X` with a regex."
+  - t: Score each question
+    d: 1 if the chosen letter equals the key, else 0.
+  - t: Aggregate
+    d: Average per subject, then macro-average over the 57 subjects (or micro-average over all questions — state which).
+  - t: Report with context
+    d: Shots, prompt template, log-likelihood vs generation, and chat template on/off all move the number by 1–5 points.
+settings:
+  - ["Split", "test (14,042); shots from dev"]
+  - ["Shots", "5 (base models) · 0 with chain of thought (reasoning models)"]
+  - ["Decoding", "none (log-likelihood) or greedy / temperature 0 generation"]
+  - ["Cost", "one forward pass per question (log-likelihood): minutes for a 7B model"]
+  - ["Harness", "lm-evaluation-harness `mmlu`; HELM; OpenAI simple-evals (0-shot CoT)"]
+cmd:
+  lang: bash
+  code: |
+    lm_eval --model hf --model_args pretrained=Qwen/Qwen2.5-7B \
+            --tasks mmlu --num_fewshot 5 --batch_size 8
+formula:
+  - "\\hat{y}_j = \\arg\\max_{\\ell \\in \\{A,B,C,D\\}} \\; p_\\theta\\!\\left(\\ell \\mid \\text{5 shots},\\, q_j\\right)"
+  - "\\mathrm{Acc}_{\\text{macro}} = \\frac{1}{57} \\sum_{s=1}^{57} \\frac{1}{|Q_s|} \\sum_{j \\in Q_s} \\mathbb{1}\\!\\left[\\hat{y}_j = y_j\\right]"
+vars:
+  - ["q_j", "test question j with its four options"]
+  - ["Q_s", "the test questions of subject s"]
+  - ["y_j", "the answer key"]
+metrics:
+  - { n: Accuracy (macro), head: true, d: "Mean of per-subject accuracies — the paper's headline.", r: "0–100% · higher" }
+  - { n: Accuracy (micro), d: "Fraction of all questions correct. What most harnesses print as `acc`.", r: "0–100% · higher" }
+  - { n: Per-group accuracy, d: "STEM, humanities, social sciences, other — shows where knowledge is missing.", r: "0–100% · higher" }
+gate:
+  intro: There is no official pass mark. The paper estimated what experts in each field would score; label noise sets the effective ceiling.
+  pass: "**Item:** the chosen letter equals the key. **Model:** in pre-training, above ~60% shows real knowledge for a small model; above **~89.8%** (the paper's expert estimate) a model is at expert level across the board."
+  fail: "**Item:** any other letter, or no letter extracted. **Model:** below ~30% is chance plus noise; above ~93% the remaining 'errors' are mostly the dataset's own mistakes, so gains there mean nothing."
+  marks:
+    - { v: 25, l: "chance", k: chance }
+    - { v: 34.5, l: "non-expert crowd workers", k: gate }
+    - { v: 43.9, l: "GPT-3, 5-shot (2020)", k: gate }
+    - { v: 89.8, l: "expert-level estimate", k: human }
+    - { v: 93, l: "≈ ceiling set by label errors", k: sat }
+board:
+  prov: reported
+  src: "vendor model cards & tech reports"
+  date: "last widely reported 2024–2025"
+  unit: "%"
+  lo: 0
+  hi: 100
+  tiers:
+    frontier:
+      - ["o1", 92.3, "0-shot · OpenAI, Sep 2024"]
+      - ["DeepSeek-R1", 90.8, "DeepSeek-R1 report, Jan 2025"]
+      - ["GPT-4.1", 90.2, "OpenAI, Apr 2025"]
+    large:
+      - ["DeepSeek-R1 (671B)", 90.8, "open weights"]
+      - ["Llama 3.1 405B Instruct", 88.6, "0-shot CoT · Llama 3 paper"]
+    medium:
+      - ["Llama 3.1 70B Instruct", 86.0, "0-shot CoT · Llama 3 paper"]
+    small:
+      - ["Phi-4 (14B)", 84.8, "Phi-4 report, Dec 2024"]
+      - ["Gemma 2 27B (base)", 75.2, "5-shot · Gemma 2 report"]
+      - ["Llama 3.1 8B Instruct", 73.0, "0-shot CoT · Llama 3 paper"]
+  note: Artificial Analysis never used MMLU; it ran MMLU-Pro instead (see that card). Vendor numbers mix 5-shot and 0-shot chain-of-thought — compare within a source.
+hist:
+  - ["2020-09", 43.9, "GPT-3 175B (5-shot)"]
+  - ["2021-12", 60.0, "Gopher 280B"]
+  - ["2022-03", 67.6, "Chinchilla 70B"]
+  - ["2022-10", 75.2, "Flan-PaLM 540B"]
+  - ["2023-03", 86.4, "GPT-4"]
+  - ["2023-12", 90.0, "Gemini Ultra (CoT@32)"]
+  - ["2024-09", 92.3, "o1"]
+takeaways:
+  - MMLU measures **breadth of knowledge** with short questions; it does not measure deep reasoning, and its 2020 content is thoroughly contaminated.
+  - The number depends on **shots, prompt template, log-likelihood vs generation and averaging**; a 2–5 point spread between harnesses for the same model is normal.
+  - "It is **saturated**: about 6.5% of items are flawed, so scores above ~92% are at the noise ceiling. Use MMLU-Pro or GPQA to separate frontier models."
+  - It remains the best-understood **base-model** knowledge probe during pre-training, especially per subject, and a useful regression check after fine-tuning or quantisation.
+refs:
+  - ["Hendrycks et al., Measuring Massive Multitask Language Understanding (ICLR 2021)", "https://arxiv.org/abs/2009.03300"]
+  - ["Gema et al., Are We Done with MMLU? (MMLU-Redux, 2024)", "https://arxiv.org/abs/2406.04127"]
+  - ["Dataset on Hugging Face (cais/mmlu)", "https://huggingface.co/datasets/cais/mmlu"]
+  - ["Stanford HELM MMLU leaderboard", "https://crfm.stanford.edu/helm/mmlu/latest/"]
+  - ["OpenAI, Learning to reason with LLMs (o1, 2024)", "https://openai.com/index/learning-to-reason-with-llms/"]
+  - ["Meta, The Llama 3 Herd of Models (2024)", "https://arxiv.org/abs/2407.21783"]

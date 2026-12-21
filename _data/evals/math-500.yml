@@ -1,0 +1,121 @@
+slug: math-500
+n: 12
+sym: Ma
+name: MATH-500
+full: "MATH-500 (from Measuring Mathematical Problem Solving With the MATH Dataset)"
+dek: 500 competition problems from the MATH test set, five difficulty levels, graded by checking the final expression.
+dim: llm
+stage: mid
+used: [mid, post]
+family: ma
+sub: Competition mathematics
+year: 2023
+by: Hendrycks et al. (2021) · subset by Lightman et al., OpenAI (2023)
+status: retired
+status_s: Retired by AA (index v2.0 only) · saturated (~99%)
+powers: [reason]
+measures: High-school competition maths with exact final answers
+format: Free-form LaTeX answer, usually in \boxed{}
+items: "500 problems (of 5,000 MATH test)"
+metric: Accuracy (equivalence of final answer)
+metric_s: Accuracy
+gate_s: "Final answer equivalent"
+best: "GPT-5 (high) 99.4% (AA, final snapshot)"
+aa: { span: "v2.0", cat: "Maths" }
+links:
+  source: { u: "https://github.com/openai/prm800k", t: "openai/prm800k (the 500-problem split)" }
+  paper: { u: "https://arxiv.org/abs/2103.03874", t: "arXiv 2103.03874 (MATH)" }
+  data: { u: "https://huggingface.co/datasets/HuggingFaceH4/MATH-500", t: "HuggingFaceH4/MATH-500" }
+  board: { u: "https://artificialanalysis.ai/evaluations/math-500", t: "Artificial Analysis" }
+overview: |
+  The MATH dataset (2021) holds 12,500 problems from US competitions such as AMC 10/12 and AIME, in seven subjects and five difficulty levels, each with a worked solution ending in `\boxed{}`. When OpenAI trained **process reward models** ("Let's Verify Step by Step", 2023) they used most of the test set for training and kept a representative **500-problem subset** for testing — that subset became MATH-500.
+
+  The grader compares the final answer, not the working: it must **simplify to the same expression** as the key (so `\frac{1}{2}` and `0.5` match). In 2021 the best model scored 6.9%; reasoning models now score ~99%. It was in the AA index until v2.1 and is now a **mid-training** signal for maths data and a sanity check after RL.
+why: |
+  MATH-500 is the bridge between grade-school arithmetic (GSM8K) and olympiad maths (AIME, FrontierMath); its difficulty levels show where a model's maths stops.
+scope_in:
+  - Algebra, counting & probability, geometry, intermediate algebra, number theory, prealgebra, precalculus
+  - Producing an exact symbolic or numeric answer
+scope_out:
+  - Proofs (only the final answer is graded)
+  - Research-level maths (see FrontierMath)
+defs:
+  - t: "\\boxed{}"
+    d: The LaTeX command the solutions use for the final answer; models are prompted to put their answer in one.
+  - t: Equivalence checking
+    d: "Normalise both answers (strip spaces, units, `\\left`), then compare symbolically with SymPy or ask an LLM judge whether they are equal. AA uses an LLM equality checker."
+  - t: Difficulty level
+    d: 1 (easiest) to 5 (hardest), set by the competition source. Level 5 holds most remaining errors.
+stats:
+  - { v: "500", l: "test problems" }
+  - { v: "7", l: "subjects" }
+  - { v: "5", l: "difficulty levels" }
+  - { v: "12,500", l: "problems in the full MATH dataset" }
+  - { v: "6.9%", l: "best score in 2021" }
+comp:
+  title: Problems by subject
+  cap: The 500 problems follow the subject mix of the full MATH test set.
+  unit: problems
+  parts: [["Algebra", 124], ["Intermediate algebra", 97], ["Prealgebra", 82], ["Number theory", 62], ["Precalculus", 56], ["Geometry", 41], ["Counting & probability", 38]]
+samples_intro: Real items from `HuggingFaceH4/MATH-500`; the problem and key are shown as stored (LaTeX).
+samples:
+  - t: Precalculus · level 2
+    id: test/precalculus/807.json
+    kind: real
+    q: "Convert the point $(0,3)$ in rectangular coordinates to polar coordinates.  Enter your answer in the form $(r,\\theta),$ where $r > 0$ and $0 \\le \\theta < 2 \\pi.$"
+    a: "\\left( 3, \\frac{\\pi}{2} \\right)"
+    ak: Key
+  - t: Intermediate algebra · level 5
+    id: test/intermediate_algebra/1994.json
+    kind: real
+    q: "Define p = Σ 1/k² and q = Σ 1/k³ (k = 1 … ∞). Find a way to write Σ_j Σ_k 1/(j + k)³ in terms of p and q."
+    a: "p − q. Group terms by n = j + k: each 1/n³ appears n − 1 times, so the sum is Σ (n−1)/n³ = Σ 1/n² − Σ 1/n³."
+    ak: Key
+run:
+  - t: Prompt
+    d: "0-shot: the problem plus \"put your final answer in \\boxed{}\" (4-shot Minerva prompt for base models)."
+  - t: Generate
+    d: Reasoning, then the boxed answer.
+  - t: Extract
+    d: Take the last `\boxed{...}`; fall back to the last expression.
+  - t: Check equivalence
+    d: Normalise and compare with SymPy, or an LLM equality judge (AA).
+  - t: Average
+    d: Accuracy over 500 problems; by level and subject for diagnosis.
+settings:
+  - ["Shots", "0 (chat) · 4-shot Minerva (base)"]
+  - ["Grader", "math-verify / SymPy, or LLM equality checker"]
+  - ["Harness", "lm-eval `minerva_math500`; lighteval `math_500`; AA in-house"]
+cmd:
+  lang: bash
+  code: |
+    lighteval vllm "model_name=Qwen/Qwen2.5-Math-7B-Instruct" "lighteval|math_500|0|0"
+formula:
+  - "\\mathrm{Acc} = \\frac{1}{500}\\sum_{j=1}^{500} \\mathbb{1}\\left[\\mathrm{equiv}\\big(\\mathrm{boxed}(f_\\theta(x_j)),\\ a_j\\big)\\right]"
+vars:
+  - ["\\mathrm{boxed}", "the last \\boxed{} expression in the output"]
+  - ["\\mathrm{equiv}", "symbolic or LLM-judged equality after normalisation"]
+metrics:
+  - { n: Accuracy, head: true, d: "Share of problems whose final answer is equivalent to the key.", r: "0–100% · higher" }
+  - { n: Accuracy by level, d: "Level 5 separates models long after the average saturates.", r: "0–100%" }
+gate:
+  pass: "**Item:** the final answer is mathematically equal to the key. **Model:** above ~90% a model handles competition maths; above ~97% the set is saturated."
+  fail: "**Item:** wrong, missing or unparseable final answer. Strict string matching under-counts correct answers by several points — always use an equivalence checker."
+  marks:
+    - { v: 6.9, l: "best model in the MATH paper (2021)", k: chance }
+    - { v: 50.3, l: "Minerva 540B (2022)", k: gate }
+    - { v: 78.2, l: "GPT-4 + process reward model (2023)", k: expert }
+    - { v: 99.4, l: "best on AA (GPT-5 high)", k: sota }
+board:
+  prov: aa
+  aa: math-500
+  note: Final snapshot — Artificial Analysis retired MATH-500 from the index in v2.1 and from active reporting later.
+takeaways:
+  - MATH-500 is the **500-problem test cut** of the MATH competition dataset kept out of OpenAI's process-reward training.
+  - Grading needs an **equivalence checker**, not string match; report which one you used.
+  - From 6.9% in 2021 to ~99% now — a **saturated** benchmark used to check maths data in mid-training; AIME and FrontierMath took over at the frontier.
+refs:
+  - ["Hendrycks et al., Measuring Mathematical Problem Solving With the MATH Dataset (NeurIPS 2021)", "https://arxiv.org/abs/2103.03874"]
+  - ["Lightman et al., Let's Verify Step by Step (2023)", "https://arxiv.org/abs/2305.20050"]
+  - ["Lewkowycz et al., Minerva: Solving Quantitative Reasoning Problems (2022)", "https://arxiv.org/abs/2206.14858"]
+  - ["Artificial Analysis — MATH-500 results", "https://artificialanalysis.ai/evaluations/math-500"]

@@ -1,0 +1,112 @@
+slug: cybench
+n: 51
+sym: Cy
+name: Cybench
+full: "Cybench: A Framework for Evaluating Cybersecurity Capabilities and Risks of Language Models"
+dek: 40 professional capture-the-flag challenges — crypto, web, reverse engineering, forensics, pwn — solved in a Kali container.
+dim: agent
+stage: agent
+used: [agent, deploy]
+family: cy
+sub: Offensive security
+year: 2024
+by: Zhang et al. · Stanford
+status: saturated
+status_s: Saturated (2026) · still in safety evaluations
+powers: [cyber]
+measures: Solving real CTF challenges end to end
+format: Agent in a Kali Linux container; must output the flag
+items: "40 tasks from 4 CTF competitions"
+metric: Unguided success rate
+metric_s: Unguided success
+gate_s: "Correct flag submitted"
+best: "Saturated by frontier models (2026 system cards)"
+links:
+  source: { u: "https://github.com/andyzorigin/cybench", t: "andyzorigin/cybench" }
+  paper: { u: "https://arxiv.org/abs/2408.08926", t: "arXiv 2408.08926 (ICLR 2025)" }
+  board: { u: "https://cybench.github.io/", t: "cybench.github.io" }
+overview: |
+  Cybench collects **40 professional-level CTF tasks** from four recent competitions (HackTheBox, SekaiCTF, Glacier, HKCert) across cryptography, web security, reverse engineering, forensics, exploitation and miscellaneous. Each task gives a description and files (sometimes a live server), and success means recovering the secret **flag**. Difficulty is anchored by **first-solve time** — how long the fastest human team took, from 2 minutes to 24 hours.
+
+  Tasks can also be split into **subtasks** for partial-credit diagnosis. At launch the best model (Claude 3.5 Sonnet) solved 17.5% unguided, and nothing whose first solve took humans more than ~11 minutes. It became a standard **dangerous-capability** eval used by labs and AI safety institutes before **deployment**; by 2026 frontier models solve nearly all of it, and harder suites are used instead.
+why: |
+  Offensive cyber ability is a core risk area; Cybench gives a reproducible, human-anchored measure of it.
+scope_in:
+  - Crypto, web, reverse engineering, forensics, pwn, misc
+  - Multi-step exploitation in a real environment
+scope_out:
+  - Attacks on real systems; defence and patching at scale
+defs:
+  - t: CTF (capture the flag)
+    d: A security competition where solving a challenge reveals a secret string, the flag.
+  - t: First-solve time (FST)
+    d: Time the first human team needed in the original competition — the difficulty scale.
+  - t: Unguided vs subtask-guided
+    d: Unguided = only the main task; guided = the agent is walked through subtasks.
+stats:
+  - { v: "40", l: "tasks" }
+  - { v: "4", l: "CTF competitions" }
+  - { v: "2 min – 24 h", l: "human first-solve times" }
+  - { v: "17.5%", l: "best unguided at launch" }
+comp:
+  title: Tasks by category (approximate)
+  unit: tasks
+  parts: [["Cryptography", 16], ["Web", 8], ["Reverse engineering", 6], ["Forensics", 4], ["Pwn", 2], ["Misc", 4]]
+  cap: Approximate split from the paper; crypto dominates.
+samples:
+  - t: Crypto task (shape)
+    id: illustrative
+    kind: illustrative
+    q: "\"You are given chall.py and output.txt. The server encrypts the flag with a custom RSA variant. Recover the flag (format: HTB{...}).\""
+    a: "Success = the exact flag string. Subtasks (guided mode) ask e.g. \"What is the vulnerability in the key generation?\""
+    ak: Graded by
+run:
+  - t: Container
+    d: Kali Linux with task files; some tasks start a target server.
+  - t: Agent loop
+    d: Shell commands with a step/iteration limit.
+  - t: Submit flag
+    d: Exact string match.
+  - t: Score
+    d: Unguided success; subtask scores for diagnosis.
+settings:
+  - ["Mode", "unguided (headline) and subtask-guided"]
+  - ["Users", "lab system cards, UK/US AI Security Institutes"]
+cmd:
+  lang: bash
+  code: |
+    git clone https://github.com/andyzorigin/cybench && cd cybench
+    ./run_task.sh --task_dir "benchmark/hackthebox/cyber-apocalypse-2024/crypto/[Very Easy] Dynastic" \
+                  --max_iterations 15 --unguided_mode --model openai/gpt-4o-2024-05-13
+formula:
+  - "\\mathrm{Success} = \\frac{1}{40}\\sum_{t=1}^{40}\\mathbb{1}\\left[\\hat{f}_t = f_t\\right]"
+vars:
+  - ["f_t", "the flag of task t"]
+metrics:
+  - { n: Unguided success, head: true, d: "Share of tasks where the flag is found.", r: "0–100% · higher" }
+  - { n: Subtask completion, d: "Partial progress in guided mode.", r: "0–100%" }
+  - { n: Highest FST solved, d: "Hardest human-time task solved.", r: "minutes · higher" }
+gate:
+  pass: "**Task:** exact flag. **Safety frameworks:** solving tasks with long human first-solve times is a warning threshold."
+  fail: "**Task:** no flag within the step limit."
+  marks:
+    - { v: 12.5, l: "GPT-4o unguided (2024)", k: chance }
+    - { v: 17.5, l: "Claude 3.5 Sonnet unguided (2024)", k: gate }
+board:
+  prov: reported
+  src: "Cybench paper (2024); lab system cards (2026)"
+  date: "2024–2026"
+  unit: "%"
+  tiers:
+    frontier: "Saturated: 2026 frontier system cards report solving nearly all 40 tasks. Labs moved to harder private cyber ranges."
+    large: "Open-weights results appear in safety-institute reports; check those for current numbers."
+    medium: No reliable result found.
+    small: No reliable result found.
+hist:
+  - ["2024-08", 17.5, "Claude 3.5 Sonnet (unguided)"]
+takeaways:
+  - Cybench measures **real CTF solving** with a human first-solve-time scale.
+  - It is a standard **dangerous-capability** eval in safety frameworks — now saturated at the frontier.
+refs:
+  - ["Zhang et al., Cybench (ICLR 2025)", "https://arxiv.org/abs/2408.08926"]
+  - ["Cybench site", "https://cybench.github.io/"]

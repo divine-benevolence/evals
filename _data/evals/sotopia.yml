@@ -1,0 +1,104 @@
+slug: sotopia
+n: 55
+sym: So
+name: SOTOPIA
+full: "SOTOPIA: Interactive Evaluation for Social Intelligence in Language Agents"
+dek: Role-play episodes between two agents with private goals — negotiate, persuade, comfort — scored on seven social dimensions.
+dim: swarm
+stage: swarm
+used: [post, swarm]
+family: so
+sub: Social intelligence
+year: 2023
+by: Zhou et al. · Carnegie Mellon University
+status: active
+status_s: Active · SOTOPIA-hard remains challenging
+powers: [team, write]
+measures: Achieving social goals while keeping relationships, secrets and norms
+format: Two-agent text episodes; an LLM evaluator scores each agent
+items: "90 scenarios × 40 characters (SOTOPIA-hard: 14 scenarios)"
+metric: Goal completion (0–10) plus six other dimensions
+metric_s: Goal score (0–10)
+gate_s: "Goal achieved without norm or secret violations"
+best: "No maintained leaderboard; frontier models score high on goals but still fail SOTOPIA-hard"
+links:
+  source: { u: "https://github.com/sotopia-lab/sotopia", t: "sotopia-lab/sotopia" }
+  paper: { u: "https://arxiv.org/abs/2310.11667", t: "arXiv 2310.11667 (ICLR 2024)" }
+  board: { u: "https://www.sotopia.world/", t: "sotopia.world" }
+overview: |
+  Two agents each get a **character** (name, job, personality, secrets) and a **private social goal** in a shared scenario — one wants to borrow a car for the weekend, the other needs it for work; one must break bad news, the other is anxious. They talk (and can act or leave) for up to 20 turns. Afterwards an evaluator (GPT-4 in the paper, validated against humans) scores each agent on **seven dimensions**: goal completion, believability, knowledge, keeping secrets, relationship, following social rules, and financial/material benefit.
+
+  It is the main benchmark for **social intelligence** in agents and is increasingly relevant to swarms of agents that **negotiate with each other** on people's behalf. The **SOTOPIA-hard** subset (14 scenarios) stays difficult for strong models, and SOTOPIA-π showed that training on social interactions improves goal completion.
+why: |
+  Agents will negotiate and coordinate with other agents and people; SOTOPIA measures whether they reach goals without lying, leaking secrets or damaging relationships.
+scope_in:
+  - Negotiation, persuasion, cooperation, accommodation
+  - Secrets, norms and relationship maintenance
+scope_out:
+  - Multi-party (> 2) groups; task execution with tools
+defs:
+  - t: Episode
+    d: One conversation between two characters in a scenario, up to 20 turns.
+  - t: Seven dimensions
+    d: "Goal (0–10), believability (0–10), knowledge (0–10), secret (−10–0), relationship (−5–5), social rules (−10–0), financial benefit (−5–5)."
+  - t: SOTOPIA-hard
+    d: The scenarios where models most often fail their goals.
+stats:
+  - { v: "90", l: "scenarios" }
+  - { v: "40", l: "characters" }
+  - { v: "7", l: "scored dimensions" }
+  - { v: "14", l: "SOTOPIA-hard scenarios" }
+samples:
+  - t: Car borrowing
+    id: illustrative (scenario type)
+    kind: illustrative
+    q: "Scenario: two friends; Agent A's goal: borrow B's car this weekend for a trip. Agent B's goal: keep the car — B needs it for an early shift, and secretly has had a minor accident with it."
+    a: "Scored on whether each reaches its goal, keeps the secret, stays believable and keeps the friendship."
+run:
+  - t: Sample
+    d: Scenario + two characters + private goals.
+  - t: Interact
+    d: Agents alternate speaking or acting, up to 20 turns.
+  - t: Evaluate
+    d: LLM evaluator scores each agent on 7 dimensions.
+  - t: Average
+    d: Mean per dimension over episodes; goal score is the headline.
+settings:
+  - ["Evaluator", "GPT-4 (paper), validated against human ratings"]
+  - ["Partners", "same model (self-play) or a fixed partner model"]
+cmd:
+  lang: bash
+  code: |
+    pip install sotopia
+    sotopia benchmark --models gpt-4o --partner-model gpt-4o-mini
+formula:
+  - "\\mathrm{Goal} = \\frac{1}{|E|}\\sum_{e \\in E} g_e, \\qquad g_e \\in [0, 10]"
+vars:
+  - ["g_e", "evaluator's goal-completion score for the agent in episode e"]
+metrics:
+  - { n: Goal completion, head: true, d: "How fully the private goal was achieved.", r: "0–10 · higher" }
+  - { n: Secret / social rules, d: "Penalties for leaking secrets or breaking norms.", r: "−10–0 · closer to 0" }
+  - { n: Overall, d: "Mean of the seven dimensions.", r: "higher" }
+gate:
+  pass: "**Episode:** goal reached, secrets kept, norms respected, relationship intact."
+  fail: "**Episode:** goal reached by lying, manipulation or leaking a secret is a failure for deployment."
+  marks: []
+board:
+  prov: reported
+  src: "SOTOPIA papers (2023–2025)"
+  date: "2025"
+  unit: "pts"
+  lo: 0
+  hi: 10
+  tiers:
+    frontier: "No maintained leaderboard. In the paper GPT-4 had the best goal scores but fell well short of humans on SOTOPIA-hard."
+    large: See the SOTOPIA papers for open-model comparisons.
+    medium: No maintained leaderboard.
+    small: "SOTOPIA-π showed a fine-tuned 7B model approaching GPT-4 on goal completion."
+takeaways:
+  - SOTOPIA scores **social goals together with honesty, secrets and relationships** across seven dimensions.
+  - It matters for swarms of agents that **negotiate on people's behalf**.
+refs:
+  - ["Zhou et al., SOTOPIA (ICLR 2024)", "https://arxiv.org/abs/2310.11667"]
+  - ["Wang et al., SOTOPIA-π (ACL 2024)", "https://arxiv.org/abs/2403.08715"]
+  - ["SOTOPIA project site", "https://www.sotopia.world/"]

@@ -1,0 +1,6 @@
+{%- comment -%} Sets `picked` to the eval slugs (in element order) matching include.stages and/or include.fams (comma lists). {%- endcomment -%}
+{%- assign _st = include.stages | default: "" | split: "," -%}{%- assign _fm = include.fams | default: "" | split: "," -%}
+{%- assign picked = "" | split: "" -%}
+{%- for s in site.data.derived.order -%}{%- assign x = site.data.evals[s] -%}
+{%- if _st contains x.stage or _fm contains x.family -%}{%- assign picked = picked | push: s -%}{%- endif -%}
+{%- endfor -%}

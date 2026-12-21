@@ -1,0 +1,113 @@
+slug: global-mmlu-lite
+n: 8
+sym: Gm
+name: Global-MMLU-Lite
+full: "Global MMLU: Understanding and Addressing Cultural and Linguistic Biases in Multilingual Evaluation"
+dek: MMLU translated by humans into 42 languages and labelled for cultural bias; the Lite cut has 400 balanced questions per language.
+dim: llm
+stage: mid
+used: [mid, post, deploy]
+family: kn
+sub: Multilingual knowledge
+year: 2024
+by: Singh et al. · Cohere For AI & partners
+status: active
+status_s: Active · powers the AA Multilingual Index
+powers: [write, reason]
+measures: Knowledge across languages, with culturally sensitive and agnostic splits
+format: 4-option multiple choice
+items: "~6,000 used by AA (~400 × 15 languages)"
+metric: Accuracy, averaged over languages
+metric_s: Accuracy (avg over languages)
+gate_s: "Letter = key"
+best: "Gemini 3.1 Pro Preview 93.2% (AA)"
+links:
+  source: { u: "https://huggingface.co/datasets/CohereLabs/Global-MMLU-Lite", t: "CohereLabs/Global-MMLU-Lite" }
+  paper: { u: "https://arxiv.org/abs/2412.03304", t: "arXiv 2412.03304 (ACL 2025)" }
+  data: { u: "https://huggingface.co/datasets/CohereLabs/Global-MMLU", t: "Global-MMLU (full, 42 languages)" }
+  board: { u: "https://artificialanalysis.ai/evaluations/global-mmlu-lite", t: "Artificial Analysis" }
+overview: |
+  Machine-translating MMLU into other languages carries over its **Western-centric content**: the authors found that 28% of MMLU questions need culturally specific knowledge, and 84.9% of the geographic ones are about North America or Europe. Global-MMLU fixes the translations with professional and community annotators in 42 languages, and labels every question **culturally sensitive (CS)** or **culturally agnostic (CA)**.
+
+  **Lite** is a balanced 400-question cut per language (200 CS + 200 CA) in 15–18 languages, cheap enough to run on every release. Artificial Analysis uses it for its Multilingual Index. It is used at **mid-training**, when the multilingual data mix is tuned, and before **deployment** in a new market.
+why: |
+  A model's English score says little about its Hindi or Swahili. Global-MMLU-Lite reports both a per-language score and a CS/CA split, which shows whether a model is weaker in a language or only on culture-specific content.
+scope_in:
+  - Knowledge and reasoning in 15+ languages
+  - Cultural bias (CS vs CA split)
+scope_out:
+  - Generation quality, fluency or dialogue in each language
+  - Low-resource languages beyond the 42 of the full set
+defs:
+  - t: Culturally sensitive (CS)
+    d: Needs knowledge tied to a region, culture or dialect (e.g. US law, a regional landmark).
+  - t: Culturally agnostic (CA)
+    d: Answerable the same way anywhere (most maths and physics).
+  - t: Macro average over languages
+    d: Each language counts equally, so a model cannot hide a weak language behind a strong English score.
+stats:
+  - { v: "42", l: "languages in full Global-MMLU" }
+  - { v: "15", l: "languages AA reports" }
+  - { v: "400", l: "questions per language (200 CS + 200 CA)" }
+  - { v: "~6,000", l: "questions per AA run" }
+  - { v: "28%", l: "of MMLU needs cultural knowledge" }
+samples_intro: Real items from the English split of `CohereLabs/Global-MMLU-Lite`; every language holds the same questions, translated and checked by people.
+samples:
+  - t: Astronomy · culturally sensitive
+    id: astronomy/test/58 · CS · North America
+    kind: real
+    q: "When traveling north from the United States into Canada you’ll see the North Star (Polaris) getting _________."
+    ch: ["Brighter", "Dimmer", "Higher in the sky", "Lower in the sky"]
+    ok: 2
+    a: "C. Annotators flagged it as regional: it assumes a North American reader."
+  - t: Astronomy · culturally agnostic
+    id: astronomy/test/107 · CA
+    kind: real
+    q: "What would weigh the most on the moon?"
+    ch: ["A kilogram of feathers", "Five pounds of bricks as measured on Earth", "Five kilograms of feathers", "A kilogram of bricks"]
+    ok: 2
+    a: "C. Five kilograms beats a kilogram or ~2.3 kg anywhere — the same answer in every culture."
+run:
+  - t: Pick languages
+    d: AA runs English, Chinese, Hindi, Spanish, French, Arabic, Bengali, Portuguese, Indonesian, Japanese, Swahili, German, Korean, Italian and Yoruba.
+  - t: Prompt
+    d: The question and four options in the target language, with the instruction in English.
+  - t: Extract
+    d: "Regex for \"Answer: X\"."
+  - t: Average
+    d: Accuracy per language, then the mean over languages; CS and CA reported separately.
+settings:
+  - ["Shots", "0"]
+  - ["Repeats", "1 (AA)"]
+  - ["Harness", "lm-eval `global_mmlu_lite_*`; AA in-house"]
+cmd:
+  lang: bash
+  code: |
+    lm_eval --model vllm --model_args pretrained=CohereLabs/aya-expanse-8b \
+            --tasks global_mmlu_full_hi,global_mmlu_full_sw --apply_chat_template
+formula:
+  - "\\mathrm{Score} = \\frac{1}{|L|}\\sum_{\\ell \\in L} \\frac{1}{N_\\ell}\\sum_{j=1}^{N_\\ell}\\mathbb{1}\\left[\\hat{y}_{\\ell j} = y_{\\ell j}\\right]"
+vars:
+  - ["L", "the set of languages"]
+  - ["N_\\ell", "questions in language ℓ (400)"]
+metrics:
+  - { n: Mean accuracy, head: true, d: "Macro average over languages.", r: "25–100% · higher" }
+  - { n: CS / CA accuracy, d: "Split by cultural sensitivity; a large CS deficit means Western-centric knowledge.", r: "0–100%" }
+  - { n: Per-language accuracy, d: "Shows the weakest languages — usually Yoruba and Swahili.", r: "0–100%" }
+gate:
+  pass: "**Item:** right letter. **Model:** to serve a language, its score should be within a few points of English."
+  fail: "**Model:** a 10+ point drop from English to a target language means the model is not ready to deploy in that market."
+  marks:
+    - { v: 25, l: "random guessing", k: chance }
+    - { v: 93.2, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: global-mmlu-lite
+takeaways:
+  - Global-MMLU-Lite is **human-checked multilingual MMLU** with every question tagged culturally sensitive or agnostic.
+  - Read the **per-language and CS/CA splits**, not only the average — they reveal where the model really fails.
+  - It powers the AA Multilingual Index and is the quick check before shipping a model in a **new language market**.
+refs:
+  - ["Singh et al., Global MMLU (ACL 2025)", "https://arxiv.org/abs/2412.03304"]
+  - ["CohereLabs/Global-MMLU-Lite dataset", "https://huggingface.co/datasets/CohereLabs/Global-MMLU-Lite"]
+  - ["Artificial Analysis — Multilingual Index and Global-MMLU-Lite", "https://artificialanalysis.ai/evaluations/global-mmlu-lite"]

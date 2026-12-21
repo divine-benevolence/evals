@@ -1,0 +1,140 @@
+slug: arc
+n: 3
+sym: Ac
+name: ARC (AI2 Reasoning Challenge)
+full: "Think you have Solved Question Answering? Try ARC, the AI2 Reasoning Challenge"
+dek: Grade-school science exam questions — the Challenge set keeps only those that simple retrieval and word-matching got wrong.
+dim: llm
+stage: pre
+used: [pre, mid]
+family: cs
+sub: Commonsense
+year: 2018
+by: Clark et al. · Allen Institute for AI
+status: saturated
+status_s: Saturated (~96%) · pre-training probe
+powers: [reason]
+measures: Science knowledge plus simple reasoning
+format: Multiple choice (mostly 4 options)
+items: "1,172 Challenge test · 2,376 Easy test"
+metric: Accuracy (acc_norm), Challenge set
+metric_s: acc_norm (C)
+gate_s: "≥ 95% = saturated"
+best: "GPT-4 96.3% / Claude 3 Opus 96.4% (25-shot)"
+links:
+  source: { u: "https://allenai.org/data/arc", t: "allenai.org/data/arc" }
+  paper: { u: "https://arxiv.org/abs/1803.05457", t: "arXiv 1803.05457" }
+  data: { u: "https://huggingface.co/datasets/allenai/ai2_arc", t: "allenai/ai2_arc" }
+overview: |
+  ARC is 7,787 real multiple-choice science questions from US grade 3–9 exams. AI2 split it in two: the **Challenge set** contains questions that both a retrieval-based solver and a word co-occurrence solver answered wrongly; the **Easy set** has the rest. Questions are short but often need a small chain of reasoning — "the planet spins faster, so its days get shorter".
+
+  It shipped with a 14-million-sentence science corpus to encourage retrieval systems. Large language models made the corpus unnecessary: GPT-4 scored 96% in 2023. ARC-Challenge stayed in the Open LLM Leaderboard (25-shot) and in pre-training ablations, where its steady rise with data quality is still useful. (Not to be confused with **ARC-AGI**, the abstract puzzle benchmark — a separate element in this table.)
+why: |
+  ARC-Easy and ARC-Challenge are among the first evals to rise above chance during pre-training, which makes them good early signals for small models and data-mix ablations.
+scope_in:
+  - Grade-school science facts
+  - One- or two-step causal reasoning
+scope_out:
+  - Abstract or novel reasoning (that is ARC-AGI)
+  - Anything above middle-school level
+defs:
+  - t: Challenge vs Easy
+    d: The Challenge set is defined by *what 2018 baselines failed*, not by human difficulty; both sets are easy for people.
+  - t: acc_norm
+    d: Length-normalised log-likelihood accuracy (see HellaSwag). The Open LLM Leaderboard used 25-shot acc_norm on ARC-Challenge.
+  - t: 25-shot
+    d: Twenty-five solved examples precede each question — many, because the questions are short.
+stats:
+  - { v: "7,787", l: "questions in total" }
+  - { v: "2,590", l: "Challenge (1,119 / 299 / 1,172)" }
+  - { v: "5,197", l: "Easy (2,251 / 570 / 2,376)" }
+  - { v: "3–5", l: "options (mostly 4)" }
+  - { v: "14 M", l: "sentences in the ARC science corpus" }
+comp:
+  title: The two sets, by split
+  cap: Train / dev / test counts for each set.
+  unit: questions
+  parts: [["Easy · test", 2376], ["Easy · train", 2251], ["Challenge · test", 1172], ["Challenge · train", 1119], ["Easy · dev", 570], ["Challenge · dev", 299]]
+samples:
+  - t: Astronomy · Challenge
+    id: Mercury_7175875
+    kind: real
+    q: "An astronomer observes that a planet rotates faster after a meteorite impact. Which is the most likely effect of this increase in rotation?"
+    ch: ["Planetary density will decrease.", "Planetary years will become longer.", "Planetary days will become shorter.", "Planetary gravity will become stronger."]
+    ok: 2
+    a: "C"
+  - t: Engineering · Challenge
+    id: Mercury_SC_409171
+    kind: real
+    q: "A group of engineers wanted to know how different building designs would respond during an earthquake. They made several models of buildings and tested each for its ability to withstand earthquake conditions. Which will most likely result from testing different building designs?"
+    ch: ["buildings will be built faster", "buildings will be made safer", "building designs will look nicer", "building materials will be cheaper"]
+    ok: 1
+    a: "B"
+run:
+  - t: Prompt
+    d: '"Question: … Answer:" with k solved examples; options are not listed in the likelihood format — each option text is scored as a continuation.'
+  - t: Score options
+    d: Sum the log-probabilities of each option's text; normalise by length for acc_norm.
+  - t: Pick and compare
+    d: Highest score wins; compare with `answerKey`.
+  - t: Average
+    d: Over the 1,172 Challenge test questions (Easy reported separately).
+settings:
+  - ["Split", "Challenge test (1,172); Easy test (2,376)"]
+  - ["Shots", "25 (Open LLM Leaderboard) or 0 (lm-eval default, most papers)"]
+  - ["Harness", "lm-evaluation-harness `arc_challenge`, `arc_easy`"]
+cmd:
+  lang: bash
+  code: |
+    lm_eval --model hf --model_args pretrained=allenai/OLMo-2-1124-7B \
+            --tasks arc_challenge,arc_easy --num_fewshot 25 --batch_size 16
+formula:
+  - "\\hat{y} = \\arg\\max_{i} \\frac{1}{|o_i|}\\sum_t \\log p_\\theta(o_{i,t} \\mid q, o_{i,<t}), \\qquad \\mathrm{Acc} = \\frac{1}{N}\\sum_j \\mathbb{1}[\\hat{y}_j = y_j]"
+vars:
+  - ["o_i", "the text of option i"]
+  - ["q", "the question (with k shots)"]
+metrics:
+  - { n: acc_norm (Challenge), head: true, d: "Length-normalised accuracy on ARC-Challenge.", r: "0–100% · higher" }
+  - { n: acc (Easy), d: "Accuracy on ARC-Easy — an earlier, gentler signal in pre-training.", r: "0–100% · higher" }
+gate:
+  pass: "**Item:** the gold option scores highest. **Model:** ARC-Easy above ~70% and Challenge above ~45% are typical of a healthy 1–7B base model; above **95%** on Challenge the set is saturated."
+  fail: "**Item:** another option wins. **Model:** Challenge near 25% is chance — common in the first few billion tokens of training."
+  marks:
+    - { v: 25, l: "chance", k: chance }
+    - { v: 27.1, l: "best 2018 baseline", k: gate }
+    - { v: 51.5, l: "GPT-3 175B few-shot (2020)", k: gate }
+    - { v: 96.3, l: "GPT-4, 25-shot", k: sota }
+board:
+  prov: reported
+  src: "vendor reports; DeepSeek-V3 report (base models, 25-shot)"
+  date: "2023–2024"
+  unit: "%"
+  lo: 0
+  hi: 100
+  tiers:
+    frontier:
+      - ["Claude 3 Opus", 96.4, "25-shot · Anthropic, 2024"]
+      - ["GPT-4", 96.3, "25-shot · OpenAI, 2023"]
+      - ["Llama 3.1 405B (base)", 95.3, "25-shot · DeepSeek-V3 report"]
+    large:
+      - ["Llama 3.1 405B (base)", 95.3, "25-shot"]
+      - ["DeepSeek-V3 (base)", 95.3, "25-shot"]
+    medium:
+      - ["Qwen2.5 72B (base)", 94.5, "25-shot · DeepSeek-V3 report"]
+    small:
+      - ["Gemma 2 27B (base)", 71.4, "25-shot · Gemma 2 report"]
+  note: Frontier model cards dropped ARC-Challenge after 2024. Small-model reports still use it, but with differing shots and formats.
+hist:
+  - ["2018-03", 27.1, "best baseline in the paper"]
+  - ["2020-05", 51.5, "GPT-3 175B (few-shot)"]
+  - ["2023-03", 96.3, "GPT-4 (25-shot)"]
+  - ["2024-03", 96.4, "Claude 3 Opus (25-shot)"]
+takeaways:
+  - "ARC-Challenge is **science-exam knowledge with one or two reasoning steps**; despite the name, it is not ARC-AGI."
+  - It is **saturated at the frontier** (~96%) but still one of the earliest, smoothest signals in pre-training ablations.
+  - Shots and scoring (25-shot acc_norm vs 0-shot acc vs generated letters) change results by many points — compare within one setup.
+refs:
+  - ["Clark et al., Think you have Solved Question Answering? Try ARC (2018)", "https://arxiv.org/abs/1803.05457"]
+  - ["Dataset on Hugging Face (allenai/ai2_arc)", "https://huggingface.co/datasets/allenai/ai2_arc"]
+  - ["OpenAI, GPT-4 Technical Report (2023)", "https://arxiv.org/abs/2303.08774"]
+  - ["DeepSeek-AI, DeepSeek-V3 Technical Report (2024)", "https://arxiv.org/abs/2412.19437"]

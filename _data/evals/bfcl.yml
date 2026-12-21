@@ -1,0 +1,123 @@
+slug: bfcl
+n: 30
+sym: Bf
+name: BFCL
+full: "Berkeley Function Calling Leaderboard (BFCL v1 → v4)"
+dek: Thousands of function-calling cases — single, parallel, multi-turn and agentic — checked by parsing the call, not by a judge.
+dim: agent
+stage: agent
+used: [post, agent]
+family: tl
+sub: Function calling
+year: 2024
+by: Patil et al. · UC Berkeley (Gorilla)
+status: active
+status_s: Active · v4 (agentic) · flagged for label noise
+powers: [tools]
+measures: Calling the right function with the right arguments — or none
+format: Structured function calls, AST- or execution-checked
+items: "~4,000+ cases across categories (v3/v4)"
+metric: Overall accuracy (weighted over categories)
+metric_s: Overall accuracy
+gate_s: "Call matches a valid answer"
+best: "Qwen3.5-397B-A17B 72.9% (v4, self-reported, verify)"
+links:
+  source: { u: "https://github.com/ShishirPatil/gorilla/tree/main/berkeley-function-call-leaderboard", t: "gorilla/berkeley-function-call-leaderboard" }
+  paper: { u: "https://openreview.net/forum?id=2GmDdhBdDk", t: "BFCL (ICML 2025)" }
+  data: { u: "https://huggingface.co/datasets/gorilla-llm/Berkeley-Function-Calling-Leaderboard", t: "gorilla-llm/BFCL" }
+  board: { u: "https://gorilla.cs.berkeley.edu/leaderboard.html", t: "gorilla.cs.berkeley.edu" }
+overview: |
+  Tool use starts with one skill: given some function definitions (JSON schemas) and a request, emit a correct call — or recognise that no function fits. BFCL tests this at scale. **v1** (2024) checked single, multiple-choice-of-function and parallel calls by parsing the output into an **abstract syntax tree (AST)** and comparing names, argument types and values with a list of acceptable answers; some categories also **execute** the call. **v2** added live, user-contributed functions; **v3** multi-turn, stateful conversations (a simulated file system, trading or travel API); **v4** agentic tasks with web search, memory and format sensitivity.
+
+  It is the standard **post-training** check that a model's tool-calling format and judgment work, and the first gate in the **agent** dimension. Epoch AI's 2026 review rated v4 "flawed" — about half of 50 sampled tasks had defects that could misgrade answers — so small differences should be ignored.
+why: |
+  Every agent depends on reliable function calls. BFCL isolates that skill — including *not* calling a tool when none applies — before longer agent tests.
+scope_in:
+  - Choosing among functions, filling arguments, parallel calls
+  - Irrelevance detection, multi-turn state, simple agentic loops
+scope_out:
+  - Long-horizon goals in realistic environments (see τ-Bench, EnterpriseOps-Gym)
+defs:
+  - t: Function schema
+    d: A JSON description of a tool — name, description, typed parameters — given to the model.
+  - t: AST matching
+    d: Parse the generated call into a tree and compare it with the acceptable answers, ignoring formatting.
+  - t: Irrelevance detection
+    d: Cases where no provided function fits; the right behaviour is to call nothing.
+  - t: Parallel call
+    d: Several calls emitted in one turn (e.g. weather in three cities).
+stats:
+  - { v: "4", l: "major versions" }
+  - { v: "2,000+", l: "single-turn cases (v1/v2)" }
+  - { v: "800", l: "multi-turn cases (v3)" }
+  - { v: "48%", l: "of sampled v4 tasks with defects (Epoch review)" }
+samples:
+  - t: Parallel call (format)
+    id: illustrative · parallel category
+    kind: illustrative
+    mono: true
+    q: |
+      functions: get_weather(city: str, unit: "C"|"F")
+      user: What's the weather in Paris and in Tokyo, in Celsius?
+    a: "[get_weather(city=\"Paris\", unit=\"C\"), get_weather(city=\"Tokyo\", unit=\"C\")] — order-free AST match."
+    ak: Expected
+run:
+  - t: Present tools
+    d: Function schemas via the model's native tool interface (FC mode) or in the prompt.
+  - t: Generate
+    d: The model emits calls (one or several turns; state is simulated in v3).
+  - t: Check
+    d: AST match against acceptable answers, execution checks, or state checks for multi-turn.
+  - t: Aggregate
+    d: Accuracy per category; overall = weighted average.
+settings:
+  - ["Modes", "native function calling (FC) or prompt-based"]
+  - ["Harness", "bfcl-eval (pip) from the Gorilla repo"]
+cmd:
+  lang: bash
+  code: |
+    pip install bfcl-eval
+    bfcl generate --model gpt-4o-2024-11-20-FC --test-category simple,parallel,multi_turn
+    bfcl evaluate --model gpt-4o-2024-11-20-FC
+formula:
+  - "\\mathrm{Overall} = \\sum_{c} w_c \\cdot \\frac{1}{|D_c|}\\sum_{x \\in D_c}\\mathbb{1}\\left[\\mathrm{AST}(\\hat{f}(x)) \\in \\mathcal{A}(x)\\right]"
+vars:
+  - ["\\mathcal{A}(x)", "the set of acceptable calls for case x"]
+  - ["w_c", "weight of category c"]
+metrics:
+  - { n: Overall accuracy, head: true, d: "Weighted mean over categories.", r: "0–100% · higher" }
+  - { n: Multi-turn accuracy, d: "Stateful conversations — where models differ most.", r: "0–100%" }
+  - { n: Irrelevance / relevance, d: "Calling nothing when appropriate vs calling when needed.", r: "0–100%" }
+gate:
+  pass: "**Case:** the call parses and matches an acceptable answer (or no call when irrelevant)."
+  fail: "**Case:** wrong function, wrong argument value or type, or a call when none was needed."
+  marks:
+    - { v: 72.9, l: "top self-reported v4 score (2026)", k: sota }
+board:
+  prov: reported
+  src: "llm-stats.com (self-reported, v4); Pokee-Isaac paper (arXiv 2612.13717)"
+  date: "2026"
+  unit: "%"
+  tiers:
+    frontier:
+      - ["Qwen3.5-397B-A17B", 72.9, "v4 · self-reported"]
+      - ["Pokee-Isaac 28B", 70.94, "v4 · authors' comparison"]
+      - ["GPT-5.6 Luna", 70.61, "v4 · in Pokee-Isaac paper"]
+    large:
+      - ["Qwen3.5-397B-A17B", 72.9, "self-reported"]
+    medium:
+      - ["GPT-5.6 Luna", 70.61, "in Pokee-Isaac paper"]
+      - ["Claude Haiku 4.5", 67.52, "in Pokee-Isaac paper"]
+    small:
+      - ["Pokee-Isaac 28B", 70.94, "authors' own run"]
+  note: The official board's cached version was last updated in Dec 2025; these numbers come from different sources and are not directly comparable.
+takeaways:
+  - >-
+    BFCL tests the **atomic tool-use skill**: correct calls, parallel calls, and knowing when not to call.
+  - It grades by **parsing the call (AST)**, not with a judge — but v4 has documented label noise.
+  - Use it as the first gate; real agent ability needs **stateful, long-horizon** evals.
+refs:
+  - ["Patil et al., The Berkeley Function Calling Leaderboard (ICML 2025)", "https://openreview.net/forum?id=2GmDdhBdDk"]
+  - ["Patil et al., Gorilla: Large Language Model Connected with Massive APIs (2023)", "https://arxiv.org/abs/2305.15334"]
+  - ["Epoch AI — BFCL benchmark review", "https://epoch.ai/benchmarks/berkeley-function-calling-leaderboard/review"]
+  - ["BFCL leaderboard", "https://gorilla.cs.berkeley.edu/leaderboard.html"]

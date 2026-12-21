@@ -1,83 +1,8 @@
 ---
-title: "04 — RealWorldQA"
----
-
-[← Back to Table of Contents](./README.md)
-
-# 04 — RealWorldQA
-
-## Introduction
-
-**RealWorldQA** is a benchmark designed to evaluate vision-language models (VLMs) on **practical, real-world visual understanding** tasks. Unlike academic benchmarks such as MMMU that test expert-level knowledge from college exams, RealWorldQA focuses on the kind of everyday spatial reasoning and scene understanding that humans perform effortlessly — reading signs, counting objects, understanding spatial relationships, identifying hazards, and interpreting real photographs of streets, buildings, dashboards, and natural scenes.
-
-> **Source**: **xAI** (Elon Musk's AI company), released in **2024**.
->
-> **Paper**: No formal peer-reviewed paper — released directly as a dataset and benchmark on HuggingFace.
-
-**Primary metric**: **Accuracy (%)** — the percentage of questions answered correctly. **Higher is better**.
-
-**What RealWorldQA measures**: Given a real-world photograph and a multiple-choice question about the scene, the model must select the correct answer. Questions are deliberately designed to be **easy for humans but challenging for AI** — they test grounded, practical visual understanding rather than academic knowledge or complex reasoning chains.
-
-- **765 questions** based on real-world photographs.
-- **Multiple-choice format** — typically 4 answer options per question.
-- **Multimodal by design** — every question requires understanding a photograph. Text-only models cannot meaningfully complete this benchmark.
-- **Single image per question** — simpler than MMMU's multi-image questions.
-- **Zero-shot evaluation only** — no official training split exists, so all evaluation is zero-shot.
-- **Random baseline**: ~25% for 4-choice questions.
-- A model scoring 25% has no visual understanding; a model scoring 70%+ demonstrates strong practical perception.
-
-<div class="diagram">
-<div class="diagram-title">RealWorldQA at a Glance</div>
-<div class="diagram-grid cols-2">
-  <div class="diagram-card accent">
-    <div class="card-title">Dataset</div>
-    <div class="card-desc">765 multiple-choice questions on real-world photographs testing practical visual understanding (xAI, 2024)</div>
-  </div>
-  <div class="diagram-card green">
-    <div class="card-title">Metric</div>
-    <div class="card-desc">Accuracy (%) — fraction of questions answered correctly. Higher is better ↑</div>
-  </div>
-  <div class="diagram-card purple">
-    <div class="card-title">Evaluation Protocol</div>
-    <div class="card-desc">0-shot prompting with image + text input; multiple-choice format with typically 4 options</div>
-  </div>
-  <div class="diagram-card orange">
-    <div class="card-title">Typical Scores</div>
-    <div class="card-desc">Random: ~25% · LLaVA-1.5-7B: ~52% · InternVL2-8B: ~64% · GPT-4o: ~75% · Claude 3.5 Sonnet: ~72%</div>
-  </div>
-</div>
-</div>
-
-<div class="diagram">
-<div class="diagram-title">RealWorldQA Question Categories</div>
-<div class="diagram-grid cols-3">
-  <div class="diagram-card cyan">
-    <div class="card-title">Spatial Reasoning</div>
-    <div class="card-desc">What is to the left/right of X? Which object is closer? Is this above or below? Relative positions and orientations in 3D scenes</div>
-  </div>
-  <div class="diagram-card teal">
-    <div class="card-title">Counting & Enumeration</div>
-    <div class="card-desc">How many traffic lights? How many people? How many lanes? Precise counting of objects in cluttered real-world scenes</div>
-  </div>
-  <div class="diagram-card yellow">
-    <div class="card-title">Text & Sign Reading</div>
-    <div class="card-desc">What does the sign say? What is the speed limit? What is the store name? OCR in natural conditions with varying fonts, angles, and lighting</div>
-  </div>
-  <div class="diagram-card pink">
-    <div class="card-title">Scene Understanding</div>
-    <div class="card-desc">What time of day is it? What is the weather? What type of location is this? Holistic interpretation of environmental context</div>
-  </div>
-  <div class="diagram-card green">
-    <div class="card-title">Navigation & Direction</div>
-    <div class="card-desc">Which direction should you turn? What road is this? Where does this path lead? Wayfinding and geographic orientation</div>
-  </div>
-  <div class="diagram-card accent">
-    <div class="card-title">Safety & Physical Reasoning</div>
-    <div class="card-desc">Is this safe to cross? Will this object fall? What hazard is present? Practical safety assessment and physics intuition</div>
-  </div>
-</div>
-</div>
-
+eval: realworldqa
+deep: true
+redirect_from:
+  - /04_realworldqa.html
 ---
 
 ## Formula & Intuition
@@ -237,11 +162,6 @@ from datasets import load_dataset
 
 dataset = load_dataset("xai-org/RealWorldQA", split="test")
 
-# Each example has:
-#   "image": PIL.Image        — the real-world photograph
-#   "question": str            — the question text
-#   "choices": List[str]       — answer options (typically 4)
-#   "answer": str              — correct answer letter (e.g., "B")
 
 print(f"Total questions: {len(dataset)}")  # 765
 print(dataset[0]["question"])
@@ -630,16 +550,13 @@ def evaluate_realworldqa(
 [VLMEvalKit](https://github.com/open-compass/VLMEvalKit) is the primary evaluation framework with native RealWorldQA support:
 
 ```bash
-# Install
 pip install vlmeval
 
-# Run RealWorldQA evaluation
 python run.py \
     --model llava_v1.6_7b \
     --data RealWorldQA \
     --verbose
 
-# Run with a specific model configuration
 python run.py \
     --model internvl2_8b \
     --data RealWorldQA \
@@ -833,71 +750,6 @@ Be aware that models with broad world knowledge may outperform genuinely better 
 
 ---
 
-## Leaderboard Reference
-
-> **Note**: All scores below are approximate and based on publicly reported results. Scores may vary by 2–4% depending on the evaluation framework, prompt format, and image preprocessing used. The small dataset size means comparisons should be made with caution.
-
-### Small Models (<10B parameters)
-
-| Model | Params | RealWorldQA | Notes |
-|-------|--------|-------------|-------|
-| LLaVA-1.5-7B | 7B | ~52% | LLaVA team; CLIP ViT-L + Vicuna |
-| Qwen-VL-Chat | 7B | ~49% | Alibaba; ViT-G + Qwen |
-| Phi-3.5-Vision | 4.2B | ~58% | Microsoft; strong for size |
-| InternVL2-8B | 8B | ~64% | Shanghai AI Lab; InternViT-6B encoder |
-| LLaVA-NeXT-7B | 7B | ~55% | LLaVA team; dynamic resolution |
-
-### Medium Models (10B–30B parameters)
-
-| Model | Params | RealWorldQA | Notes |
-|-------|--------|-------------|-------|
-| InternVL2-26B | 26B | ~67% | Shanghai AI Lab |
-| LLaVA-NeXT-34B | 34B | ~63% | LLaVA team; Yi-34B backbone |
-| CogVLM2-19B | 19B | ~60% | Tsinghua; CogAgent-based |
-
-### Large Models (30B+ parameters)
-
-| Model | Params | RealWorldQA | Notes |
-|-------|--------|-------------|-------|
-| Grok-1.5V | Unknown | ~68% | xAI; created the benchmark |
-| Gemini 1.5 Pro | Unknown | ~70% | Google; long-context multimodal |
-| Claude 3.5 Sonnet | Unknown | ~72% | Anthropic |
-| GPT-4o | Unknown | ~75% | OpenAI; strongest overall |
-
-### Score Interpretation Guide
-
-<div class="diagram">
-<div class="diagram-title">RealWorldQA Score Ranges</div>
-<div class="diagram-grid cols-3">
-  <div class="diagram-card pink">
-    <div class="card-title">25–40%</div>
-    <div class="card-desc">Near random. Minimal visual understanding. Typical for text-only models or very early VLMs.</div>
-  </div>
-  <div class="diagram-card orange">
-    <div class="card-title">40–55%</div>
-    <div class="card-desc">Below average. Some visual perception but frequent errors on spatial and counting tasks. Typical for 7B open VLMs.</div>
-  </div>
-  <div class="diagram-card yellow">
-    <div class="card-title">55–65%</div>
-    <div class="card-desc">Moderate. Decent spatial understanding with occasional failures on ambiguous scenes. Typical for well-trained 8–26B VLMs.</div>
-  </div>
-  <div class="diagram-card green">
-    <div class="card-title">65–72%</div>
-    <div class="card-desc">Strong. Good practical perception for most everyday scenarios. Typical for large open VLMs and mid-tier API models.</div>
-  </div>
-  <div class="diagram-card cyan">
-    <div class="card-title">72–80%</div>
-    <div class="card-desc">Excellent. Near frontier performance with reliable real-world understanding. Only the best API models consistently reach this range.</div>
-  </div>
-  <div class="diagram-card accent">
-    <div class="card-title">80%+</div>
-    <div class="card-desc">State of the art. Approaching human-level practical perception. Not yet reliably achieved across all question categories.</div>
-  </div>
-</div>
-</div>
-
----
-
 ## Parameters: Deep Dive
 
 RealWorldQA is simpler to configure than MMMU (only 1 image per question, no few-shot), but parameter choices still matter for reproducibility and fairness.
@@ -959,13 +811,10 @@ RealWorldQA is simpler to configure than MMMU (only 1 image per question, no few
 **Common templates**:
 
 ```python
-# Template 1: Simple
 prompt = f"{question}\nA. {choices[0]}\nB. {choices[1]}\nC. {choices[2]}\nD. {choices[3]}\nAnswer:"
 
-# Template 2: With instruction
 prompt = f"Look at the image and answer the following question.\n{question}\nA. {choices[0]}\nB. {choices[1]}\nC. {choices[2]}\nD. {choices[3]}\nAnswer:"
 
-# Template 3: Chat format (for instruct models)
 prompt = f"<image>\nQuestion: {question}\nOptions: A. {choices[0]}, B. {choices[1]}, C. {choices[2]}, D. {choices[3]}\nSelect the best answer."
 ```
 
@@ -1132,35 +981,3 @@ Given the small dataset size (765 questions) and simple format (1 image, 1 quest
 ### lm-eval-harness (EleutherAI)
 
 VLM support in lm-eval-harness is under active development. Check the [framework's documentation](https://github.com/EleutherAI/lm-evaluation-harness) for the latest list of supported multimodal benchmarks and VLM backends.
-
----
-
-## Links & References
-
-### Dataset
-
-- [RealWorldQA on HuggingFace](https://huggingface.co/datasets/xai-org/RealWorldQA) — canonical dataset on the HuggingFace Hub.
-
-### Evaluation Frameworks
-
-- [VLMEvalKit](https://github.com/open-compass/VLMEvalKit) — OpenCompass VLM evaluation toolkit; primary framework for RealWorldQA.
-- [OpenCompass](https://github.com/open-compass/opencompass) — comprehensive evaluation platform including RealWorldQA.
-- [lm-eval-harness](https://github.com/EleutherAI/lm-evaluation-harness) — EleutherAI's evaluation framework; VLM support growing.
-
-### Related Benchmarks
-
-- [MMMU](https://mmmu-benchmark.github.io/) — academic multimodal reasoning across 30 subjects.
-- [MMBench](https://mmbench.opencompass.org.cn/) — comprehensive VLM benchmark with fine-grained ability dimensions.
-- [SEED-Bench](https://github.com/AILab-CVC/SEED-Bench) — large-scale multimodal understanding and generation evaluation.
-
-### Leaderboards
-
-- [Open VLM Leaderboard](https://huggingface.co/spaces/opencompass/open_vlm_leaderboard) — community leaderboard for VLMs including RealWorldQA scores.
-
----
-
-[← Previous: 03 — MMMU](./03_mmmu.md) · [Back to Table of Contents →](./README.md)
-
----
-
-*Last updated: April 2026*

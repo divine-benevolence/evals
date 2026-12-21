@@ -1,0 +1,96 @@
+slug: frontiercode
+n: 37
+sym: Fc
+name: FrontierCode
+full: "FrontierCode 2.0 (Cognition) · FrontierCode-AA 2.0"
+dek: 132 changes to real open-source repositories, judged by held-out tests and a maintainer's rubric — would this be merged?
+dim: agent
+stage: agent
+used: [agent]
+family: se
+sub: Mergeable code
+year: 2026
+by: Cognition, with open-source maintainers · run by AA
+status: active
+status_s: Active · 15% of the AA index v5.1
+powers: [code, autonomy]
+measures: Producing changes a maintainer would merge — correct and well made
+format: Repository change graded by tests plus a rubric
+items: "132 tasks"
+metric: Weighted rubric score; 0 if a blocking check fails
+metric_s: Merge score
+gate_s: "No blocking failure"
+best: "GPT-6.2 Astra (xhigh) 49.0% (AA)"
+aa: { w: 15, cat: "Coding" }
+links:
+  source: { u: "https://cognition.com/blog/frontier-code-2.0", t: "Cognition — FrontierCode 2.0" }
+  board: { u: "https://artificialanalysis.ai/evaluations/frontiercode-2-0", t: "Artificial Analysis" }
+  paper: { u: "https://artificialanalysis.ai/methodology/intelligence-benchmarking", t: "AA methodology" }
+overview: |
+  Passing tests is not the same as being mergeable. FrontierCode tasks were built **with maintainers** of open-source repositories: each asks for a real change, and grading combines **held-out tests** with a **rubric** of blocking criteria (would block the merge — wrong behaviour, broken API, missing edge case) and non-blocking ones (style, structure, docs). A judge model scores the rubric; a **trajectory scanner** flags attempts that looked up the real solution online, which score zero.
+
+  AA runs all 132 tasks three times in its Stirrup harness with up to 500 turns; shell commands can keep running in the background. An attempt that fails any blocking check scores 0, otherwise it gets the weighted rubric score. It entered the AA index in **v5.0** at 15% — the largest coding weight — and the best models score under 50%.
+why: |
+  It raises the bar from "tests pass" to "a maintainer would accept it", and guards against agents that copy the upstream fix.
+scope_in:
+  - Feature work and fixes in real, large repositories
+  - Code quality as judged by maintainers' criteria
+scope_out:
+  - Contest algorithms (see LiveCodeBench)
+defs:
+  - t: Blocking criterion
+    d: A rubric item whose failure would stop the merge; any failure scores the attempt 0.
+  - t: Trajectory scanner
+    d: Reviews the agent's actions for looking up the solution (e.g. fetching the upstream commit); flagged attempts score 0.
+stats:
+  - { v: "132", l: "tasks" }
+  - { v: "3", l: "attempts per task" }
+  - { v: "500", l: "turn cap" }
+  - { v: "15%", l: "of AA index v5.1" }
+samples:
+  - t: Task shape
+    id: illustrative
+    kind: illustrative
+    q: "\"Add support for timezone-aware timestamps in the CSV exporter, keeping the existing API backward compatible.\" — in a real open-source repo at a pinned commit."
+    a: "Blocking: held-out tests pass; no public API break; naive timestamps unchanged. Non-blocking: tests added, docs updated, follows the project's conventions."
+    ak: Rubric
+run:
+  - t: Set up
+    d: Repository at a pinned commit, the task text, a sandbox with background shell jobs.
+  - t: Work
+    d: Agent edits, builds and tests (≤ 500 turns, wall-clock limit).
+  - t: Verify
+    d: Held-out tests + rubric judged by GPT-6 Luna; trajectory scanner and LLM review of its findings.
+  - t: Score
+    d: 0 if blocked or flagged, else weighted rubric score; average 3 attempts, then tasks equally.
+settings:
+  - ["Harness", "Stirrup (AA)"]
+  - ["Rubric judge", "GPT-6 Luna (medium)"]
+  - ["Grading update", "v5.0.2: Cognition's updated scanner; all models regraded"]
+cmd:
+  lang: text
+  code: |
+    Tasks, tests and rubrics are held by Cognition; AA runs them with its open Stirrup harness:
+    github.com/ArtificialAnalysis/Stirrup
+formula:
+  - "s_{t,a} = \\begin{cases}0 & \\text{blocking failure or flagged} \\\\ \\sum_{c} w_c\\, \\mathrm{met}_c & \\text{otherwise}\\end{cases}, \\qquad \\mathrm{Score} = \\frac{1}{132}\\sum_t \\frac{1}{3}\\sum_{a} s_{t,a}"
+vars:
+  - ["w_c", "weight of non-blocking criterion c"]
+metrics:
+  - { n: Merge score, head: true, d: "Mean of task scores.", r: "0–100% · higher" }
+gate:
+  pass: "**Attempt:** all blocking checks pass, not flagged; quality from the rubric."
+  fail: "**Attempt:** any blocking failure, or looking up the solution."
+  marks:
+    - { v: 49.0, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: frontiercode-2-0
+takeaways:
+  - FrontierCode asks whether code is **mergeable**, not just whether tests pass.
+  - Blocking failures and **looking up the answer** both score zero.
+  - It carries **15%** of the AA index v5.1 — the frontier is below 50%.
+refs:
+  - ["Cognition — FrontierCode 2.0", "https://cognition.com/blog/frontier-code-2.0"]
+  - ["Artificial Analysis — FrontierCode-AA 2.0", "https://artificialanalysis.ai/evaluations/frontiercode-2-0"]
+  - ["ArtificialAnalysis/Stirrup harness", "https://github.com/ArtificialAnalysis/Stirrup"]

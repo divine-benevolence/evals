@@ -1,0 +1,111 @@
+slug: theagentcompany
+n: 53
+sym: Tc
+name: TheAgentCompany
+full: "TheAgentCompany: Benchmarking LLM Agents on Consequential Real World Tasks"
+dek: 175 tasks inside a simulated software company — GitLab, chat, files, project board — with simulated colleagues to ask and persuade.
+dim: swarm
+stage: swarm
+used: [agent, swarm]
+family: cp
+sub: Working with colleagues
+year: 2024
+by: Xu et al. · Carnegie Mellon University
+status: active
+status_s: Active · top ~43% full success
+powers: [team, autonomy]
+measures: Completing workplace tasks that need tools and other people
+format: Agent in a self-hosted intranet with LLM-simulated coworkers; checkpoints
+items: "175 tasks"
+metric: Full completion rate and partial-completion score
+metric_s: Full completion
+gate_s: "All checkpoints passed"
+best: "TTE-MatrixAgent + DeepSeek-V3.2 42.9% success (reported)"
+links:
+  source: { u: "https://github.com/TheAgentCompany/TheAgentCompany", t: "TheAgentCompany" }
+  paper: { u: "https://arxiv.org/abs/2412.14161", t: "arXiv 2412.14161" }
+  board: { u: "https://the-agent-company.com/", t: "the-agent-company.com" }
+overview: |
+  The benchmark builds a small **software company intranet** from self-hosted tools: GitLab (code), OwnCloud (documents), Plane (project management) and RocketChat (chat), with **simulated colleagues** played by LLMs. Tasks span software engineering, project management, data science, admin, HR and finance — "collect the team's availability and schedule the sprint review", "fix this issue and ask the PM which branch to target".
+
+  Each task has **checkpoints** (subgoals) checked by scripts or an LLM judge, so it reports both **full completion** and a **partial score** that gives half credit for checkpoints. At launch the best agent completed 24% of tasks fully. Many failures were social: not asking the right colleague, or accepting a non-answer — which is why it sits in the swarm dimension.
+why: |
+  Real work involves other people. It measures whether an agent can get information and agreement from colleagues, not just use tools.
+scope_in:
+  - Multi-app workplace tasks
+  - Asking, persuading and coordinating with simulated coworkers
+scope_out:
+  - Producing polished long deliverables judged for quality
+defs:
+  - t: Checkpoint
+    d: A verifiable intermediate goal (e.g. the right person was messaged; the file exists).
+  - t: Partial score
+    d: 0.5 × (checkpoints passed / total) + 0.5 × (task fully completed).
+  - t: NPC colleague
+    d: An LLM-played coworker with a role and private knowledge the agent may need.
+stats:
+  - { v: "175", l: "tasks" }
+  - { v: "4", l: "self-hosted apps" }
+  - { v: "6", l: "job categories" }
+  - { v: "24.0%", l: "best full completion at launch" }
+samples:
+  - t: Admin task (shape)
+    id: illustrative
+    kind: illustrative
+    q: "\"Ask each engineer on the infra team (via RocketChat) which day next week they are free, then create the 'Infra sync' event on the day most can attend and post it in #general.\""
+    a: "Checkpoints: each engineer contacted; correct day chosen from their answers; event created; announcement posted."
+    ak: Checkpoints
+run:
+  - t: Start intranet
+    d: Docker services seeded with company data; NPCs configured.
+  - t: Agent works
+    d: Browser and terminal (OpenHands-style scaffold); chats with NPCs.
+  - t: Evaluate checkpoints
+    d: Scripts or LLM judge per checkpoint.
+  - t: Score
+    d: Full completion and partial score.
+settings:
+  - ["Baseline scaffold", "OpenHands CodeAct + browsing"]
+  - ["NPCs", "LLM-simulated colleagues"]
+cmd:
+  lang: bash
+  code: |
+    git clone https://github.com/TheAgentCompany/TheAgentCompany
+    # start the servers, then run evaluation/run_eval.sh with your agent config
+formula:
+  - "S_{\\text{partial}} = 0.5\\,\\frac{c_{\\text{passed}}}{c_{\\text{total}}} + 0.5\\,\\mathbb{1}[\\text{all passed}]"
+vars:
+  - ["c", "checkpoints of the task"]
+metrics:
+  - { n: Full completion, head: true, d: "Share of tasks with every checkpoint passed.", r: "0–100% · higher" }
+  - { n: Partial score, d: "Average partial-completion score.", r: "0–100% · higher" }
+  - { n: Steps and cost, d: "Efficiency per task.", r: "lower" }
+gate:
+  pass: "**Task:** all checkpoints passed."
+  fail: "**Task:** most failures at launch were social (not asking, giving up on a colleague) or UI-related."
+  marks:
+    - { v: 24.0, l: "Claude 3.5 Sonnet (launch)", k: gate }
+    - { v: 42.9, l: "top reported success (2026)", k: sota }
+board:
+  prov: reported
+  src: "alphaXiv benchmark page; aggregator (partial scores); paper"
+  date: "2026"
+  unit: "%"
+  tiers:
+    frontier:
+      - ["TTE-MatrixAgent + DeepSeek-V3.2", 42.9, "full success"]
+      - ["MUSE + Gemini 2.5 Flash", 41.1, "full success"]
+      - ["Claude 3.5 Sonnet (paper, v3)", 30.3, "full success"]
+    large:
+      - ["TTE-MatrixAgent + DeepSeek-V3.2", 42.9, "open-weights base"]
+    medium:
+      - ["MUSE + Gemini 2.5 Flash", 41.1, "mid-tier API base"]
+    small: No reliable result found.
+  note: Some aggregators show the partial score (e.g. Claude 3.7 Sonnet 52.7) — a different, more generous metric.
+takeaways:
+  - TheAgentCompany tests **workplace tasks that need colleagues**, not just tools.
+  - Distinguish **full completion** from the half-credit **partial score**.
+  - The best systems complete under half — social coordination remains a bottleneck.
+refs:
+  - ["Xu et al., TheAgentCompany (2024)", "https://arxiv.org/abs/2412.14161"]
+  - ["TheAgentCompany leaderboard", "https://the-agent-company.com/"]

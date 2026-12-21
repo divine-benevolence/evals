@@ -1,0 +1,4 @@
+---
+layout: null
+---
+{"terms": [{%- for t in site.data.glossary %}{"id": {{ t.id | jsonify }}, "term": {{ t.term | jsonify }}, "cat": {{ t.cat | jsonify }}, "means": {{ t.means | jsonify }}}{% unless forloop.last %},{% endunless %}{% endfor %}]}

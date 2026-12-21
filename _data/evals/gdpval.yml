@@ -1,0 +1,109 @@
+slug: gdpval
+n: 41
+sym: Gd
+name: GDPval
+full: "GDPval: Evaluating AI Model Performance on Real-World Economically Valuable Tasks · GDPval-AA"
+dek: Real work products from 44 occupations — spreadsheets, decks, legal briefs — judged head-to-head against experts' own deliverables.
+dim: agent
+stage: agent
+used: [agent, deploy]
+family: kw
+sub: Knowledge work
+year: 2025
+by: Patwardhan et al. · OpenAI · GDPval-AA by Artificial Analysis
+status: active
+status_s: AA standalone (index v4.0–v4.3.2)
+powers: [autonomy, write]
+measures: Producing professional deliverables that experts would prefer
+format: Files (docx, xlsx, pptx, pdf…) from a task with reference files
+items: "1,320 tasks · 220 public gold set · 44 occupations"
+metric: Win-or-tie rate vs experts (OpenAI) · Elo (AA)
+metric_s: Elo (AA) / win rate
+gate_s: "Preferred over, or tied with, the expert"
+best: "Claude Opus 5.5 (max) 1,866 Elo (GDPval-AA v2.1)"
+aa: { span: "v4.0–v4.3.2", cat: "Agents" }
+links:
+  source: { u: "https://openai.com/index/gdpval/", t: "OpenAI GDPval" }
+  paper: { u: "https://arxiv.org/abs/2510.04374", t: "arXiv 2510.04374" }
+  data: { u: "https://huggingface.co/datasets/openai/gdpval", t: "openai/gdpval (220 gold)" }
+  board: { u: "https://artificialanalysis.ai/evaluations/gdpval-aa", t: "Artificial Analysis" }
+overview: |
+  GDPval samples the occupations that contribute most to US GDP — 44 of them across 9 sectors, from accountants to film editors — and asks professionals with about **14 years of experience** to write tasks from their real work, with the reference files and their own finished deliverable. An expert takes about **7 hours** on average per task.
+
+  OpenAI grades by **blind pairwise comparison**: other experts see the model's deliverable and the human expert's and pick the better (or a tie). At launch the best model (Claude Opus 4.1) won or tied in 47.6% of cases. **GDPval-AA** runs the 220 public tasks as an agent (Stirrup harness, files in a sandbox) and grades pairwise between *models* with a panel of three frontier LLM judges, fitting a **Crowd-BT** Elo anchored with DeepSeek V4.1 Flash (max) at 1600. It was in the AA index v4.0–v4.3.2.
+why: |
+  It ties evaluation to economic value: not "can it answer" but "would a professional use this deliverable instead of a colleague's".
+scope_in:
+  - Multi-file professional deliverables with formatting
+  - 44 occupations in 9 sectors
+scope_out:
+  - Interactive, multi-week projects (see AA-Briefcase)
+  - Physical work
+defs:
+  - t: Pairwise grading
+    d: A judge sees two deliverables for the same task and picks the better one — easier and more consistent than absolute scores.
+  - t: Crowd-BT
+    d: A Bradley–Terry model that also estimates each judge's reliability, so noisy judges count less.
+  - t: Anchor
+    d: A model pinned to a fixed Elo (here DeepSeek V4.1 Flash (max) = 1600) so the scale does not drift.
+stats:
+  - { v: "44", l: "occupations" }
+  - { v: "9", l: "sectors" }
+  - { v: "1,320", l: "tasks (220 public)" }
+  - { v: "~7 h", l: "expert time per task" }
+  - { v: "14 yrs", l: "average expert experience" }
+samples_intro: A real task from the public gold set (shortened).
+samples:
+  - t: Accountants and auditors
+    id: Professional, Scientific & Technical Services
+    kind: real
+    q: "You are an auditor and as part of an audit engagement, you are tasked with reviewing and testing the accuracy of reported Anti-Financial Crime Risk Metrics. The attached spreadsheet titled ‘Population’ contains Anti-Financial Crime Risk Metrics for Q2 and Q3 2024. … perform sample testing on a representative subset of metrics … [reference file: Population v2.xlsx]"
+    a: "A workbook with the sample selection and testing — compared blind against the auditor's own deliverable."
+    ak: Deliverable
+run:
+  - t: Task + files
+    d: Prompt and reference files in a sandbox with office tooling.
+  - t: Agent works
+    d: Up to 250 turns (AA v2), producing one or more files.
+  - t: Pairwise judging
+    d: A judge from a panel of three frontier LLMs ranks two models' submissions blind.
+  - t: Fit Elo
+    d: Crowd-BT by maximum likelihood; sandwich-estimator confidence intervals.
+settings:
+  - ["Harness", "Stirrup (AA)"]
+  - ["Judges", "panel of three frontier LLMs (pairwise)"]
+  - ["Anchor", "DeepSeek V4.1 Flash (max) = 1600 (v2.1)"]
+cmd:
+  lang: python
+  code: |
+    from datasets import load_dataset
+    gdpval = load_dataset("openai/gdpval", split="train")   # 220 gold tasks + reference files
+formula:
+  - "P(i \\succ j \\mid \\text{judge } k) = \\eta_k\\,\\sigma(R_i - R_j) + (1 - \\eta_k)\\,\\sigma(R_j - R_i)"
+  - "\\mathrm{Elo}_i = 1600 + \\tfrac{400}{\\ln 10}\\,(R_i - R_{\\text{anchor}})"
+vars:
+  - ["\\eta_k", "reliability of judge k (Crowd-BT)"]
+  - ["\\sigma", "logistic function"]
+metrics:
+  - { n: Elo (GDPval-AA), head: true, d: "Crowd-BT rating, anchored.", r: "Elo · higher" }
+  - { n: Win-or-tie rate (OpenAI), d: "Share where expert graders prefer or tie the model's deliverable.", r: "0–100% · higher" }
+gate:
+  pass: "**Task:** the deliverable is preferred to (or tied with) the expert's. **Parity:** 50% win-or-tie means expert-level on average."
+  fail: "**Task:** formatting errors and missing instructions were the most common reasons experts preferred human work."
+  marks:
+    - { v: 1600, l: "anchor: DeepSeek V4.1 Flash (max)", k: gate }
+    - { v: 1866, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: gdpval-aa
+  lo: 1000
+  hi: 1900
+takeaways:
+  - GDPval measures **real deliverables from 44 occupations** against what experts produced.
+  - OpenAI's version uses expert graders; **GDPval-AA** uses LLM judges and a **Crowd-BT Elo**.
+  - It left the AA index in v5.0, replaced by deeper knowledge-work evals (Briefcase, GDP.pdf).
+refs:
+  - ["Patwardhan et al., GDPval (2025)", "https://arxiv.org/abs/2510.04374"]
+  - ["OpenAI — Measuring the performance of our models on real-world tasks", "https://openai.com/index/gdpval/"]
+  - ["Artificial Analysis — GDPval-AA", "https://artificialanalysis.ai/evaluations/gdpval-aa"]
+  - ["Chen et al., Pairwise ranking aggregation in a crowdsourced setting (Crowd-BT, 2013)", "https://dl.acm.org/doi/10.1145/2433396.2433420"]

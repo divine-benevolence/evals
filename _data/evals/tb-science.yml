@@ -1,0 +1,100 @@
+slug: tb-science
+n: 49
+sym: Ts
+name: Terminal-Bench-Science
+full: "Terminal-Bench-Science 0.1"
+dek: 70 real research workflows from five sciences, done in a terminal and verified by expert-written tests.
+dim: agent
+stage: agent
+used: [agent]
+family: sc
+sub: Computational science
+year: 2026
+by: Stanford, Terminal-Bench & Harbor team, scientists worldwide
+status: active
+status_s: Active · 15% of the AA index v5.1
+powers: [discover, code]
+measures: Doing computational research steps end to end
+format: Agent in a container; task-specific tests
+items: "70 tasks (19 life · 17 physical · 17 maths · 9 engineering · 8 earth)"
+metric: pass@1 averaged over 3 repeats
+metric_s: pass@1
+gate_s: "Every task test passes"
+best: "GPT-6.3 Astra (max) 82.9% (AA)"
+aa: { w: 15, cat: "Science" }
+links:
+  source: { u: "https://github.com/harbor-framework/terminal-bench-science", t: "harbor-framework/terminal-bench-science" }
+  paper: { u: "https://doi.org/10.5281/zenodo.22110254", t: "Zenodo citation" }
+  board: { u: "https://terminal-bench-science.ai/", t: "terminal-bench-science.ai" }
+overview: |
+  Terminal-Bench's format applied to science: each task is a **research workflow drawn from real practice** — process sequencing data, fit a physical model, run a simulation, analyse a climate dataset — curated and reviewed by domain experts. The agent works in a terminal; its outputs are checked by the task's tests in a separate verifier container.
+
+  AA runs all 70 tasks with mini-swe-agent, up to **1,000 steps**, 3 repeats, and a 30-second limit per shell command (long computations must run in the background). It entered the AA index in **v5.0** at 15%, the largest Science weight. The gap between the frontier (~80%) and everyone else (≤ 35%) is one of the widest in the index.
+why: |
+  It turns "can AI do science?" into concrete, verifiable steps of real research workflows.
+scope_in:
+  - Data analysis, simulation and modelling in five sciences
+  - Long runs, background jobs, scientific software
+scope_out:
+  - Choosing research questions or writing papers (see FrontierPhysics)
+defs:
+  - t: Research workflow task
+    d: A self-contained step of real scientific practice with a checkable outcome.
+  - t: Background job
+    d: A long computation started in the background so the agent can keep working; needed because each command times out after 30 s.
+stats:
+  - { v: "70", l: "tasks" }
+  - { v: "5", l: "science areas" }
+  - { v: "1,000", l: "step cap (AA)" }
+  - { v: "3", l: "repeats" }
+  - { v: "15%", l: "of AA index v5.1" }
+comp:
+  title: Tasks by science
+  unit: tasks
+  parts: [["Life sciences", 19], ["Physical sciences", 17], ["Mathematical sciences", 17], ["Engineering", 9], ["Earth sciences", 8]]
+samples:
+  - t: Life-science task (shape)
+    id: illustrative
+    kind: illustrative
+    q: "\"Given the raw RNA-seq reads in /data, align them to the provided reference, quantify gene expression, and write the 20 most differentially expressed genes between conditions to results.tsv.\""
+    a: "Tests check the output file's format, the gene list against the expert pipeline (with tolerance) and key statistics."
+    ak: Graded by
+run:
+  - t: Container
+    d: Task image with data and scientific tools.
+  - t: Agent loop
+    d: mini-swe-agent; ≤ 1,000 steps; 30 s per command.
+  - t: Verify
+    d: Task tests in an isolated container.
+  - t: Score
+    d: pass@1 averaged over 3 repeats.
+settings:
+  - ["Harness", "mini-swe-agent"]
+  - ["Runner", "Harbor"]
+cmd:
+  lang: bash
+  code: |
+    pip install harbor
+    harbor run --dataset terminal-bench-science@0.1 --agent mini-swe-agent --model <model>
+formula:
+  - "\\mathrm{pass@1} = \\frac{1}{3 \\cdot 70}\\sum_{t,r}\\prod_{v \\in V_t}\\mathbb{1}[v\\ \\text{passes}]"
+vars:
+  - ["V_t", "verifier tests of task t"]
+metrics:
+  - { n: pass@1, head: true, d: "Share of attempts that pass all tests.", r: "0–100% · higher" }
+  - { n: By science, d: "Breakdown by the five areas.", r: "0–100%" }
+gate:
+  pass: "**Task:** every test passes."
+  fail: "**Task:** wrong results, missing files, or a verifier timeout."
+  marks:
+    - { v: 82.9, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: terminal-bench-science
+takeaways:
+  - TB-Science grades **real research workflows** in five sciences with expert-written tests.
+  - It carries **15%** of the AA index v5.1; the frontier is far ahead of open models here.
+refs:
+  - ["Terminal-Bench-Science 0.1 (Zenodo)", "https://doi.org/10.5281/zenodo.22110254"]
+  - ["terminal-bench-science.ai leaderboard", "https://terminal-bench-science.ai/"]
+  - ["Artificial Analysis — Terminal-Bench-Science", "https://artificialanalysis.ai/evaluations/terminal-bench-science"]

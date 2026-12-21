@@ -1,0 +1,108 @@
+slug: aime-2025
+n: 14
+sym: Ai
+name: AIME 2025
+full: "American Invitational Mathematics Examination 2025 (I and II)"
+dek: The 30 problems of the 2025 AIME — integer answers from 0 to 999, released after most models' training cut-off.
+dim: llm
+stage: post
+used: [post]
+family: ma
+sub: Olympiad mathematics
+year: 2025
+by: Mathematical Association of America · used by MathArena and AA
+status: retired
+status_s: Retired by AA (index v2.1 → v3) · saturated (~99%)
+powers: [reason]
+measures: Olympiad-qualifier problem solving
+format: Integer answer 000–999
+items: "30 problems"
+metric: Accuracy, averaged over many samples
+metric_s: Accuracy (avg of k)
+gate_s: "Integer exact"
+best: "GPT-5.2 (xhigh) 99.0% (AA, final snapshot)"
+aa: { span: "v2.1–v3", cat: "Maths" }
+links:
+  source: { u: "https://artofproblemsolving.com/wiki/index.php/2025_AIME_I", t: "AoPS wiki · AIME I" }
+  paper: { u: "https://arxiv.org/abs/2505.23281", t: "MathArena (arXiv 2505.23281)" }
+  data: { u: "https://huggingface.co/datasets/MathArena/aime_2025", t: "MathArena/aime_2025" }
+  board: { u: "https://artificialanalysis.ai/evaluations/aime-2025", t: "Artificial Analysis" }
+overview: |
+  The AIME is the second round of the US maths olympiad selection: 15 problems in three hours, each with an **integer answer from 0 to 999**, so there are no options to guess between and grading is exact. Two papers (I and II) are set each February. Because each year's problems are new, **AIME 2025** could be used immediately as a fresh, uncontaminated test — the idea behind MathArena's "evaluate on competitions as they happen".
+
+  With only 30 problems, a single run is noisy (one problem = 3.3 points), so results are averaged over many samples (AA and MathArena use 4–10+). Reasoning models went from ~10% (GPT-4o) to over 90% in about a year. It was in the AA index from v2.1 and is now retired; MathArena moves to each new competition (AIME 2026, HMMT, USAMO for proofs).
+why: |
+  AIME became the headline maths number for reasoning models in 2025 — fresh, exact-answer and hard enough to show what RL on maths does.
+scope_in:
+  - Algebra, combinatorics, geometry and number theory at olympiad-qualifier level
+scope_out:
+  - Proofs (see USAMO / IMO evaluations)
+  - Research mathematics (see FrontierMath)
+defs:
+  - t: Fresh test set
+    d: Problems published after a model's training cut-off, so they cannot have been memorised.
+  - t: avg@k
+    d: Accuracy averaged over k independent samples per problem. Reduces noise; differs from pass@k (at least one correct).
+stats:
+  - { v: "30", l: "problems (15 + 15)" }
+  - { v: "0–999", l: "answer range" }
+  - { v: "3.3", l: "points per problem" }
+  - { v: "~0.1%", l: "chance of guessing" }
+samples_intro: Real problems from AIME 2025 I (as stored in `MathArena/aime_2025`).
+samples:
+  - t: Problem 1 · number theory
+    id: AIME 2025 I · 1
+    kind: real
+    q: "Find the sum of all integer bases $b>9$ for which $17_b$ is a divisor of $97_b.$"
+    a: "70. 17_b = b + 7 divides 9b + 7 = 9(b + 7) − 56, so b + 7 divides 56; b > 9 gives b + 7 ∈ {28, 56}, b ∈ {21, 49}."
+  - t: Problem 2 · geometry
+    id: AIME 2025 I · 2
+    kind: real
+    q: "On △ABC points A, D, E and B lie in that order on side AB with AD = 4, DE = 16, EB = 8. Points A, F, G and C lie in that order on AC with AF = 13, FG = 52, GC = 26. Let M be the reflection of D through F, and N the reflection of G through E. Quadrilateral DEGF has area 288. Find the area of heptagon AFNBCEM."
+    a: "588"
+    ak: Key
+run:
+  - t: Prompt
+    d: The problem with an instruction to put the integer in \boxed{}.
+  - t: Sample k times
+    d: Several independent generations per problem (temperature > 0 for reasoning models).
+  - t: Extract and compare
+    d: Parse the integer; exact match (an LLM equality checker in AA's pipeline).
+  - t: Average
+    d: Mean accuracy over problems and samples.
+settings:
+  - ["Shots", "0"]
+  - ["Samples", "4–64 per problem, depending on the evaluator"]
+  - ["Harness", "MathArena; lighteval `aime25`; AA in-house"]
+cmd:
+  lang: bash
+  code: |
+    lighteval vllm "model_name=Qwen/Qwen3-8B,max_model_length=32768" "lighteval|aime25|0|0"
+formula:
+  - "\\mathrm{avg@}k = \\frac{1}{30\\,k}\\sum_{p=1}^{30}\\sum_{s=1}^{k}\\mathbb{1}\\left[\\hat{a}_{p,s} = a_p\\right]"
+vars:
+  - ["k", "samples per problem"]
+metrics:
+  - { n: Accuracy (avg@k), head: true, d: "Expected share solved per attempt.", r: "0–100% · higher" }
+  - { n: pass@k / cons@k, d: "At least one of k correct / majority vote of k — report separately.", r: "0–100%" }
+gate:
+  pass: "**Item:** exact integer. **Model:** a human AIME qualifier who scores ~10/15 (≈ 67%) reaches the USAMO cut; models passed that in early 2025."
+  fail: "**Item:** wrong integer. With 30 items, differences under ~5 points are noise."
+  marks:
+    - { v: 0.1, l: "guessing", k: chance }
+    - { v: 40, l: "typical human qualifier (~6/15)", k: gate }
+    - { v: 67, l: "USAMO-level human (~10/15)", k: expert }
+    - { v: 99, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: aime-2025
+  note: Final snapshot — AA stopped active reporting of AIME 2025.
+takeaways:
+  - AIME 2025 is **30 fresh olympiad-qualifier problems with integer answers** — exact, uncontaminated at release, and noisy.
+  - Always report **how many samples** were averaged (avg@k), not a single run.
+  - It saturated within a year; **MathArena** keeps the idea alive by moving to each new competition.
+refs:
+  - ["Balunović et al., MathArena: Evaluating LLMs on Uncontaminated Math Competitions (2025)", "https://arxiv.org/abs/2505.23281"]
+  - ["MathArena leaderboard", "https://matharena.ai/"]
+  - ["Artificial Analysis — AIME 2025", "https://artificialanalysis.ai/evaluations/aime-2025"]
+  - ["2025 AIME I problems and solutions (AoPS)", "https://artofproblemsolving.com/wiki/index.php/2025_AIME_I"]

@@ -1,0 +1,112 @@
+slug: gpqa
+n: 6
+sym: Gp
+name: GPQA Diamond
+full: "GPQA: A Graduate-Level Google-Proof Q&A Benchmark (Diamond subset)"
+dek: 198 PhD-level biology, physics and chemistry questions that experts answer and skilled non-experts with Google cannot.
+dim: llm
+stage: post
+used: [post]
+family: kn
+sub: Expert science
+year: 2023
+by: Rein et al. · NYU, Cohere, Anthropic
+status: saturated
+status_s: Near ceiling (~96%) · left the AA index in v4.2
+powers: [reason]
+measures: Expert-level scientific reasoning that search does not solve
+format: 4-option multiple choice, chain of thought
+items: "198 (Diamond) of 448 (main)"
+metric: Accuracy (pass@1)
+metric_s: Accuracy
+gate_s: "Expert ≈ 65–74%"
+best: "GPT-6 Astra (xhigh) 96.3% (AA)"
+aa: { span: "v2–v4.1.1", cat: "Knowledge" }
+links:
+  source: { u: "https://github.com/idavidrein/gpqa", t: "idavidrein/gpqa" }
+  paper: { u: "https://arxiv.org/abs/2311.12022", t: "arXiv 2311.12022 (COLM 2024)" }
+  data: { u: "https://huggingface.co/datasets/Idavidrein/gpqa", t: "Idavidrein/gpqa (gated)" }
+  board: { u: "https://artificialanalysis.ai/evaluations/gpqa-diamond", t: "Artificial Analysis" }
+overview: |
+  Domain experts with or working towards PhDs wrote multiple-choice questions in their own field, then other experts and **skilled non-experts with unrestricted web access** (30+ minutes per question) tried them. The **Diamond** subset keeps the 198 questions where both experts answered correctly (or the second admitted a mistake) and most non-experts failed. Experts reach ~65% (74% after removing clear expert mistakes); non-experts with Google reach only 34%.
+
+  GPQA was built for *scalable oversight* research — how can people supervise models that know more than they do? It became the standard **post-training** check of expert reasoning. GPT-4 scored 39% in 2023; reasoning models passed the expert line in 2024 and now sit above 90%, so Artificial Analysis dropped it from the index in v4.2 but still runs it on every release.
+why: |
+  It was the first widely used benchmark where models had to beat *experts*, not students. The gap between experts and Googling non-experts makes it hard to answer by retrieval alone.
+scope_in:
+  - Graduate-level reasoning in physics, chemistry and biology
+  - Questions that resist a web search
+scope_out:
+  - Open-ended research (see CritPt, FrontierPhysics)
+  - Other fields (see HLE)
+defs:
+  - t: Google-proof
+    d: Skilled non-experts with unlimited web access and 30+ minutes still mostly fail — the answer needs understanding, not lookup.
+  - t: Diamond subset
+    d: The highest-quality 198 questions, where expert validation agreed and non-experts failed.
+  - t: Canary string
+    d: A unique string in the dataset files so that model trainers can filter it out; the authors ask that questions are not posted in plain text online.
+stats:
+  - { v: "198", l: "Diamond questions" }
+  - { v: "448", l: "main set (546 extended)" }
+  - { v: "3", l: "domains" }
+  - { v: "~65%", l: "expert accuracy (74% adjusted)" }
+  - { v: "34%", l: "non-experts with web access" }
+comp:
+  title: Diamond questions by domain
+  unit: questions
+  parts: [["Chemistry", 93], ["Physics", 86], ["Biology", 19]]
+samples_intro: The authors ask that GPQA questions not be reproduced in plain text, so this sample is written in the same style; it is not from the dataset.
+samples:
+  - t: Quantum mechanics (style example)
+    id: illustrative
+    kind: illustrative
+    q: "Two quantum states with energies E1 and E2 have lifetimes of 10⁻⁹ s and 10⁻⁸ s. We want to clearly distinguish the two energy levels. Which energy difference allows this?"
+    ch: ["10⁻⁸ eV", "10⁻¹¹ eV", "10⁻⁹ eV", "10⁻⁴ eV"]
+    ok: 3
+    a: "D. The shorter lifetime gives a width ΔE ≈ ħ/τ ≈ 6.6×10⁻⁷ eV; only 10⁻⁴ eV is clearly larger."
+run:
+  - t: Prompt
+    d: "0-shot with chain of thought; the four options are shuffled; the model must end with \"Answer: X\"."
+  - t: Repeat
+    d: Run several times with different option orders — 198 items make single runs noisy (±3 points).
+  - t: Extract
+    d: "Regex for the final letter (AA: \"Answer: ([A-D])\")."
+  - t: Score
+    d: pass@1 averaged over repeats.
+settings:
+  - ["Shots", "0 (CoT)"]
+  - ["Temperature", "0 non-reasoning · 0.6 reasoning (AA)"]
+  - ["Harness", "OpenAI simple-evals; lm-eval `gpqa_diamond_cot_zeroshot`; AA in-house"]
+cmd:
+  lang: bash
+  code: |
+    lm_eval --model vllm --model_args pretrained=Qwen/Qwen3-8B \
+            --tasks gpqa_diamond_cot_zeroshot --apply_chat_template
+formula:
+  - "\\mathrm{Acc} = \\frac{1}{R}\\sum_{r=1}^{R}\\frac{1}{198}\\sum_{j=1}^{198}\\mathbb{1}\\left[\\hat{y}_{jr} = y_j\\right]"
+vars:
+  - ["R", "number of repeats with shuffled options"]
+metrics:
+  - { n: Accuracy (pass@1), head: true, d: "Average over repeats.", r: "25–100% · higher" }
+  - { n: 95% interval, d: "About ±6.5 points for a single run of 198 items — small gaps mean nothing.", r: "points" }
+gate:
+  pass: "**Model:** above ~74% beats the adjusted expert baseline. **Item:** the extracted letter matches."
+  fail: "**Model:** near 34% is no better than a non-expert with Google; near 25% is guessing."
+  marks:
+    - { v: 25, l: "random guessing", k: chance }
+    - { v: 34, l: "skilled non-experts with web access", k: gate }
+    - { v: 39, l: "GPT-4 (paper, 2023)", k: gate }
+    - { v: 74, l: "experts (adjusted)", k: expert }
+    - { v: 96.3, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: gpqa-diamond
+takeaways:
+  - GPQA Diamond is **198 expert-written science questions** that Googling non-experts fail — the first benchmark where models had to beat experts.
+  - With so few items, scores move **±3–6 points by chance**; average several runs and ignore small gaps.
+  - Models now exceed experts by 20+ points; AA dropped it from the index in v4.2, and **HLE and CritPt** carry the frontier.
+refs:
+  - ["Rein et al., GPQA (COLM 2024)", "https://arxiv.org/abs/2311.12022"]
+  - ["Artificial Analysis — GPQA Diamond", "https://artificialanalysis.ai/evaluations/gpqa-diamond"]
+  - ["Epoch AI — GPQA Diamond benchmark hub", "https://epoch.ai/benchmarks/gpqa-diamond"]

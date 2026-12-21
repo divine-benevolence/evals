@@ -1,0 +1,97 @@
+slug: tau3-banking
+n: 32
+sym: τ³
+name: τ³-Banking
+full: "τ-Knowledge: Banking domain (τ³-Banking)"
+dek: 97 fintech support tasks where the agent must search ~700 policy documents before acting on the customer's account.
+dim: agent
+stage: agent
+used: [agent]
+family: tl
+sub: Knowledge-grounded agents
+year: 2026
+by: Sierra
+status: active
+status_s: AA standalone · index v4.1–v4.2
+powers: [tools]
+measures: Retrieving the right policy from a large corpus, then executing account changes
+format: Multi-turn conversation with tools, retrieval and a simulated user
+items: "97 tasks · ~700 documents (~195k tokens)"
+metric: pass^1 over 5 repeats
+metric_s: pass^1
+gate_s: "Backend state correct"
+best: "Qwen3.8 Max 51.3% (AA)"
+aa: { span: "v4.1–v4.2", cat: "Agents" }
+links:
+  source: { u: "https://github.com/sierra-research/tau2-bench", t: "sierra-research/tau2-bench" }
+  paper: { u: "https://arxiv.org/abs/2603.04370", t: "τ-Knowledge (arXiv 2603.04370)" }
+  board: { u: "https://artificialanalysis.ai/evaluations/tau3-banking", t: "Artificial Analysis" }
+overview: |
+  Real support agents do not have the policy in their prompt — they look it up. τ³-Banking puts **~700 interconnected policy documents** (about 195k tokens, 21 product categories) behind search tools (BM25 and grep). To resolve a customer's request the agent must find the relevant policy, reason over it, and carry out a **multi-step sequence of tool calls** — including tools that are mentioned only in the documentation, not listed up front.
+
+  As in τ²-Bench, outcomes are scored against the **backend database** (was a dispute opened? a provisional credit issued?), and a simulated user drives the conversation (GPT-5.4 Mini at AA, which also judges natural-language assertions). The frontier is near 50%, far below τ²'s 99%. AA used it in the index in v4.1–v4.2 and still reports it.
+why: |
+  It adds the missing piece between tool calling and real deployments — **finding the rule before applying it** — and is far from saturated.
+scope_in:
+  - Retrieval over a large policy corpus
+  - Discovering tools from documentation
+  - Multi-step account operations under policy
+scope_out:
+  - Voice (a separate τ-Voice track exists)
+defs:
+  - t: BM25
+    d: A classic keyword-ranking search function used here as the agent's retrieval tool.
+  - t: Undocumented-in-prompt tools
+    d: Tools the agent learns about only by reading policy documents.
+stats:
+  - { v: "97", l: "tasks" }
+  - { v: "~700", l: "policy documents" }
+  - { v: "~195k", l: "tokens of policy" }
+  - { v: "21", l: "product categories" }
+  - { v: "200", l: "step cap per repeat" }
+samples:
+  - t: Card dispute
+    id: illustrative
+    kind: illustrative
+    q: "User: \"There's a charge on my card I don't recognise from last week — can you reverse it?\""
+    a: "Success requires finding the dispute policy (eligibility window, provisional-credit rules), then opening a dispute and issuing a provisional credit only if eligible — checked in the database."
+    ak: Success
+run:
+  - t: Start
+    d: Customer goal hidden in the user simulator; corpus behind BM25 + grep.
+  - t: Search and act
+    d: The agent retrieves policies and calls account tools (200-step cap).
+  - t: Check
+    d: Database state plus natural-language assertions judged by an LLM.
+  - t: Repeat
+    d: 5 repeats per task; pass^1 averaged.
+settings:
+  - ["User simulator and judge", "GPT-5.4 Mini (medium reasoning)"]
+  - ["Retrieval", "bm25_grep mode"]
+  - ["Dataset / grader", "upstream tau2-bench v1.0.1"]
+cmd:
+  lang: bash
+  code: |
+    tau2 run --domain banking_knowledge --agent-llm <model> --user-llm gpt-5.4-mini --num-trials 5
+formula:
+  - "\\mathrm{pass}^1 = \\frac{1}{97 \\cdot 5}\\sum_{t=1}^{97}\\sum_{r=1}^{5}\\mathbb{1}\\left[\\text{state}_{t,r} = \\text{goal}_t\\ \\land\\ \\text{assertions}_{t,r}\\right]"
+vars:
+  - ["\\text{assertions}", "natural-language checks judged by an LLM"]
+metrics:
+  - { n: "pass^1", head: true, d: "Average success per repeat.", r: "0–100% · higher" }
+gate:
+  pass: "**Trial:** the backend reflects exactly the policy-correct actions."
+  fail: "**Trial:** an action the policy forbids, a missing action, or a wrong amount."
+  marks:
+    - { v: 51.3, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: tau3-banking
+takeaways:
+  - τ³-Banking adds a **~700-document policy corpus** the agent must search before acting.
+  - Scores are grounded in **backend state**; the frontier is only about half-way.
+  - It was in the AA index for v4.1–v4.2, replaced by AutomationBench-AA.
+refs:
+  - ["Sierra, τ-Knowledge (2026)", "https://arxiv.org/abs/2603.04370"]
+  - ["sierra-research/tau2-bench", "https://github.com/sierra-research/tau2-bench"]
+  - ["Artificial Analysis — τ³-Banking", "https://artificialanalysis.ai/evaluations/tau3-banking"]

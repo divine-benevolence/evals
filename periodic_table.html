@@ -1,0 +1,97 @@
+---
+title: "The Periodic Table of Evals"
+description: "All 61 evals on one page: 19 family columns from language modelling to coordination, coloured by the phase of a model's life where each eval does its work. Filter by phase, superpower, AA index membership and status; open any tile for a summary."
+wide: true
+---
+{%- assign D = site.data.derived -%}{%- assign C = D.counts -%}
+<h1 id="the-periodic-table-of-evals">The Periodic Table of Evals</h1>
+
+<p class="lede">Every eval in this guide on one page. <b>Columns</b> are families: evals that test the same kind of ability, in roughly the order a model gains it. Language modelling and commonsense are on the left, then knowledge, maths and code, frontier exams, then tools, software, computers, real work and long horizons, and finally coordination and the senses beyond text. <b>Colour</b> is the phase of a model's life where the eval does most of its work. <b>Down a column</b>, element numbers grow: older and easier evals sit on top, newer and harder ones below.</p>
+
+<div class="pt-key">
+<div>{% assign demo = site.data.evals['terminal-bench'] %}{% include el.html e=demo big=true %}</div>
+<div><b>Reading a tile.</b> Top left is the element number; top right the year the eval was published. The big letters are its symbol, then its name and headline metric. A small <span class="bdg aa">AA</span> dot marks the {{ C.aa_now }} evals that make up the current <a href="aa_index.html">Artificial Analysis Intelligence Index</a> (v5.1). A <b>dashed border</b> means the eval is saturated or retired: the best models all score near the ceiling, or its maintainers stopped updating it. <b>Click a tile</b> to see its summary below the table; click again to open the full card.</div>
+</div>
+
+<div class="pt-wrap">
+<div class="pt-tools" role="toolbar" aria-label="Filter the table">
+<span class="grp"><span>Phase</span>
+<button type="button" data-f="dim" data-v="all" aria-pressed="true">All</button>
+{%- for st in site.data.stages %}{% if st.id != "deploy" %}
+<button type="button" data-f="dim" data-v="{{ st.id }}" aria-pressed="false"><i class="dot-st st-{{ st.id }}"></i>{{ st.short }}</button>
+{%- endif %}{% endfor %}
+</span>
+<span class="grp"><span>Show</span>
+<button type="button" data-f="aa" aria-pressed="false" title="Only the evals ever included in the AA Intelligence Index">AA index</button>
+<button type="button" data-f="live" aria-pressed="false" title="Hide saturated and retired evals">Active only</button>
+</span>
+<span class="grp"><span>Power</span>
+<select id="ptPw" aria-label="Filter by superpower">
+<option value="all">any superpower</option>
+{%- for p in site.data.powers %}
+<option value="{{ p.id }}">{{ p.sym }} {{ p.name }}</option>
+{%- endfor %}
+</select>
+</span>
+<input type="search" id="ptQ" placeholder="Search: SWE, Elo, judge…" aria-label="Search the table">
+<span id="ptCount" class="pf-count">{{ C.total }} of {{ C.total }} evals</span>
+</div>
+
+<div class="pt-scroll">
+<div class="ptable" style="--cols:19">
+<span class="pt-band st-pre" style="grid-column:1 / span 9;grid-row:1">Dimension I · LLM evals</span>
+<span class="pt-band st-agent" style="grid-column:10 / span 7;grid-row:1">Dimension II · Agent evals</span>
+<span class="pt-band st-swarm" style="grid-column:17 / span 2;grid-row:1">III · Swarm</span>
+<span class="pt-band st-senses" style="grid-column:19;grid-row:1">Senses</span>
+{%- for f in site.data.families %}
+<span class="pt-colh st-{{ f.stage }}" style="grid-column:{{ f.col }};grid-row:2" title="{{ f.name }}: {{ f.d | escape }}">{{ f.short }}</span>
+{%- endfor %}
+{%- for p in D.pt %}{% assign x = site.data.evals[p.s] %}{% assign rr = p.r | plus: 2 %}{% capture pos %}grid-column:{{ p.c }};grid-row:{{ rr }}{% endcapture %}
+{% include el.html e=x style=pos %}
+{%- endfor %}
+</div>
+</div>
+
+<div class="pt-legend">
+{%- for st in site.data.stages %}{% if st.id != "deploy" %}
+<span class="st-{{ st.id }}"><i></i>{{ st.name }}</span>
+{%- endif %}{% endfor %}
+<span><i style="border-style:dashed;background:var(--surface);--ec:var(--ink-3)"></i>saturated or retired</span>
+</div>
+
+<div class="pt-detail" id="ptDetail" hidden aria-live="polite"></div>
+</div>
+
+<script type="application/json" id="ptMeta">{
+{%- for s in D.order %}{% assign x = site.data.evals[s] %}
+{{ s | jsonify }}: {"name": {{ x.name | jsonify }}, "sym": {{ x.sym | jsonify }}, "dek": {{ x.dek | strip_html | jsonify }}, "stage": {{ x.stage | jsonify }}, "sub": {{ x.sub | jsonify }}, "year": {{ x.year | jsonify }}, "status": {{ x.status | jsonify }}, "status_s": {{ x.status_s | jsonify }}, "metric": {{ x.metric_s | jsonify }}, "gate": {{ x.gate_s | jsonify }}, "best": {{ x.best | strip_html | jsonify }}, "powers": {{ x.powers | jsonify }}, "aa": {% if x.aa.w %}{{ "v5.1 · " | append: x.aa.w | append: "%" | jsonify }}{% elsif x.aa %}{{ x.aa.span | jsonify }}{% else %}null{% endif %}}{% unless forloop.last %},{% endunless %}
+{%- endfor %}
+}</script>
+
+<h2 id="the-families">The nineteen families</h2>
+<p>Each column, with what it measures and how many evals it holds. The colour of the column header is the phase where that kind of ability is first built. Individual evals in a column can be used later; GPQA, for example, sits in the knowledge column but is a post-training exam.</p>
+<div class="table-wrap">
+<table class="matrix" style="min-width:0;width:100%;margin:0">
+<thead><tr><th>#</th><th>Family</th><th>What it measures</th><th>Evals</th></tr></thead>
+<tbody>
+{%- for f in site.data.families %}
+<tr class="st-{{ f.stage }}"><td><span class="dot-st"></span>{{ f.col }}</td><td style="text-align:left"><b>{{ f.name }}</b></td><td style="text-align:left">{{ f.d }}</td><td style="text-align:left"><span class="sym-chips">{% for s in D.order %}{% assign x = site.data.evals[s] %}{% if x.family == f.id %}<a class="st-{{ x.stage }}" href="evals/{{ x.slug }}.html" title="{{ x.name }}">{{ x.sym }}</a>{% endif %}{% endfor %}</span></td></tr>
+{%- endfor %}
+</tbody>
+</table>
+</div>
+
+<h2 id="the-index">The complete index</h2>
+<p>All {{ C.total }} evals by element number, with the headline metric, the pass/fail gate in one line, and the best current result. Numbers marked verified come from Artificial Analysis runs fetched on {{ site.aa_fetched }}; the rest are reported results, dated on each card.</p>
+<div class="table-wrap">
+<table class="pt-index">
+<thead><tr><th>№</th><th>Eval</th><th>Phase</th><th>Headline metric</th><th>Gate</th><th>Best now</th><th>Status</th></tr></thead>
+<tbody>
+{%- for s in D.order %}{% assign x = site.data.evals[s] %}{% assign st = site.data.stages | where: "id", x.stage | first %}
+<tr class="st-{{ x.stage }}"><td class="n">{{ x.n }}</td><td><a href="evals/{{ x.slug }}.html"><b>{{ x.sym }}</b> {{ x.name }}</a>{% if x.aa.w %} <span class="bdg aa">AA {{ x.aa.w }}%</span>{% endif %}</td><td><span class="dot-st"></span>{{ st.short }}</td><td>{{ x.metric_s }}</td><td>{{ x.gate_s }}</td><td>{{ x.best | strip_html }}</td><td>{{ x.status }}</td></tr>
+{%- endfor %}
+</tbody>
+</table>
+</div>
+
+<p class="board-note">Element numbers follow the families from left to right, then roughly the age of each eval within its family. They are stable: a new eval gets the next free number, and a retired one keeps its number and its tile.</p>
