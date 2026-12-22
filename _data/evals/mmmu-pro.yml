@@ -1,13 +1,13 @@
 slug: mmmu-pro
-n: 22
+n: 30
 sym: Mx
 name: MMMU-Pro
 full: "MMMU-Pro: A More Robust Multi-discipline Multimodal Understanding Benchmark"
 dek: MMMU with text-answerable questions removed, ten options, and a setting where the whole question is a screenshot.
-dim: llm
+dim: mm
 stage: post
 used: [post]
-family: mm
+family: vi
 sub: Vision reasoning
 year: 2024
 by: Yue et al. · CMU, OSU and partners

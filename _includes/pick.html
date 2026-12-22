@@ -1,6 +1,10 @@
-{%- comment -%} Sets `picked` to the eval slugs (in element order) matching include.stages and/or include.fams (comma lists). {%- endcomment -%}
+{%- comment -%} Sets `picked` to the eval slugs (in element order) matching include.stages and/or include.fams (comma lists).
+include.dim (llm | mm | agent | swarm) keeps only evals in that dimension; with dim alone, every eval in it is picked. {%- endcomment -%}
 {%- assign _st = include.stages | default: "" | split: "," -%}{%- assign _fm = include.fams | default: "" | split: "," -%}
+{%- assign _dm = site.data.derived.dim_of -%}
 {%- assign picked = "" | split: "" -%}
 {%- for s in site.data.derived.order -%}{%- assign x = site.data.evals[s] -%}
+{%- if include.dim and _dm[s] != include.dim -%}{%- continue -%}{%- endif -%}
+{%- if include.stages == nil and include.fams == nil -%}{%- assign picked = picked | push: s -%}{%- continue -%}{%- endif -%}
 {%- if _st contains x.stage or _fm contains x.family -%}{%- assign picked = picked | push: s -%}{%- endif -%}
 {%- endfor -%}

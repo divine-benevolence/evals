@@ -1,0 +1,154 @@
+slug: geneval
+n: 39
+sym: Ge
+name: GenEval
+full: "GenEval: An Object-Focused Framework for Evaluating Text-to-Image Alignment"
+dek: Ask for "a purple backpack and a white umbrella", generate four images, and let an object detector check what is really there.
+dim: mm
+stage: post
+used: [post]
+family: gn
+sub: Prompt following (images)
+year: 2023
+by: Ghosh, Hajishirzi, Schmidt · University of Washington, AI2, LAION
+status: active
+status_s: Saturating · 0.91 for the best base model; 0.95 after RL against a GenEval-style reward
+powers: [imagine]
+measures: Whether a text-to-image model draws the objects, counts, colours and positions a prompt asks for
+format: Templated prompt → 4 images → detector and colour checks → pass/fail per image
+items: "553 prompts in 6 tasks · 4 images each"
+metric: GenEval score (mean of the six task accuracies)
+metric_s: Overall (0–1)
+gate_s: "Per image: every requested object, count, colour and position detected"
+best: "SD3.5-M + Flow-GRPO 0.95 (RL-tuned, May 2025); Qwen-Image-RL 0.91 (Aug 2025, reported)"
+links:
+  source: { u: "https://github.com/djghosh13/geneval", t: "djghosh13/geneval" }
+  paper: { u: "https://arxiv.org/abs/2310.11513", t: "arXiv 2310.11513" }
+  data: { u: "https://github.com/djghosh13/geneval/tree/main/prompts", t: "GenEval prompts" }
+  board: { u: "https://arxiv.org/abs/2508.02324", t: "Qwen-Image report, Table 4 (2025)" }
+overview: |
+  Arena ratings say which images people like; they do not say whether the image contains what was asked for. Older automatic metrics did not either: FID ignores the prompt, and CLIPScore barely notices a wrong count or a swapped colour. **GenEval** turns prompt following into checks a vision model can verify. It writes **553 prompts** from templates over the 80 COCO object classes — one object, two objects, a number of objects (2–4), a colour (one of 11), a relative position, or two objects with two colours.
+
+  For each prompt the model makes **four images**. A Mask2Former detector (from MMDetection, trained on COCO) finds the objects, at confidence 0.3 (0.9 when counting). A CLIP ViT-L/14 classifies the colour of each masked object, and box positions decide left, right, above and below. An image **passes** only if everything requested is there. The score is the mean pass rate over the six tasks.
+
+  The authors checked it against people: GenEval agreed with human judgments 83% of the time, close to the 88% at which annotators agreed with each other. That makes it cheap enough to run on every **post-training** checkpoint. Its weakness is the flip side. Once a detector is the judge, you can train against it: Flow-GRPO used RL with a GenEval-style reward and took SD3.5 Medium from 0.63 to 0.95, holding image quality with a KL constraint. Read high scores alongside an arena rating.
+why: |
+  It is the standard automatic check of compositional prompt following — counting, colour binding and spatial relations — which is exactly where image models fail and where people's votes are noisy.
+scope_in:
+  - Object presence, co-occurrence and counting
+  - Colour and colour-to-object binding
+  - Relative position of two objects
+scope_out:
+  - Aesthetics and overall preference (see Image Arena)
+  - Text rendering in images, long dense prompts (DPG, OneIG-Bench)
+  - Video generation
+defs:
+  - t: Detector-graded evaluation
+    d: "A fixed discriminative model (here an object detector and a colour classifier) checks each generated image, instead of a person or a judge model."
+  - t: Attribute binding
+    d: "Putting each requested attribute on the right object: a purple backpack and a white umbrella, not a white backpack and a purple umbrella."
+  - t: Reward hacking (generation)
+    d: "Training against the metric until scores rise without real gains, for example images that please the detector but look worse to people. Flow-GRPO reports a KL constraint prevented this."
+stats:
+  - { v: "553", l: "prompts" }
+  - { v: "6", l: "tasks" }
+  - { v: "4", l: "images per prompt" }
+  - { v: "83%", l: "agreement with humans (88% human–human)" }
+comp:
+  title: Prompts by task
+  unit: prompts
+  parts: [["Position", 100], ["Attribute binding", 100], ["Two objects", 99], ["Colors", 94], ["Single object", 80], ["Counting", 80]]
+samples_intro: Real prompts from the paper's figures, and the templates from its Table 1.
+samples:
+  - t: Attribute binding (Figure 1)
+    kind: paper
+    q: "a photo of a purple backpack and a white umbrella"
+    a: "Passes only if the detector finds both objects and the colour classifier calls the backpack purple and the umbrella white. In the figure, one generated image fails because the umbrella is classified yellow."
+    ak: How it is checked
+  - t: Position (Figure 2)
+    kind: paper
+    q: "a photo of a wine glass right of a hot dog"
+    a: "Both objects must be detected, with the wine glass's box to the right of the hot dog's. The figure compares GenEval's verdict with the human gold label."
+    ak: How it is checked
+  - t: Templates (Table 1)
+    kind: paper
+    q: "\"a photo of [NUMBER] [OBJECT]s\" (counting, 2–4) · \"a photo of a/an [COLOR] [OBJECT]\" · \"a photo of a/an [OBJECT A] [RELATIVE POSITION] a/an [OBJECT B]\""
+    a: "Objects come from the 80 COCO classes, so a COCO detector can verify them."
+    ak: Note
+run:
+  - t: Generate
+    d: Four images per prompt, at the model's default settings (report the seed and sampler).
+  - t: Detect
+    d: Mask2Former finds objects (confidence ≥ 0.3; ≥ 0.9 for counting).
+  - t: Check
+    d: Count, colour (CLIP ViT-L/14 on the masked object) and relative position from the boxes.
+  - t: Score
+    d: Pass rate per task, then the mean of the six tasks.
+settings:
+  - ["Images", "4 per prompt, 553 prompts"]
+  - ["Detector", "Mask2Former (MMDetection, COCO)"]
+  - ["Colour", "CLIP ViT-L/14, 11 colour names"]
+  - ["Prompt rewriting", "some reports rewrite prompts with an LLM first; say so"]
+formula:
+  - "\\text{GenEval} = \\frac{1}{6}\\sum_{k=1}^{6} \\frac{1}{4|P_k|}\\sum_{p \\in P_k}\\sum_{i=1}^{4} \\mathbb{1}\\big[\\text{image } i \\text{ of } p \\text{ passes every check}\\big]"
+vars:
+  - ["P_k", "prompts in task k (80–100 each)"]
+metrics:
+  - { n: Overall, head: true, d: "Mean of the six task pass rates.", r: "0–1 · higher" }
+  - { n: Per-task scores, d: "Counting, position and attribute binding separate models; single objects are saturated.", r: "0–1" }
+gate:
+  pass: "**Image:** every requested object, count, colour and position verified. **Model:** strong on position and binding, not only single objects."
+  fail: "**Model:** a high overall score after RL on a detector reward, with no human preference check, may be reward hacking."
+  marks:
+    - { v: 0.43, l: "SD v1.5", k: gate }
+    - { v: 0.84, l: "GPT-4o / GPT Image 1", k: expert }
+    - { v: 0.95, l: "best reported (RL-tuned)", k: sota }
+board:
+  prov: reported
+  src: "Qwen-Image report Table 4 (Aug 2025); Flow-GRPO Table (May 2025); SD3 paper (Mar 2024)"
+  date: "Aug 2025"
+  unit: "score"
+  lo: 0.3
+  hi: 1.0
+  labels:
+    large: ["Closed APIs", "proprietary image models"]
+    medium: ["Open · largest", "open weights, ≥ ~10 B"]
+    small: ["Open · < 10 B", "open weights, sized in the papers"]
+  tiers:
+    frontier:
+      - ["SD3.5-M + Flow-GRPO", 0.95, "RL against a GenEval-style reward"]
+      - ["Qwen-Image-RL", 0.91, "Alibaba · open"]
+      - ["Qwen-Image", 0.87, "Alibaba · open · 20 B MMDiT"]
+    large:
+      - ["GPT-4o", 0.84, "OpenAI · Flow-GRPO table"]
+      - ["GPT Image 1 [High]", 0.84, "OpenAI · Qwen-Image table"]
+      - ["Seedream 3.0", 0.84, "ByteDance"]
+    medium:
+      - ["Qwen-Image", 0.87, "20 B MMDiT + 7 B Qwen2.5-VL encoder"]
+      - ["HiDream-I1-Full", 0.83, "HiDream"]
+      - ["SD3.5 Large", 0.71, "Stability AI"]
+    small:
+      - ["SANA-1.5 4.8B", 0.81, "NVIDIA · 4.8 B"]
+      - ["Janus-Pro-7B", 0.80, "DeepSeek · 7 B"]
+      - ["SD3 (8 B) w/ DPO", 0.74, "Stability AI · SD3 paper, 1024 px"]
+  note: "Per-task scores (single · two · counting · colours · position · binding): GPT-4o 0.99 · 0.92 · 0.85 · 0.92 · 0.75 · 0.61; Qwen-Image-RL 1.00 · 0.95 · 0.93 · 0.92 · 0.87 · 0.83; SD3.5-M + Flow-GRPO 1.00 · 0.99 · 0.95 · 0.92 · 0.99 · 0.86. At launch (2023): SD v1.5 0.43, SD v2.1 0.50, SD-XL 0.55, IF-XL 0.61; DALL-E 3 0.67."
+hist:
+  - ["2022", 0.43, "SD v1.5"]
+  - ["2023-07", 0.55, "SD-XL"]
+  - ["2023-10", 0.67, "DALL-E 3"]
+  - ["2024-03", 0.74, "SD3 8 B w/ DPO"]
+  - ["2025-01", 0.80, "Janus-Pro-7B"]
+  - ["2025-03", 0.84, "GPT-4o"]
+  - ["2025-05", 0.95, "SD3.5-M + Flow-GRPO (RL)"]
+hist_cap: "Best reported GenEval overall score over time, from the GenEval, SD3, Flow-GRPO and Qwen-Image papers. The last point is a model trained against a GenEval-style reward."
+takeaways:
+  - >-
+    GenEval checks **prompt following** with an **object detector**: objects, counts, colours, positions and binding over 553 templated prompts.
+  - "It agrees with people **83%** of the time (people agree 88%), cheap enough for every post-training checkpoint."
+  - "Scores went from **0.43** (SD v1.5) to **0.91** for the best base model; RL against the detector reaches **0.95**, so pair it with a human-preference check."
+refs:
+  - ["Ghosh, Hajishirzi, Schmidt, GenEval: An Object-Focused Framework for Evaluating Text-to-Image Alignment (2023)", "https://arxiv.org/abs/2310.11513"]
+  - ["GenEval code and prompts", "https://github.com/djghosh13/geneval"]
+  - ["Esser et al., Scaling Rectified Flow Transformers (SD3, 2024)", "https://arxiv.org/abs/2403.03206"]
+  - ["Liu et al., Flow-GRPO: Training Flow Matching Models via Online RL (2025)", "https://arxiv.org/abs/2505.05470"]
+  - ["Qwen-Image Technical Report (2025)", "https://arxiv.org/abs/2508.02324"]

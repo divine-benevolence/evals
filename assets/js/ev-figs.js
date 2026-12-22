@@ -3,6 +3,8 @@
    comp     · dataset composition bars
    ruler    · the pass/fail ruler: reference points + best score per size tier
    scatter  · AA score against release date, coloured by size class, running best
+   vtok     · visual tokens for one image under three encoder rules (fixed resize, AnyRes tiles, native resolution)
+   xy       · a deployment trade-off from an AA board (e.g. accuracy against time to first audio), with its Pareto front
    hist     · best reported score over time with reference lines
    aa-ver   · AA Intelligence Index composition by version (stacked bars)
    ptable   · periodic-table filters, search and detail panel
@@ -142,8 +144,8 @@
     axes(s, X, Y, x0, x1, y0, y1, L, R, T, B, sc.u);
     refLines(s, X, Y, L, R, { lo: y0, hi: y1 });
     // running best
-    var best = -Infinity, d = '';
-    pts.slice().sort(function (a, b) { return a.x - b.x; }).forEach(function (p, i) { if (p.y > best) { best = p.y; d += (d ? ' H' + X(p.x) + ' V' + Y(p.y) : 'M' + X(p.x) + ' ' + Y(p.y)); } });
+    var lower = !!D.lower, best = lower ? Infinity : -Infinity, d = '';
+    pts.slice().sort(function (a, b) { return a.x - b.x; }).forEach(function (p, i) { if (lower ? p.y < best : p.y > best) { best = p.y; d += (d ? ' H' + X(p.x) + ' V' + Y(p.y) : 'M' + X(p.x) + ' ' + Y(p.y)); } });
     d += ' H' + X(x1);
     s.appendChild(el('path', { d: d, class: 'ln', stroke: css('--acc'), opacity: '.55' }));
     var col = function (p) { return css(p.size === 'small' ? '--c3' : p.size === 'medium' ? '--c2' : (p.open ? '--c1' : '--acc')); };
@@ -154,7 +156,39 @@
     });
     box.innerHTML = ''; box.appendChild(s);
     var leg = document.createElement('div'); leg.className = 'chart-leg';
-    leg.innerHTML = '<span><i style="background:' + css('--acc') + '"></i>large · closed</span><span><i style="background:' + css('--c1') + '"></i>large · open weights</span><span><i style="background:' + css('--c2') + '"></i>medium</span><span><i style="background:' + css('--c3') + '"></i>small</span><span><i class="dash" style="border-color:' + css('--acc') + '"></i>running best</span>';
+    var unsized = pts.every(function (p) { return p.size === 'unknown'; }), rb = '<span><i class="dash" style="border-color:' + css('--acc') + '"></i>running best' + (lower ? ' (lowest)' : '') + '</span>';
+    leg.innerHTML = unsized
+      ? '<span><i style="background:' + css('--acc') + '"></i>closed</span><span><i style="background:' + css('--c1') + '"></i>open weights</span>' + rb + '<span>sizes not published</span>'
+      : '<span><i style="background:' + css('--acc') + '"></i>large · closed</span><span><i style="background:' + css('--c1') + '"></i>large · open weights</span><span><i style="background:' + css('--c2') + '"></i>medium</span><span><i style="background:' + css('--c3') + '"></i>small</span>' + rb;
+    box.appendChild(leg);
+  }
+
+  // ---------------------------------------------------------- xy (deployment trade-off, e.g. accuracy vs latency)
+  function drawXY(box) {
+    if (!D || !D.xy || !D.xy.length) return;
+    var lab = D.xylab || ['x', 'y'], pts = D.xy.map(function (p) { return { x: +p[0], y: +p[1], m: p[2] || '' }; });
+    var W = 680, H = 300, L = 46, R = W - 12, T = 14, B = H - 34;
+    var xs = pts.map(function (p) { return p.x; }), ys = pts.map(function (p) { return p.y; });
+    var x0 = 0, x1 = Math.ceil(Math.max.apply(null, xs) + 0.5), y0 = Math.max(0, Math.floor((Math.min.apply(null, ys) - 5) / 10) * 10), y1 = 100;
+    var X = function (v) { return L + (R - L) * (v - x0) / (x1 - x0); }, Y = function (v) { return B - (B - T) * (v - y0) / (y1 - y0); };
+    var s = svgBox(W, H);
+    for (var i = 0; i <= 4; i++) { var v = y0 + (y1 - y0) * i / 4, yy = Y(v); s.appendChild(el('line', { x1: L, x2: R, y1: yy, y2: yy, class: 'gr' })); s.appendChild(el('text', { x: L - 6, y: yy + 3.5, 'text-anchor': 'end' }, fmt(v, '%'))); }
+    var st = x1 > 8 ? 2 : 1;
+    for (var t = 0; t <= x1 + 1e-9; t += st) { var xx = X(t); s.appendChild(el('line', { x1: xx, x2: xx, y1: B, y2: B + 4, class: 'ax' })); s.appendChild(el('text', { x: xx, y: B + 16, 'text-anchor': 'middle' }, String(t))); }
+    s.appendChild(el('line', { x1: L, x2: R, y1: B, y2: B, class: 'ax' }));
+    s.appendChild(el('text', { x: (L + R) / 2, y: H - 2, 'text-anchor': 'middle', class: 'lab' }, lab[0]));
+    // Pareto front: best y for any x at or below it
+    var front = pts.slice().sort(function (a, b) { return a.x - b.x; }), best = -Infinity, d = '';
+    front.forEach(function (p) { if (p.y > best) { best = p.y; d += (d ? ' H' + X(p.x) + ' V' + Y(p.y) : 'M' + X(p.x) + ' ' + Y(p.y)); } });
+    s.appendChild(el('path', { d: d + ' H' + X(x1), class: 'ln', stroke: css('--acc'), opacity: '.55' }));
+    pts.forEach(function (p) {
+      var c = el('circle', { cx: X(p.x), cy: Y(p.y), r: 5, fill: css('--c1'), class: 'pt', opacity: '.85' });
+      s.appendChild(c);
+      tipOn(c, '<b>' + esc(p.m) + '</b><br>' + fmt(p.y, '%') + ' · ' + esc(String(p.x)) + ' ' + esc(lab[2] || ''));
+    });
+    box.innerHTML = ''; box.appendChild(s);
+    var leg = document.createElement('div'); leg.className = 'chart-leg';
+    leg.innerHTML = '<span><i style="background:' + css('--c1') + '"></i>' + esc(lab[1]) + '</span><span><i class="dash" style="border-color:' + css('--acc') + '"></i>best score at or below each latency</span>';
     box.appendChild(leg);
   }
 
@@ -284,13 +318,13 @@
   // ---------------------------------------------------------- periodic table
   function wireTable() {
     var tb = $('.ptable'); if (!tb) return;
-    var tiles = $$('.ptable .el'), info = $('#ptDetail'), q = $('#ptQ'), state = { dim: 'all', aa: false, live: false, pw: 'all' };
+    var tiles = $$('.ptable .el'), info = $('#ptDetail'), q = $('#ptQ'), state = { dim: 'all', dm: 'all', aa: false, live: false, pw: 'all' };
     var META = {}; var mn = $('#ptMeta'); if (mn) { try { META = JSON.parse(mn.textContent); } catch (e) {} }
     function apply() {
       var s = (q && q.value || '').trim().toLowerCase(), n = 0;
       tiles.forEach(function (t) {
         var m = META[t.getAttribute('data-slug')] || {};
-        var ok = (state.dim === 'all' || m.stage === state.dim) && (!state.aa || m.aa) && (!state.live || m.status === 'active') && (state.pw === 'all' || (m.powers || []).indexOf(state.pw) !== -1);
+        var ok = (state.dim === 'all' || m.stage === state.dim) && (state.dm === 'all' || m.dim === state.dm) && (!state.aa || m.aa) && (!state.live || m.status === 'active') && (state.pw === 'all' || (m.powers || []).indexOf(state.pw) !== -1);
         if (ok && s) ok = (m.name + ' ' + m.sym + ' ' + m.dek + ' ' + m.metric + ' ' + m.sub).toLowerCase().indexOf(s) !== -1;
         t.classList.toggle('dim', !ok); if (ok) n++;
       });
@@ -325,13 +359,59 @@
     apply();
   }
 
+  // ---------------------------------------------------------- vtok (test-time cost of an image, three token rules)
+  // Fixed resize: LLaVA-1.5, CLIP ViT-L/14 at 336 px -> (336/14)^2 = 576 tokens.
+  // AnyRes: LLaVA-OneVision, 729 tokens per 384 px SigLIP crop, (a*b + 1) * 729, at most 9 crops + base = 7,290.
+  //   Simplified here: a = ceil(W/384), b = ceil(H/384), scaled down until a*b <= 9 (the paper picks from a set of grids).
+  // Native resolution: Qwen2-VL, 14 px patches merged 2x2 -> one token per 28 x 28 px, 100 to 16,384 tokens per image.
+  var VT_PRESETS = [['Thumbnail', 336, 336], ['Phone photo', 1280, 960], ['Document page', 1700, 2200], ['4K screenshot', 3840, 2160]];
+  function vtRules(w, h) {
+    var a = Math.ceil(w / 384), b = Math.ceil(h / 384);
+    while (a * b > 9) { if (a >= b) a--; else b--; }
+    var px = w * h, k = 1, lo = 100 * 784, hi = 16384 * 784;
+    if (px < lo) k = Math.sqrt(lo / px); else if (px > hi) k = Math.sqrt(hi / px);
+    var nw = Math.max(1, Math.round(w * k / 28)), nh = Math.max(1, Math.round(h * k / 28));
+    while (nw * nh > 16384) { if (nw >= nh) nw--; else nh--; }
+    return [
+      { n: 'Fixed 336 px (LLaVA-1.5)', sh: 'fixed 336 px', t: 576, note: 'every image squeezed to 336 × 336; 24 × 24 patches of 14 px', px: 336 / Math.max(w, h) },
+      { n: 'AnyRes tiles (LLaVA-OneVision)', sh: 'AnyRes', t: (a * b + 1) * 729, note: a + ' × ' + b + ' crops of 384 px + 1 overview, 729 tokens each', px: Math.min(1, 384 * Math.min(a / w, b / h)) },
+      { n: 'Native resolution (Qwen2-VL)', sh: 'native-resolution', t: nw * nh, note: nw + ' × ' + nh + ' tokens of 28 × 28 px' + (k < 1 ? ', after downscaling to the 16,384-token cap' : k > 1 ? ', after upscaling to the 100-token floor' : ''), px: Math.min(1, k) }
+    ];
+  }
+  function drawVTok(box) {
+    var html = '<span class="fc-k">Image size</span> ' + VT_PRESETS.map(function (p, i) { return '<button type="button" data-i="' + i + '" aria-pressed="' + (i === 3) + '">' + p[0] + ' <small>' + p[1] + '×' + p[2] + '</small></button>'; }).join(' ');
+    var c = ctlOnce(box, html);
+    if (!c._wired) { c._wired = true; c.addEventListener('click', function (e) { var bt = e.target.closest('button'); if (!bt) return; c.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === bt)); }); drawVTok(box); }); }
+    var on = c.querySelector('button[aria-pressed="true"]'), pr = VT_PRESETS[on ? +on.getAttribute('data-i') : 3], w = pr[1], h = pr[2];
+    var rows = vtRules(w, h), W = 680, H = 214, L = 210, R = W - 70, T = 18, rowH = 52, max = Math.log10(20000), min = Math.log10(100);
+    var X = function (v) { return L + (R - L) * (Math.log10(Math.max(v, 100)) - min) / (max - min); };
+    var s = svgBox(W, H);
+    [100, 1000, 10000].forEach(function (v) { s.appendChild(el('line', { x1: X(v), x2: X(v), y1: T - 6, y2: T + rowH * 3 - 8, class: 'gr' })); s.appendChild(el('text', { x: X(v), y: T + rowH * 3 + 6, 'text-anchor': 'middle' }, v.toLocaleString('en') + ' tokens')); });
+    var cols = ['--c4', '--c2', '--acc'];
+    rows.forEach(function (r, i) {
+      var y = T + i * rowH;
+      s.appendChild(el('text', { x: L - 10, y: y + 13, 'text-anchor': 'end', class: 'lab' }, r.n));
+      var bar = el('rect', { x: L, y: y, width: Math.max(2, X(r.t) - L), height: 20, rx: 3, fill: css(cols[i]), opacity: '.88' });
+      s.appendChild(bar);
+      s.appendChild(el('text', { x: X(r.t) + 6, y: y + 14 }, r.t.toLocaleString('en')));
+      s.appendChild(el('text', { x: L, y: y + 34, class: 'lab', opacity: '.8' }, r.note));
+      tipOn(bar, '<b>' + esc(r.n) + '</b><br>' + r.t.toLocaleString('en') + ' visual tokens for a ' + w + ' × ' + h + ' image<br>' + esc(r.note));
+    });
+    box.innerHTML = ''; box.appendChild(s);
+    // What happens to a ScreenSpot-Pro-sized target: 0.07% of a 3840 x 2160 screen is about 76 x 76 px.
+    var tgt = Math.sqrt(0.0007 * w * h), leg = document.createElement('div'); leg.className = 'chart-leg';
+    leg.innerHTML = '<span>A target covering 0.07% of this image (≈ ' + Math.round(tgt) + ' × ' + Math.round(tgt) + ' px, ScreenSpot-Pro\'s average) ends up about ' +
+      rows.map(function (r) { return '<b>' + Math.max(0, Math.round(tgt * r.px * 10) / 10) + ' px</b> wide in the ' + r.sh + ' view'; }).join(', ') + '. One token covers 14–28 px.</span>';
+    box.appendChild(leg);
+  }
+
   function drawAll() {
     $$('[data-chart]').forEach(function (b) {
       var k = b.getAttribute('data-chart');
       try {
-        if (k === 'comp') drawComp(b); else if (k === 'ruler') drawRuler(b); else if (k === 'scatter') drawScatter(b);
+        if (k === 'comp') drawComp(b); else if (k === 'ruler') drawRuler(b); else if (k === 'scatter') drawScatter(b); else if (k === 'xy') drawXY(b);
         else if (k === 'hist') drawHist(b); else if (k === 'aa-ver') drawAAVersions(b);
-        else if (k === 'passk') drawPassK(b); else if (k === 'ci') drawCI(b);
+        else if (k === 'passk') drawPassK(b); else if (k === 'ci') drawCI(b); else if (k === 'vtok') drawVTok(b);
       } catch (e) { if (window.console) console.warn('chart', k, e); }
     });
   }

@@ -1,0 +1,114 @@
+slug: vials-aa
+n: 31
+sym: Vl
+name: VIALS-AA
+full: "VIALS-AA: Visual Interpretation of Artifacts in the Life Sciences, as run by Artificial Analysis"
+dek: Read a gel, a plasmid map, a flow-cytometry plot or a phylogenetic tree the way a lab scientist would, and get it right three times in a row.
+dim: mm
+stage: post
+used: [post, agent]
+family: vi
+sub: Expert visual interpretation
+year: 2026
+by: Lau et al. · Handshake AI (benchmark) · Artificial Analysis (AA run)
+status: active
+status_s: Active · new AA multimodal eval, Dec 2026; the best model passes two in three tasks
+powers: [see, discover]
+measures: Whether a model can read the figures life scientists make decisions from
+format: Image + question → short free-form answer, graded by an answer-matching judge
+items: "161 tasks · 174 source images · 8 artifact domains"
+metric: pass^3 (share of tasks answered correctly in all three repeats)
+metric_s: pass^3
+gate_s: "Judge: answer matches the reference, in all 3 repeats"
+best: "Claude Fable 5.2 (max) 67.1% (AA)"
+links:
+  source: { u: "https://github.com/Handshake-AI-Research/VIALS", t: "Handshake-AI-Research/VIALS" }
+  paper: { u: "https://arxiv.org/abs/2608.21357", t: "VIALS · arXiv 2608.21357" }
+  data: { u: "https://huggingface.co/datasets/Handshake-AI-Research/VIALS", t: "Handshake-AI-Research/VIALS" }
+  board: { u: "https://artificialanalysis.ai/evaluations/vials-aa", t: "Artificial Analysis" }
+overview: |
+  Most image benchmarks ask about photos, charts or exam diagrams. **VIALS** asks about the artifacts working scientists read every day: **western blots and gels, microscopy, flow-cytometry plots, plasmid maps, phylogenetic trees and molecular structures**. Handshake AI built 161 such questions on 174 source images, each with a short reference answer an expert agrees on: a kDa range, a cell count, the clade two species share.
+
+  Artificial Analysis runs it as **VIALS-AA**. The model gets the question and the image file paths, inside a sandbox with **Python and no network**, through AA's Stirrup harness with an image-viewing tool: it may zoom, crop or measure pixels in code before answering. Each task is attempted **three times**. An answer-matching judge (GPT-6 Luna at medium effort, with the upstream judge prompts) compares each final `ANSWER:` line with the reference. A repeat with no answer, including a refusal, scores zero.
+
+  The headline is **pass^3**: a task counts only if all three repeats are right. That rewards models that read the figure reliably, not ones that sometimes guess the right side of a marker line.
+why: |
+  It is a direct test of seeing for science: the answer is in the pixels of a specialist figure, not in the question text, and a scientist acting on a wrong reading wastes an experiment.
+scope_in:
+  - Reading positions against axes and markers (gels, blots, plots)
+  - Counting and quantifying in microscopy images
+  - Following structure in maps, trees and molecular diagrams
+  - Using code to inspect an image before answering
+scope_out:
+  - Designing or running experiments (see the science agents in Dimension III)
+  - Photos, charts and exam diagrams in general (see MMMU-Pro, RealWorldQA)
+defs:
+  - t: pass^3
+    d: "A task passes only if all three independent repeats are judged correct. Stricter than the average, and much stricter than pass@3 (right at least once)."
+  - t: Answer-matching judge
+    d: "A second model that only checks whether the final answer matches the reference (range, count, label), using the benchmark's own judge prompt. It sees the task images in a second call when needed."
+  - t: Stirrup
+    d: "Artificial Analysis's agent harness: a loop with tools (here Python code execution and an image viewer) in a sandbox."
+stats:
+  - { v: "161", l: "tasks" }
+  - { v: "174", l: "source images" }
+  - { v: "8", l: "artifact domains" }
+  - { v: "3", l: "repeats per task" }
+comp:
+  title: Tasks by artifact domain
+  unit: tasks
+  parts: [["Blotting", 23], ["Phylogenetics", 23], ["Flow cytometry", 23], ["Cell counting", 23], ["Plasmid maps", 21], ["Protein structure", 21], ["Molecular structure", 20], ["Other", 7]]
+samples_intro: A real task shown on Artificial Analysis's VIALS-AA page (image under CC BY 4.0, not reproduced). Two models' saved repeats are shown.
+samples:
+  - t: Blotting · Protein spot 22
+    kind: real
+    q: "In the 2D gel electrophoresis image, find the labeled spot 22 and estimate its kDa range by observing its position on the y-axis (MW in kDa). Provide your answer as a kDa range (e.g., 10-20 kDa)."
+    a: "Reference: 40-50 kDa. A passing repeat placed the spot \"between the 50 kDa marker line (above it) and the 40 kDa marker line (below it)\". A failing repeat answered 50-70 kDa, reading the label's leader line as ending on the 50 kDa tick."
+    ak: Reference and two repeats
+run:
+  - t: Prompt
+    d: The question and the image file paths; the images are in a sandbox with Python and no network.
+  - t: Inspect
+    d: The model may view the image, crop, zoom or measure in code, over several turns.
+  - t: Answer
+    d: "A final line `ANSWER: …`. No answer line (or a refusal) scores zero."
+  - t: Judge
+    d: The answer matcher compares the answer with the reference, using the upstream prompt.
+  - t: Repeat and score
+    d: Three independent repeats per task; pass^3 over all 161 tasks.
+settings:
+  - ["Harness", "Stirrup, Python code execution (no network) + image viewer"]
+  - ["Repeats", "3 per task"]
+  - ["Judge", "GPT-6 Luna (medium), upstream judge prompts"]
+  - ["Also reported", "average of 3, pass@3, cost, tokens, turns per task"]
+formula:
+  - "\\text{pass}^3 = \\tfrac{1}{N}\\sum_{i=1}^{N} \\prod_{r=1}^{3} c_{i,r} \\qquad \\text{avg} = \\tfrac{1}{3N}\\sum_{i}\\sum_{r} c_{i,r} \\qquad \\text{pass@}3 = \\tfrac{1}{N}\\sum_{i} \\Big[1 - \\prod_{r}(1 - c_{i,r})\\Big]"
+vars:
+  - ["c_{i,r}", "1 if repeat r of task i is judged correct, else 0"]
+  - ["N", "161 tasks"]
+metrics:
+  - { n: pass^3, head: true, d: "Share of tasks right in all three repeats.", r: "0–100% · higher" }
+  - { n: Average of 3, d: "Mean correctness across repeats.", r: "0–100%" }
+  - { n: pass@3, d: "Right at least once; the gap to pass^3 measures how inconsistent the reading is.", r: "0–100%" }
+  - { n: Cost per task, d: "USD per task, averaged over repeats.", r: "lower" }
+gate:
+  pass: "**Task:** judged equal to the reference in all three repeats. **Model:** a small gap between pass@3 and pass^3."
+  fail: "**Model:** a wide pass@3 − pass^3 gap means the figure is read differently each time, which a scientist cannot rely on."
+  marks:
+    - { v: 27.3, l: "GPT-6 Luna (max), cheapest tier shown", k: gate }
+    - { v: 49.1, l: "best mid-tier model", k: expert }
+    - { v: 67.1, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: vials-aa
+takeaways:
+  - >-
+    VIALS asks about **specialist scientific figures**: gels, blots, microscopy, cytometry, plasmid maps, trees and structures.
+  - AA runs it **agentically**, with Python to zoom and measure, and scores **pass^3**, so only consistent readings count.
+  - "The best model passes about **two tasks in three**; open-weights models sit near **45%**. Seeing for science is far from solved."
+refs:
+  - ["Lau et al., VIALS: A Benchmark for Visual Interpretation of Artifacts in the Life Sciences (2026)", "https://arxiv.org/abs/2608.21357"]
+  - ["Handshake AI — VIALS benchmark page", "https://joinhandshake.com/research/benchmarks/vials/"]
+  - ["VIALS code (GitHub)", "https://github.com/Handshake-AI-Research/VIALS"]
+  - ["VIALS dataset (Hugging Face)", "https://huggingface.co/datasets/Handshake-AI-Research/VIALS"]
+  - ["Artificial Analysis — VIALS-AA", "https://artificialanalysis.ai/evaluations/vials-aa"]

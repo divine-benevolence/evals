@@ -1,17 +1,17 @@
 ---
 title: "LLM Evals: Pre-, Mid- and Post-Training"
-description: "Dimension I. What happens to a language model in pre-training, mid-training and post-training, the kinds of training inside each stage, and which evals check each one: perplexity and cloze probes, knowledge and maths suites, long-context and multimodal checks, instruction following, preference arenas and frontier exams."
+description: "Dimension I. What happens to a language model in pre-training, mid-training and post-training, the kinds of training inside each stage, and which evals check each one: perplexity and cloze probes, knowledge and maths suites, long-context checks, instruction following, preference arenas and frontier exams. Multimodal evals fork off into Dimension II."
 ---
 {%- assign D = site.data.derived -%}
 
 # Dimension I · LLM evals
 
-> **The one-sentence version:** A language model is built in three stages: pre-training (learn the language and the world), mid-training (sharpen, extend and add senses), and post-training (become a helpful, honest assistant that reasons). Each stage has its own evals, because each stage changes something different, and a test that is perfect for one stage is useless for the next.
+> **The one-sentence version:** A language model is built in three stages: pre-training (learn the language and the world), mid-training (sharpen and extend), and post-training (become a helpful, honest assistant that reasons). Each stage has its own evals, because each stage changes something different, and a test that is perfect for one stage is useless for the next.
 
-This dimension covers the {{ D.by_stage.pre.size | plus: D.by_stage.mid.size | plus: D.by_stage.post.size }} evals that score **the model on its own**: no tools, no loop, just a question and an answer. The [Big Picture](big_picture.md) placed them on a model's life; this page opens each stage up into the kinds of training that happen inside it, and pairs each kind with the evals that check it.
+This dimension covers the {{ D.by_dim.llm.size }} evals that score **the text model on its own**: no tools, no loop, just a question and an answer. Evals that need an image, a video or a sound have their own stream, [Dimension II · Multimodal](multimodal_evals.md), which forks off here and runs through the same stages. The [Big Picture](big_picture.md) placed them on a model's life; this page opens each stage up into the kinds of training that happen inside it, and pairs each kind with the evals that check it.
 
 <div class="life life-wide">
-<span class="st-pre main"><b>Stage I.a</b>Pre-training</span><span class="st-mid main"><b>Stage I.b</b>Mid-training</span><span class="st-post main"><b>Stage I.c</b>Post-training</span><span class="st-agent"><b>Dimension II</b>Agents</span><span class="st-swarm"><b>Dimension III</b>Swarms</span><span><b>after release</b>Deployment</span>
+<span class="st-pre main"><b>Stage I.a</b>Pre-training</span><span class="st-mid main"><b>Stage I.b</b>Mid-training</span><span class="st-post main"><b>Stage I.c</b>Post-training</span><span class="dim-mm" style="--ec:var(--dim-mm)"><b>Dimension II</b>Multimodal</span><span class="st-agent"><b>Dimension III</b>Agents</span><span class="st-swarm"><b>Dimension IV</b>Swarms</span><span><b>after release</b>Deployment</span>
 </div>
 
 ## I.a · Pre-training {#pre-training}
@@ -29,7 +29,7 @@ Pre-training is next-token prediction on trillions of tokens: web pages, books, 
 <tr><td><b>Early capability probes</b></td><td>Checks that reasoning and code ability are starting to appear.</td><td>Few-shot maths and code, scored by exact match and unit tests.</td><td><a href="evals/gsm8k.html">GSM8K</a>, <a href="evals/humaneval.html">HumanEval</a></td></tr>
 </tbody></table></div>
 
-{% include tiles.html stages="pre" %}
+{% include tiles.html stages="pre" dim="llm" %}
 
 <div class="callout ml"><span class="ct">Why these evals, and not harder ones?</span>A pre-training checkpoint scores near chance on GPQA or AIME, so those evals give no signal about whether this checkpoint is better than the last one. Pre-training teams pick evals whose score <i>moves smoothly</i> with compute, such as HellaSwag, ARC and MMLU in cloze form, even after those evals are saturated for finished models. "Saturated" on a leaderboard and "useful" in a training run are different things.</div>
 
@@ -44,12 +44,12 @@ Mid-training is the shorter phase between pre-training and post-training, and it
 <tbody>
 <tr><td><b>Annealing on high-quality data</b></td><td>The learning rate decays while curated maths, code and reasoning data is up-weighted.</td><td><a href="evals/mmlu-pro.html">MMLU-Pro</a>, <a href="evals/math-500.html">MATH-500</a>, <a href="evals/gsm8k.html">GSM8K</a></td><td><a href="evals/mmlu.html">MMLU</a>, <a href="evals/hellaswag.html">HellaSwag</a></td></tr>
 <tr><td><b>Long-context extension</b></td><td>The context window grows from a few thousand tokens to 128k–1M+ (by rescaling position encodings and training on long documents).</td><td><a href="evals/ruler.html">RULER</a> at 4k → 128k+</td><td>Short-context suites and <a href="evals/wikitext.html">perplexity</a></td></tr>
-<tr><td><b>Vision and other senses</b></td><td>An image (or audio) encoder is attached and aligned with the language model.</td><td><a href="evals/mmmu.html">MMMU</a>, <a href="evals/realworldqa.html">RealWorldQA</a>, <a href="evals/big-bench-audio.html">Big Bench Audio</a></td><td>Text-only <a href="evals/mmlu-pro.html">MMLU-Pro</a></td></tr>
+<tr><td><b>Vision and other senses</b> <small>→ Dimension II</small></td><td>On the bolt-on path, an image or audio encoder is attached and aligned here; native models already saw images in pre-training. Either way the senses are scored in <a href="multimodal_evals.html#phases">Dimension II</a>.</td><td><a href="evals/mmmu.html">MMMU</a>, <a href="evals/docvqa.html">DocVQA</a>, <a href="evals/video-mme.html">Video-MME</a></td><td>Text-only <a href="evals/mmlu-pro.html">MMLU-Pro</a>: the text skills must survive</td></tr>
 <tr><td><b>Multilingual data</b></td><td>More non-English data, to spread knowledge across languages.</td><td><a href="evals/global-mmlu-lite.html">Global-MMLU-Lite</a></td><td>English <a href="evals/mmlu.html">MMLU</a></td></tr>
 <tr><td><b>Reasoning traces</b></td><td>Long chain-of-thought data mixed in, to prepare the model for RL in post-training.</td><td><a href="evals/math-500.html">MATH-500</a>, <a href="evals/gsm8k.html">GSM8K</a> with CoT</td><td>Knowledge suites</td></tr>
 </tbody></table></div>
 
-{% include tiles.html stages="mid" %}
+{% include tiles.html stages="mid" dim="llm" %}
 
 ## I.c · Post-training {#post-training}
 
@@ -66,10 +66,10 @@ Post-training turns the base model into the assistant people use. It is now seve
 <tr><td><b>Frontier exams</b></td><td>No single training method. These test whether the whole recipe has reached expert level on questions written to resist it.</td><td><a href="evals/hle.html">HLE</a>, <a href="evals/hle-diamond.html">HLE-Diamond</a>, <a href="evals/arc-agi.html">ARC-AGI</a></td></tr>
 <tr><td><b>Truthfulness &amp; calibration</b></td><td>Training to say "I don't know" instead of guessing, and to stay accurate in high-stakes domains.</td><td><a href="evals/aa-omniscience.html">AA-Omniscience</a>, <a href="evals/healthbench.html">HealthBench</a></td></tr>
 <tr><td><b>Long-context reasoning</b></td><td>Reasoning over very long inputs, beyond simple retrieval.</td><td><a href="evals/aa-lcr.html">AA-LCR</a></td></tr>
-<tr><td><b>Multimodal reasoning</b></td><td>Thinking about images, not just describing them.</td><td><a href="evals/mmmu-pro.html">MMMU-Pro</a></td></tr>
+<tr><td><b>Multimodal reasoning</b> <small>→ Dimension II</small></td><td>Thinking about images, not just describing them; RL on checkable visual answers.</td><td><a href="evals/mmmu-pro.html">MMMU-Pro</a>, <a href="evals/vials-aa.html">VIALS-AA</a>, <a href="evals/video-mmmu.html">Video-MMMU</a></td></tr>
 </tbody></table></div>
 
-{% include tiles.html stages="post" %}
+{% include tiles.html stages="post" dim="llm" %}
 
 <div class="callout pitfall"><span class="ct">Post-training can game its own evals</span>When a training signal and an eval measure the same thing, training on one inflates the other. Instruction-following scores rise when the training data contains IFEval-like constraints, which is why IFBench introduced 58 new constraint types. Arena scores rise with longer, friendlier answers, which is why LMArena added style control. Treat a post-training eval as trustworthy only if the training team could not easily optimise for it.</div>
 
@@ -77,7 +77,7 @@ Post-training turns the base model into the assistant people use. It is now seve
 
 Every LLM eval in this guide, against the six phases. Many are run in more than one phase: MMLU is a pre-training probe, a mid-training regression check and a post-training baseline.
 
-{% include stage_matrix.html stages="pre,mid,post" %}
+{% include stage_matrix.html dim="llm" %}
 
 <div class="recap"><span class="rk">What to carry forward</span>
 <ol>
@@ -85,4 +85,4 @@ Every LLM eval in this guide, against the six phases. Many are run in more than 
 <li><b>Mid-training</b> evals come in pairs: the new skill, and a regression check on the old ones.</li>
 <li><b>Post-training</b> evals grade generated answers. Each kind of training (SFT, preference, RLVR, calibration) has its own eval, and its own way of gaming it.</li>
 </ol>
-Next: <a href="agent_evals.html">Dimension II · Agent evals</a>, where the model stops answering and starts acting.</div>
+Next: <a href="multimodal_evals.html">Dimension II · Multimodal evals</a>, where the stream forks: the same stages, for a model that sees and hears.</div>

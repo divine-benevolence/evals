@@ -1,6 +1,6 @@
 title: "Model Evals — A Field Guide to How Models Are Measured"
 short_title: "Model Evals"
-description: "How the evals behind every model card are actually run. Three dimensions — LLM evals (pre-, mid- and post-training), agent evals and agent-swarm evals — mapped as a periodic table of 61 evals. Each eval card gives source, paper, dataset stats, real samples, how it is run, the formula, metrics, the pass/fail gate, a leaderboard split into frontier, large, medium and small models, and takeaways. Includes the Artificial Analysis Intelligence Index v5.1 and a superpowers map. Edition of December 2026."
+description: "How the evals behind every model card are actually run. Five dimensions — LLM evals (pre-, mid- and post-training), multimodal evals (seeing, hearing and making), agent evals, agent-swarm evals and a superpowers map — laid out as a periodic table of 70 evals. Each eval card gives source, paper, dataset stats, real samples, how it is run, the formula, metrics, the pass/fail gate, a leaderboard split into frontier, large, medium and small models, and takeaways. Includes the Artificial Analysis Intelligence Index v5.1 and a superpowers map. Edition of December 2026."
 baseurl: "/evals"
 url: "https://divine-benevolence.github.io"
 repo: "https://github.com/divine-benevolence/evals"
@@ -82,8 +82,6 @@ navigation:
   - { title: "Global-MMLU-Lite", url: "/evals/global-mmlu-lite", n: 8, sym: "Gm", st: mid }
   - { title: "MATH-500", url: "/evals/math-500", n: 12, sym: "Ma", st: mid }
   - { title: "RULER", url: "/evals/ruler", n: 18, sym: "Ru", st: mid }
-  - { title: "MMMU", url: "/evals/mmmu", n: 20, sym: "Mu", st: mid }
-  - { title: "RealWorldQA", url: "/evals/realworldqa", n: 21, sym: "Rw", st: mid }
   - { title: "I.c · Post-training", url: "" }
   - { title: "GPQA Diamond", url: "/evals/gpqa", n: 6, sym: "Gp", st: post }
   - { title: "HealthBench", url: "/evals/healthbench", n: 9, sym: "Hb", st: post }
@@ -93,55 +91,71 @@ navigation:
   - { title: "LiveCodeBench", url: "/evals/livecodebench", n: 16, sym: "Lc", st: post }
   - { title: "SciCode", url: "/evals/scicode", n: 17, sym: "Sc", st: post }
   - { title: "AA-LCR", url: "/evals/aa-lcr", n: 19, sym: "Lr", st: post }
-  - { title: "MMMU-Pro", url: "/evals/mmmu-pro", n: 22, sym: "Mx", st: post }
-  - { title: "LMArena", url: "/evals/lmarena", n: 23, sym: "Ar", st: post }
-  - { title: "IFEval", url: "/evals/ifeval", n: 24, sym: "If", st: post }
-  - { title: "IFBench", url: "/evals/ifbench", n: 25, sym: "Ib", st: post }
-  - { title: "ARC-AGI", url: "/evals/arc-agi", n: 26, sym: "Ag", st: post }
-  - { title: "Humanity's Last Exam", url: "/evals/hle", n: 27, sym: "Hl", st: post }
-  - { title: "CritPt", url: "/evals/critpt", n: 28, sym: "Cp", st: post }
-  - { title: "HLE-Diamond", url: "/evals/hle-diamond", n: 29, sym: "Hd", st: post }
-  - { title: "Dimension II · Agent evals", url: "" }
-  - { title: "Agent evals: tools, code, computers, work", url: "/agent_evals", n: "II", g: true }
-  - { title: "II.a · Tools & software", url: "" }
-  - { title: "BFCL", url: "/evals/bfcl", n: 30, sym: "Bf", st: agent }
-  - { title: "τ²-Bench", url: "/evals/tau-bench", n: 31, sym: "τ²", st: agent }
-  - { title: "τ³-Banking", url: "/evals/tau3-banking", n: 32, sym: "τ³", st: agent }
-  - { title: "EnterpriseOps-Gym", url: "/evals/enterpriseops-gym", n: 33, sym: "Eo", st: agent }
-  - { title: "AutomationBench", url: "/evals/automationbench", n: 34, sym: "Ab", st: agent }
-  - { title: "SWE-bench", url: "/evals/swe-bench", n: 35, sym: "Sw", st: agent }
-  - { title: "Terminal-Bench", url: "/evals/terminal-bench", n: 36, sym: "Tb", st: agent }
-  - { title: "FrontierCode", url: "/evals/frontiercode", n: 37, sym: "Fc", st: agent }
-  - { title: "II.b · Computer, web & work", url: "" }
-  - { title: "GAIA", url: "/evals/gaia", n: 38, sym: "Ga", st: agent }
-  - { title: "OSWorld", url: "/evals/osworld", n: 39, sym: "Os", st: agent }
-  - { title: "BrowseComp", url: "/evals/browsecomp", n: 40, sym: "Bc", st: agent }
-  - { title: "GDPval", url: "/evals/gdpval", n: 41, sym: "Gd", st: agent }
-  - { title: "APEX-Agents", url: "/evals/apex-agents", n: 42, sym: "Ax", st: agent }
-  - { title: "GDP.pdf", url: "/evals/gdp-pdf", n: 43, sym: "Pf", st: agent }
-  - { title: "AA-Briefcase", url: "/evals/aa-briefcase", n: 44, sym: "Bx", st: agent }
-  - { title: "Harvey LAB", url: "/evals/harvey-lab", n: 45, sym: "Hv", st: agent }
-  - { title: "II.c · Horizon, science & cyber", url: "" }
-  - { title: "Vending-Bench", url: "/evals/vending-bench", n: 46, sym: "Vb", st: agent }
-  - { title: "METR Time Horizon", url: "/evals/metr-time-horizon", n: 47, sym: "Th", st: agent }
-  - { title: "MLE-bench", url: "/evals/mle-bench", n: 48, sym: "Ml", st: agent }
-  - { title: "Terminal-Bench-Science", url: "/evals/tb-science", n: 49, sym: "Ts", st: agent }
-  - { title: "FrontierPhysics", url: "/evals/frontierphysics", n: 50, sym: "Fp", st: agent }
-  - { title: "Cybench", url: "/evals/cybench", n: 51, sym: "Cy", st: agent }
-  - { title: "Dimension III · Agent swarm evals", url: "" }
-  - { title: "Swarm evals: many agents at once", url: "/swarm_evals", n: "III", g: true }
-  - { title: "Melting Pot", url: "/evals/melting-pot", n: 52, sym: "Mt", st: swarm }
-  - { title: "TheAgentCompany", url: "/evals/theagentcompany", n: 53, sym: "Tc", st: swarm }
-  - { title: "MultiAgentBench", url: "/evals/multiagentbench", n: 54, sym: "Mb", st: swarm }
-  - { title: "SOTOPIA", url: "/evals/sotopia", n: 55, sym: "So", st: swarm }
-  - { title: "MAST", url: "/evals/mast", n: 56, sym: "Ms", st: swarm }
-  - { title: "WideSearch", url: "/evals/widesearch", n: 57, sym: "Ws", st: swarm }
-  - { title: "Vending-Bench Arena", url: "/evals/vending-arena", n: 58, sym: "Va", st: swarm }
-  - { title: "Dimension IV · Superpowers", url: "" }
-  - { title: "Superpowers: the evals to watch", url: "/superpowers", n: "IV", g: true }
-  - { title: "Big Bench Audio", url: "/evals/big-bench-audio", n: 59, sym: "Au", st: senses }
-  - { title: "Image Arena", url: "/evals/image-arena", n: 60, sym: "Ia", st: senses }
-  - { title: "LIBERO", url: "/evals/libero", n: 61, sym: "Lb", st: senses }
+  - { title: "LMArena", url: "/evals/lmarena", n: 20, sym: "Ar", st: post }
+  - { title: "IFEval", url: "/evals/ifeval", n: 21, sym: "If", st: post }
+  - { title: "IFBench", url: "/evals/ifbench", n: 22, sym: "Ib", st: post }
+  - { title: "ARC-AGI", url: "/evals/arc-agi", n: 23, sym: "Ag", st: post }
+  - { title: "Humanity's Last Exam", url: "/evals/hle", n: 24, sym: "Hl", st: post }
+  - { title: "CritPt", url: "/evals/critpt", n: 25, sym: "Cp", st: post }
+  - { title: "HLE-Diamond", url: "/evals/hle-diamond", n: 26, sym: "Hd", st: post }
+  - { title: "Dimension II · Multimodal evals", url: "" }
+  - { title: "Multimodal evals: see, read, watch, hear, make", url: "/multimodal_evals", n: "II", g: true }
+  - { title: "II.a · Images, documents & screens", url: "" }
+  - { title: "ImageNet zero-shot", url: "/evals/imagenet-zs", n: 27, sym: "Zs", st: pre }
+  - { title: "MMMU", url: "/evals/mmmu", n: 28, sym: "Mu", st: mid }
+  - { title: "RealWorldQA", url: "/evals/realworldqa", n: 29, sym: "Rw", st: mid }
+  - { title: "MMMU-Pro", url: "/evals/mmmu-pro", n: 30, sym: "Mx", st: post }
+  - { title: "VIALS-AA", url: "/evals/vials-aa", n: 31, sym: "Vl", st: post }
+  - { title: "DocVQA", url: "/evals/docvqa", n: 32, sym: "Dq", st: mid }
+  - { title: "ScreenSpot-Pro", url: "/evals/screenspot-pro", n: 33, sym: "Ss", st: post }
+  - { title: "MKA", url: "/evals/mka", n: 34, sym: "Mk", st: agent }
+  - { title: "II.b · Video & audio", url: "" }
+  - { title: "Video-MME", url: "/evals/video-mme", n: 35, sym: "Vm", st: mid }
+  - { title: "Video-MMMU", url: "/evals/video-mmmu", n: 36, sym: "Vu", st: post }
+  - { title: "Word error rate", url: "/evals/speech-wer", n: 37, sym: "Wr", st: pre }
+  - { title: "Big Bench Audio", url: "/evals/big-bench-audio", n: 38, sym: "Au", st: post }
+  - { title: "II.c · Generation & robots", url: "" }
+  - { title: "GenEval", url: "/evals/geneval", n: 39, sym: "Ge", st: post }
+  - { title: "Image Arena", url: "/evals/image-arena", n: 40, sym: "Ia", st: post }
+  - { title: "LIBERO", url: "/evals/libero", n: 41, sym: "Lb", st: agent }
+  - { title: "Dimension III · Agent evals", url: "" }
+  - { title: "Agent evals: tools, code, computers, work", url: "/agent_evals", n: "III", g: true }
+  - { title: "III.a · Tools & software", url: "" }
+  - { title: "BFCL", url: "/evals/bfcl", n: 42, sym: "Bf", st: agent }
+  - { title: "τ²-Bench", url: "/evals/tau-bench", n: 43, sym: "τ²", st: agent }
+  - { title: "τ³-Banking", url: "/evals/tau3-banking", n: 44, sym: "τ³", st: agent }
+  - { title: "EnterpriseOps-Gym", url: "/evals/enterpriseops-gym", n: 45, sym: "Eo", st: agent }
+  - { title: "AutomationBench", url: "/evals/automationbench", n: 46, sym: "Ab", st: agent }
+  - { title: "SWE-bench", url: "/evals/swe-bench", n: 47, sym: "Sw", st: agent }
+  - { title: "Terminal-Bench", url: "/evals/terminal-bench", n: 48, sym: "Tb", st: agent }
+  - { title: "FrontierCode", url: "/evals/frontiercode", n: 49, sym: "Fc", st: agent }
+  - { title: "III.b · Computer, web & work", url: "" }
+  - { title: "GAIA", url: "/evals/gaia", n: 50, sym: "Ga", st: agent }
+  - { title: "OSWorld", url: "/evals/osworld", n: 51, sym: "Os", st: agent }
+  - { title: "BrowseComp", url: "/evals/browsecomp", n: 52, sym: "Bc", st: agent }
+  - { title: "GDPval", url: "/evals/gdpval", n: 53, sym: "Gd", st: agent }
+  - { title: "APEX-Agents", url: "/evals/apex-agents", n: 54, sym: "Ax", st: agent }
+  - { title: "GDP.pdf", url: "/evals/gdp-pdf", n: 55, sym: "Pf", st: agent }
+  - { title: "AA-Briefcase", url: "/evals/aa-briefcase", n: 56, sym: "Bx", st: agent }
+  - { title: "Harvey LAB", url: "/evals/harvey-lab", n: 57, sym: "Hv", st: agent }
+  - { title: "III.c · Horizon, science & cyber", url: "" }
+  - { title: "Vending-Bench", url: "/evals/vending-bench", n: 58, sym: "Vb", st: agent }
+  - { title: "METR Time Horizon", url: "/evals/metr-time-horizon", n: 59, sym: "Th", st: agent }
+  - { title: "MLE-bench", url: "/evals/mle-bench", n: 60, sym: "Ml", st: agent }
+  - { title: "Terminal-Bench-Science", url: "/evals/tb-science", n: 61, sym: "Ts", st: agent }
+  - { title: "FrontierPhysics", url: "/evals/frontierphysics", n: 62, sym: "Fp", st: agent }
+  - { title: "Cybench", url: "/evals/cybench", n: 63, sym: "Cy", st: agent }
+  - { title: "Dimension IV · Agent swarm evals", url: "" }
+  - { title: "Swarm evals: many agents at once", url: "/swarm_evals", n: "IV", g: true }
+  - { title: "Melting Pot", url: "/evals/melting-pot", n: 64, sym: "Mt", st: swarm }
+  - { title: "TheAgentCompany", url: "/evals/theagentcompany", n: 65, sym: "Tc", st: swarm }
+  - { title: "MultiAgentBench", url: "/evals/multiagentbench", n: 66, sym: "Mb", st: swarm }
+  - { title: "SOTOPIA", url: "/evals/sotopia", n: 67, sym: "So", st: swarm }
+  - { title: "MAST", url: "/evals/mast", n: 68, sym: "Ms", st: swarm }
+  - { title: "WideSearch", url: "/evals/widesearch", n: 69, sym: "Ws", st: swarm }
+  - { title: "Vending-Bench Arena", url: "/evals/vending-arena", n: 70, sym: "Va", st: swarm }
+  - { title: "Dimension V · Superpowers", url: "" }
+  - { title: "Superpowers: the evals to watch", url: "/superpowers", n: "V", g: true }
   - { title: "Instruments", url: "" }
   - { title: "Glossary", url: "/glossary", n: "G" }
   - { title: "Sources & Further Reading", url: "/sources", n: "R" }

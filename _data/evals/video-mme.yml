@@ -1,0 +1,144 @@
+slug: video-mme
+n: 35
+sym: Vm
+name: Video-MME
+full: "Video-MME: The First-Ever Comprehensive Evaluation Benchmark of Multi-modal LLMs in Video Analysis"
+dek: 900 videos from 11 seconds to an hour; four options per question; scored with and without the subtitles — and, for some models, with the soundtrack.
+dim: mm
+stage: mid
+used: [mid, post]
+family: vd
+sub: Video understanding
+year: 2024
+by: Fu et al. · Nanjing University, USTC, XMU, HKU, PKU, CUHK, ECNU, CASIA
+status: active
+status_s: Active · the standard video benchmark; top reported scores in the mid-80s, settings vary
+powers: [see, remember]
+measures: Understanding events across a video, from short clips to hour-long recordings
+format: Video (+ optional subtitles or audio) → one of four options
+items: "2,700 questions on 900 videos (254 hours)"
+metric: Accuracy, without and with subtitles
+metric_s: Accuracy (w/ subs)
+gate_s: "Letter = key; chance 25%"
+best: "Gemini 2.5 Pro 86.9% (audio + visual + subtitles, full test; Jun 2025, reported)"
+links:
+  source: { u: "https://video-mme.github.io/", t: "video-mme.github.io" }
+  paper: { u: "https://arxiv.org/abs/2405.21075", t: "arXiv 2405.21075 (CVPR 2025)" }
+  data: { u: "https://huggingface.co/datasets/lmms-lab/Video-MME", t: "lmms-lab/Video-MME" }
+  board: { u: "https://video-mme.github.io/home_page.html#leaderboard", t: "Video-MME leaderboard" }
+overview: |
+  Images are one frame; video is thousands. **Video-MME** collects **900 YouTube videos** (254 hours) in **6 domains** — Knowledge, Film & Television, Sports, Artistic Performance, Life Record, Multilingual — and 30 sub-categories, split evenly by length: **short** (under 2 minutes), **medium** (4–15 minutes) and **long** (30–60 minutes). Annotators who watched each video in full wrote three four-option questions per video, 2,700 in all, over 12 task types from perception to temporal reasoning. Questions that Gemini 1.5 Pro could answer from the text alone were sent back for revision.
+
+  The answer often needs only part of a video, but finding that part is the test. The paper measures a **certificate length**: the shortest set of clips a person needs to answer. Its median is 26 seconds for short videos and **891 seconds** for long ones. Every model is scored **without subtitles** and **with subtitles** (744 videos have them); some reports add the **audio track**.
+
+  Video-MME is read during **mid-training**, when video and long-context data are mixed in, and again after post-training. Frame count is the hidden variable. The benchmark lets each model use its own configuration: the launch paper ran Qwen-VL on 4 frames and GPT-4o on 384, and Gemini 2.5's report used up to 1,024. A score means little without that number.
+why: |
+  It is the shared yardstick for long-video understanding, with a clean split by length that shows where models stop following the story.
+scope_in:
+  - Perception, recognition, counting and OCR in video frames
+  - Temporal order and reasoning across minutes to an hour
+  - Using subtitles and (optionally) audio
+scope_out:
+  - Learning new knowledge from lecture video (see Video-MMMU)
+  - Generating video (see Image Arena, video board)
+defs:
+  - t: Certificate length
+    d: "The total length of the shortest set of sub-clips that a person needs to answer a question. Long certificate lengths mean the evidence is spread out."
+  - t: Frames
+    d: "Video is sampled into still frames before encoding. More frames cost more visual tokens; Gemini 2.5's report samples at 1 frame per second up to 1,024 frames, and used 500 for GPT-4.1 because of API limits."
+  - t: w/o subs, w/ subs
+    d: "The two standard settings: frames only, or frames plus the subtitle lines that match the sampled frames."
+stats:
+  - { v: "900", l: "videos (254 hours)" }
+  - { v: "2,700", l: "questions, 4 options" }
+  - { v: "11 s – 1 h", l: "video length" }
+  - { v: "6 · 30", l: "domains · sub-categories" }
+comp:
+  title: Videos by length (900 questions each)
+  unit: videos
+  parts: [["Short < 2 min (avg 81 s)", 300], ["Medium 4–15 min (avg 516 s)", 300], ["Long 30–60 min (avg 2,467 s)", 300]]
+samples_intro: The paper's prompt is real (Supplementary §7); the example is the one the paper describes for Figure 1, paraphrased.
+samples:
+  - t: Life Record · trip (Figure 1)
+    kind: paper
+    q: "A travel vlog. On screen a caption reads \"Day 1 is May 31, 2021\"; later the narration mentions Yosemite National Park. The question asks for the exact date the travellers left for Yosemite, with four date options."
+    a: "The model must combine an on-screen caption, the speech or subtitles and simple date arithmetic. The paper uses it to show multi-modal, multi-step reasoning."
+    ak: What it tests
+  - t: Prompt (with subtitles)
+    kind: real
+    q: "This video's subtitles are listed below: [Subtitles] Select the best answer to the following multiple-choice question based on the video. Respond with only the letter (A, B, C, or D) of the correct option. [Question] The best answer is:"
+    a: "The letter is extracted by regular expression and compared with the key; no judge model."
+    ak: Scoring
+run:
+  - t: Sample frames
+    d: Decode the video and sample frames in the model's own configuration (report the number).
+  - t: Prompt
+    d: "Frames, optionally the matching subtitle lines (or the audio), the question and options A–D."
+  - t: Answer
+    d: A single letter.
+  - t: Score
+    d: Accuracy per length bucket and overall, for each setting.
+settings:
+  - ["Settings", "w/o subtitles and w/ subtitles; some reports add audio"]
+  - ["Frames", "model's own configuration; report it"]
+  - ["Shots", "0"]
+  - ["Harness", "lmms-eval `videomme`, `videomme_w_subtitle`; VLMEvalKit"]
+cmd:
+  lang: bash
+  code: |
+    python -m lmms_eval --model llava_onevision \
+      --model_args pretrained=lmms-lab/llava-onevision-qwen2-7b-ov,max_frames_num=32 \
+      --tasks videomme,videomme_w_subtitle --batch_size 1
+formula:
+  - "\\mathrm{Acc}_{s} = \\frac{1}{|Q_s|}\\sum_{q \\in Q_s} \\mathbb{1}[\\hat{a}_q = a_q], \\qquad s \\in \\{\\text{short}, \\text{medium}, \\text{long}\\}, \\qquad \\mathrm{Acc} = \\tfrac{1}{3}\\textstyle\\sum_s \\mathrm{Acc}_s"
+vars:
+  - ["Q_s", "the 900 questions in length bucket s"]
+  - ["\\hat{a}_q", "the extracted letter"]
+metrics:
+  - { n: Overall accuracy, head: true, d: "Over all 2,700 questions, per setting.", r: "25–100% · higher" }
+  - { n: Long-video accuracy, d: "The hardest bucket; the drop from short to long shows how far a model can follow.", r: "25–100%" }
+  - { n: Subtitle gain, d: "w/ subs − w/o subs: how much the model leans on the transcript.", r: "points" }
+gate:
+  pass: "**Question:** the right letter. **Model:** a small short-to-long drop at a stated frame count."
+  fail: "**Model:** a score quoted without the setting (subs, audio) and frame count cannot be compared."
+  marks:
+    - { v: 25, l: "chance (4 options)", k: chance }
+    - { v: 81.3, l: "best at launch, w/ subs (Gemini 1.5 Pro)", k: gate }
+    - { v: 86.9, l: "best reported (Gemini 2.5 Pro, a + v + subs)", k: sota }
+board:
+  prov: reported
+  src: "Video-MME paper Table 4 (2024), Qwen2.5-VL report (Feb 2025), Gemini 2.5 report Table 6 (Jun 2025). Scores are w/ subtitles unless noted."
+  date: "Jun 2025"
+  unit: "%"
+  lo: 25
+  hi: 100
+  tiers:
+    frontier:
+      - ["Gemini 2.5 Pro", 86.9, "Google · audio + visual + subtitles, up to 1,024 frames"]
+      - ["Gemini 2.5 Flash", 81.5, "Google · audio + visual + subtitles"]
+      - ["Gemini 1.5 Pro", 81.3, "Google · w/ subs, launch paper"]
+    large: "No result gathered for an open-weights model above ~150 B in the reports used for this card."
+    medium:
+      - ["Gemini 2.5 Flash", 81.5, "mid-tier API · audio + visual + subtitles"]
+      - ["Qwen2.5-VL-72B", 79.1, "Alibaba · open · 72 B"]
+      - ["Gemini 1.5 Flash", 75.0, "mid-tier API · launch paper"]
+    small:
+      - ["Qwen2.5-VL-7B", 71.6, "Alibaba · open · 7 B"]
+      - ["Qwen2.5-VL-3B", 67.6, "Alibaba · open · 3 B"]
+      - ["VILA-1.5-34B", 59.4, "NVIDIA · open · 34 B · launch paper"]
+  note: "Without subtitles: Gemini 1.5 Pro 75.0, GPT-4o 71.9 (77.2 with), Qwen2.5-VL-72B 73.3, -7B 65.1. In the Gemini 2.5 report GPT-4.1 scores 79.6 with subtitles (500 frames). Its audio + visual scores (2.5 Pro 84.3, 2.5 Flash 75.5, GPT-4.1 72.0) are on the long subset only."
+hist:
+  - ["2024-05", 81.3, "Gemini 1.5 Pro (w/ subs)"]
+  - ["2025-02", 79.1, "Qwen2.5-VL-72B, best open"]
+  - ["2025-06", 86.9, "Gemini 2.5 Pro (a + v + subs)"]
+hist_cap: "Best reported Video-MME scores at three points. Settings differ (subtitles, audio, frame count), which is part of the lesson."
+takeaways:
+  - Video-MME splits 900 videos evenly into **short, medium and long** (up to an hour) and scores each model **with and without subtitles**.
+  - "Read every score with its **setting and frame count**: 4 frames and 1,024 frames are different tests of the same model."
+  - "Top reported scores are in the **mid-80s**, open 7 B models around **72**; the long bucket is where they separate."
+refs:
+  - ["Fu et al., Video-MME (CVPR 2025)", "https://arxiv.org/abs/2405.21075"]
+  - ["Video-MME project page and leaderboard", "https://video-mme.github.io/"]
+  - ["Qwen2.5-VL Technical Report (2025)", "https://arxiv.org/abs/2502.13923"]
+  - ["Gemini 2.5 technical report (2025)", "https://arxiv.org/abs/2507.06261"]
+  - ["lmms-eval", "https://github.com/EvolvingLMMs-Lab/lmms-eval"]

@@ -1,0 +1,149 @@
+slug: screenspot-pro
+n: 33
+sym: Ss
+name: ScreenSpot-Pro
+full: "ScreenSpot-Pro: GUI Grounding for Professional High-Resolution Computer Use"
+dek: Given "Blur Dissolve" and a 4K DaVinci Resolve screenshot, click inside a button that covers 0.07% of the screen.
+dim: mm
+stage: post
+used: [post, agent]
+family: dc
+sub: GUI grounding
+year: 2025
+by: Li et al. · National University of Singapore, East China Normal University, Hong Kong Baptist University
+status: active
+status_s: Active · launch best 18.9%; self-reported scores now above 90%
+powers: [see, computer]
+measures: Whether a model can find the exact screen element an instruction refers to, in dense professional software
+format: Screenshot + instruction → one click point; correct if it falls inside the target's box
+items: "1,581 instructions · 23 applications · 3 operating systems"
+metric: Grounding accuracy (click point inside the target box)
+metric_s: Accuracy
+gate_s: "Click point ∈ target bounding box"
+best: "NorthCUA-Pro 93.3% (self-reported, Nov 2026, unverified)"
+links:
+  source: { u: "https://github.com/likaixin2000/ScreenSpot-Pro-GUI-Grounding", t: "ScreenSpot-Pro on GitHub" }
+  paper: { u: "https://arxiv.org/abs/2504.07981", t: "arXiv 2504.07981" }
+  data: { u: "https://huggingface.co/datasets/likaixin/ScreenSpot-Pro", t: "likaixin/ScreenSpot-Pro" }
+  board: { u: "https://huggingface.co/datasets/likaixin/ScreenSpot-Pro", t: "Hugging Face dataset leaderboard (self-reported)" }
+overview: |
+  Before an agent can operate a computer it has to **ground** an instruction: turn "Refresh the file explorer" into the pixel to click. Earlier grounding benchmarks used phones, web pages and simple desktop apps, where targets are large. **ScreenSpot-Pro** uses the software professionals work in — VS Code, PyCharm, Photoshop, DaVinci Resolve, AutoCAD, SolidWorks, MATLAB, EViews, Office — on **high-resolution screens** (above 1080p, many at 4K), with **1,581 instructions**, each on its own screenshot, from **23 applications** in 5 professional categories plus everyday use of Windows, macOS and Linux.
+
+  Experts with at least five years' experience in each application wrote the instructions and drew the target boxes. Targets are tiny: on average **0.07% of the screen**, against 2.01% in the original ScreenSpot. 62.6% of targets are text and the rest are icons, which are harder.
+
+  The model returns a point (or a box, whose centre is used); it is correct if the point falls inside the target box. At launch the best model, OS-Atlas-7B, scored **18.9%** and GPT-4o **0.8%**. The authors' **ScreenSeekeR** — GPT-4o planning a search over zoomed crops for a grounding model — reached 48.1% without extra training, which showed that the problem was resolution and search as much as recognition. It is now a standard **post-training** check for computer-use models, and a direct input to the computer-use agents of Dimension III.
+why: |
+  A computer-use agent that misses a button by twenty pixels fails the task. Grounding at professional resolution is the seeing half of operating a computer, measured on its own.
+scope_in:
+  - Locating text and icon targets in dense, high-resolution interfaces
+  - Professional software (code, creative, CAD, science, office) and operating-system use
+scope_out:
+  - Planning or completing multi-step tasks (see OSWorld)
+  - Reading documents (see DocVQA)
+defs:
+  - t: GUI grounding
+    d: "Mapping a natural-language instruction to the location of one interface element on a screenshot."
+  - t: Click-in-box accuracy
+    d: "The share of instructions where the predicted point lies inside the annotated bounding box. A predicted box is reduced to its centre point."
+  - t: Target area
+    d: "The target box's area as a share of the screenshot. 0.07% of a 3840 × 2160 screen is about 5,800 pixels, a box of roughly 76 × 76."
+stats:
+  - { v: "1,581", l: "instructions, one screenshot each" }
+  - { v: "23", l: "applications, 3 operating systems" }
+  - { v: "0.07%", l: "of the screen per target (avg)" }
+  - { v: "> 1080p", l: "resolution, many at 4K" }
+comp:
+  title: Targets by type
+  unit: "% of targets"
+  parts: [["Text", 62.6], ["Icon", 37.4]]
+samples_intro: Real instructions from the paper's data examples (Appendix D). The 4K screenshots are not reproduced.
+samples:
+  - t: DaVinci Resolve · icon
+    kind: paper
+    q: "Instruction: Blur Dissolve."
+    a: "Target bounding box [460, 1344, 709, 1375] in pixels. A click at any point inside it is correct."
+    ak: Target
+  - t: VS Code · icon
+    kind: paper
+    q: "Instruction: Refresh the file explorer."
+    a: "Target bounding box [473, 183, 503, 219]: a 30 × 36 pixel icon."
+    ak: Target
+  - t: Linux · text
+    kind: paper
+    q: "Instruction: select the correct deb package to download according to the error message in the terminal."
+    a: "The model must read the terminal's error, then find the matching file in a browser list on the same screenshot."
+    ak: Why it is hard
+run:
+  - t: Prompt
+    d: The full-resolution screenshot and the instruction, in the model's own grounding prompt format.
+  - t: Predict
+    d: The model outputs a point, or a box whose centre is taken. Some models resize or tile the image; some use a zoom tool.
+  - t: Score
+    d: 1 if the point is inside the target box, else 0; averaged per application, per category and overall.
+settings:
+  - ["Input", "full screenshot (often > 3,000 px wide); report any downsampling"]
+  - ["Tools", "none in the base protocol; zoom or Python tools are reported separately"]
+  - ["Breakdowns", "text vs icon; Dev, Creative, CAD, Scientific, Office, OS"]
+cmd:
+  lang: bash
+  code: |
+    git clone https://github.com/likaixin2000/ScreenSpot-Pro-GUI-Grounding
+    huggingface-cli download likaixin/ScreenSpot-Pro --repo-type dataset --local-dir data
+    # then run the per-model evaluation script for your model, as described in the repository README
+formula:
+  - "\\mathrm{Acc} = \\frac{1}{N}\\sum_{i=1}^{N} \\mathbb{1}\\big[\\,p_i \\in B_i\\,\\big], \\qquad p_i = \\text{centre}(\\hat{B}_i) \\text{ if a box is predicted}"
+vars:
+  - ["p_i", "predicted click point for instruction i"]
+  - ["B_i", "annotated target box"]
+  - ["N", "1,581"]
+metrics:
+  - { n: Overall accuracy, head: true, d: "Click inside the target, over all instructions.", r: "0–100% · higher" }
+  - { n: Text vs icon accuracy, d: "Icons, with no text to match, score far lower.", r: "0–100%" }
+  - { n: Per-category accuracy, d: "CAD and creative tools are usually hardest.", r: "0–100%" }
+gate:
+  pass: "**Instruction:** the point lands inside the box. **Model:** state whether a tool, zoom or downsampling was used; scores with and without differ by 8–11 points on the boards here."
+  fail: "**Model:** a big text-vs-icon gap means the model is matching words, not seeing controls."
+  marks:
+    - { v: 0.8, l: "GPT-4o at launch", k: chance }
+    - { v: 18.9, l: "best model at launch (OS-Atlas-7B)", k: gate }
+    - { v: 48.1, l: "ScreenSeekeR search, no training (launch)", k: expert }
+    - { v: 93.3, l: "best self-reported", k: sota }
+board:
+  prov: reported
+  src: "Leaderboard on the Hugging Face dataset page likaixin/ScreenSpot-Pro (self-reported results with links to papers and model cards; marked unverified there)"
+  date: "22 Dec 2026"
+  unit: "%"
+  lo: 0
+  hi: 100
+  tiers:
+    frontier:
+      - ["NorthCUA-Pro", 93.3, "beipo-ai · 397 B · no zoom or tools"]
+      - ["NorthCUA-Mini", 92.4, "beipo-ai · 35 B · no zoom or tools"]
+      - ["Inkling-2-Small", 92.0, "Thinking Machines · 594 B · with Python tool"]
+    large:
+      - ["NorthCUA-Pro", 93.3, "397 B"]
+      - ["Inkling-2-Small", 92.0, "594 B · with Python tool (83.8 without)"]
+      - ["Qwen3.5-397B-A17B", 65.6, "Alibaba · 403 B"]
+    medium:
+      - ["Qwen3.5-122B-A10B", 70.4, "Alibaba · 125 B"]
+      - ["UI-Venus-Ground-72B", 61.9, "inclusionAI · 73 B"]
+      - ["Qwen2.5-VL-72B", 53.3, "Alibaba · 73 B"]
+    small:
+      - ["NorthCUA-Mini", 92.4, "35 B"]
+      - ["Inkling-2-Mini", 87.7, "26 B · with Python tool (76.5 without)"]
+      - ["Muse-Glimmer-30B", 75.4, "meta-models · 30 B"]
+  note: "Only open-weights models appear on this board; proprietary computer-use models are not listed. Inkling-2-Mini's scores are listed there under a re-upload of its weights. Results differ in input handling (downsampling limits, zoom, tools), so treat gaps of a few points with care."
+hist:
+  - ["2025-04", 18.9, "OS-Atlas-7B (launch)"]
+  - ["2025-04", 48.1, "ScreenSeekeR: GPT-4o planner + OS-Atlas"]
+  - ["2026-11", 93.3, "NorthCUA-Pro (self-reported)"]
+hist_cap: "Best reported ScreenSpot-Pro accuracy: the paper's results at launch, then the best self-reported score on the dataset's leaderboard."
+takeaways:
+  - "ScreenSpot-Pro measures **grounding**: click the element an instruction names, on **4K professional software**, where targets cover **0.07%** of the screen."
+  - From **18.9%** at launch (April 2025) to **above 90%** self-reported by late 2026; check whether a zoom or Python tool was used before comparing.
+  - It is the seeing half of computer use. OSWorld and the agent evals in Dimension III measure the doing.
+refs:
+  - ["Li et al., ScreenSpot-Pro: GUI Grounding for Professional High-Resolution Computer Use (2025)", "https://arxiv.org/abs/2504.07981"]
+  - ["ScreenSpot-Pro code (GitHub)", "https://github.com/likaixin2000/ScreenSpot-Pro-GUI-Grounding"]
+  - ["ScreenSpot-Pro dataset and leaderboard (Hugging Face)", "https://huggingface.co/datasets/likaixin/ScreenSpot-Pro"]
+  - ["NorthCUA technical report (2026)", "https://arxiv.org/abs/2611.02102"]

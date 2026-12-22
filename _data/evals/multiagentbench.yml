@@ -1,5 +1,5 @@
 slug: multiagentbench
-n: 54
+n: 66
 sym: Mb
 name: MultiAgentBench
 full: "MultiAgentBench (MARBLE): Evaluating the Collaboration and Competition of LLM Agents"

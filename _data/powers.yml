@@ -8,11 +8,15 @@
   level: 5
   q: "Can it understand what is in an image or a video?"
   now: "Models read screens, documents, charts and video natively; perception is rarely the bottleneck, though fine spatial reasoning and counting still trip them up."
-  read: "Read MMMU-Pro for expert reasoning over images, RealWorldQA for plain spatial sense, and the image subset of HLE for the hardest cases. Seeing a screen well enough to act on it shows up in OSWorld."
+  read: "Read MMMU-Pro for expert reasoning over images, VIALS-AA for scientific figures, RealWorldQA for plain spatial sense, and Video-MME for long video. DocVQA and ScreenSpot-Pro test reading pages and finding a target on a screen; MKA tests whether an agent can work from drawings and scans. The encoder underneath is checked by ImageNet zero-shot. Always note the resolution and frame count."
   next: "Reliable counting, measuring and 3-D spatial reasoning from a single photo; long-video understanding without a text crutch."
   watch:
     - { e: mmmu-pro, m: "accuracy, 10 options, vision-only setting", why: "The current headline vision-reasoning number; the 10 options and screenshot-only setting stop text shortcuts." }
     - { e: realworldqa, m: "accuracy", why: "Everyday spatial questions from car and street photos — the gap between expert reasoning and common sight." }
+    - { e: vials-aa, m: "pass^3: right in all three repeats", why: "Gels, blots and plasmid maps from life-science work, with a Python tool to zoom; verified by Artificial Analysis." }
+    - { e: video-mme, m: "accuracy by video length, with and without subtitles", why: "The standard long-video test; read it with the frame count." }
+    - { e: screenspot-pro, m: "click-in-box accuracy", why: "Tiny targets on professional 4K screens; the grounding step under every computer-use agent." }
+    - { e: mka, m: "weighted share of rubric criteria met (WSR)", why: "Agents working from architectural drawings, schematics and scans to a professional deliverable." }
     - { e: mmmu, m: "accuracy (validation)", why: "The original college-exam suite; near its ceiling, still quoted everywhere." }
     - { e: osworld, m: "success rate", why: "Seeing a screen well enough to click the right pixel." }
 - id: hear
@@ -21,10 +25,11 @@
   level: 4
   q: "Can it understand speech and talk back naturally?"
   now: "Real-time voice agents and live translation are standard features; synthetic voices are indistinguishable from real ones, which has made voice a fraud problem."
-  read: "Big Bench Audio asks reasoning questions out loud, so it separates \"hears the words\" from \"thinks while listening\". Pair it with latency (time to first audio) when choosing a voice model."
+  read: "Word error rate is the hearing number, read on all three clocks: LibriSpeech during training, harder test sets at release, and AA-WER per provider in deployment. Big Bench Audio asks reasoning questions out loud, so it separates \"hears the words\" from \"thinks while listening\"; at the top it is near its ceiling, so pair it with time to first audio."
   next: "Reasoning in speech-to-speech mode as well as in text mode, with sub-second latency."
   watch:
-    - { e: big-bench-audio, m: "accuracy, speech-to-speech", why: "Reasoning questions asked in audio; compares native audio models with transcribe-think-speak pipelines." }
+    - { e: speech-wer, m: "word error rate (lower is better)", why: "Transcription quality; AA-WER weights conversational, financial and general speech." }
+    - { e: big-bench-audio, m: "accuracy, speech-to-speech, with time to first audio", why: "Reasoning questions asked in audio; compares native audio models with transcribe-think-speak pipelines." }
 - id: write
   name: Writing & language
   sym: ¶
@@ -104,6 +109,7 @@
     - { e: osworld, m: "success rate (OSWorld-Verified)", why: "369 real desktop tasks checked by scripts; tops now pass the human baseline." }
     - { e: browsecomp, m: "accuracy", why: "Hard-to-find facts on the open web; single agents vs swarms." }
     - { e: gaia, m: "exact-match accuracy by level", why: "General assistant tasks needing browsing, files and reasoning." }
+    - { e: screenspot-pro, m: "click-in-box accuracy", why: "Can it find the control it means to click, on a 4K professional screen?" }
 - id: autonomy
   name: Long-horizon autonomy
   sym: ⧗
@@ -139,10 +145,11 @@
   level: 4
   q: "Can it create images, video, sound and worlds?"
   now: "Photoreal images and sound-synced video on demand; interactive world models are arriving. Provenance, consent and likeness rights are the open problems."
-  read: "Generative quality has no exact answer, so the arenas (pairwise human votes → Elo) are the standard."
+  read: "Generative quality has no exact answer, so two kinds of eval are used: detector checks such as GenEval during training (objects, counts, colours, positions), and arenas (pairwise human votes → Elo) after release."
   next: "Consistency across long videos and interactive worlds, measured beyond preference."
   watch:
     - { e: image-arena, m: "Elo from blind pairwise votes", why: "The leaderboard most labs quote for text-to-image." }
+    - { e: geneval, m: "mean of six detector-graded task accuracies", why: "Compositional prompt-following; cheap enough to use as an RL reward, which is also its weakness." }
 - id: discover
   name: Scientific discovery
   sym: ⚗

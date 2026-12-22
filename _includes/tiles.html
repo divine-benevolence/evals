@@ -1,2 +1,2 @@
-{%- include pick.html stages=include.stages fams=include.fams -%}
+{%- include pick.html stages=include.stages fams=include.fams dim=include.dim -%}
 <div class="fam-row">{% for s in picked %}{% assign x = site.data.evals[s] %}{% include el.html e=x %}{% endfor %}</div>

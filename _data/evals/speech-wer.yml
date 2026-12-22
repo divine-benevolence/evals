@@ -1,0 +1,123 @@
+slug: speech-wer
+n: 37
+sym: Wr
+name: Word error rate
+full: "Word error rate: from LibriSpeech (2015) to the Artificial Analysis AA-WER index"
+dek: Count the words a transcript got wrong. The oldest metric in speech, read on a dev set during training and on real calls after release.
+dim: mm
+stage: pre
+used: [pre, mid, post, deploy]
+family: au
+sub: Speech recognition
+year: 2015
+by: "Panayotov, Chen, Povey, Khudanpur (LibriSpeech) · Artificial Analysis (AA-WER, 2026)"
+status: active
+status_s: Active · LibriSpeech is saturated at ~2–3%; AA-WER on harder audio is the live board
+powers: [hear]
+measures: How accurately a model turns speech into text
+format: Audio → transcript, compared word by word with a human reference after normalisation
+items: "LibriSpeech: ~1,000 h of read English (test-clean 2,620 utterances) · AA-WER: ~8 h from 3 datasets"
+metric: Word error rate, WER = (S + D + I) / N
+metric_s: WER (lower)
+gate_s: "Lower is better; ~2% ≈ careful human transcription"
+best: "Fun-Realtime-ASR-preview (Alibaba) 1.67% AA-WER v2.2 (AA)"
+links:
+  source: { u: "https://www.openslr.org/12", t: "LibriSpeech on OpenSLR" }
+  paper: { u: "https://doi.org/10.1109/ICASSP.2015.7178964", t: "LibriSpeech · ICASSP 2015" }
+  data: { u: "https://huggingface.co/datasets/openslr/librispeech_asr", t: "openslr/librispeech_asr" }
+  board: { u: "https://artificialanalysis.ai/speech-to-text", t: "Artificial Analysis · speech to text" }
+overview: |
+  Hearing is the second sense most multimodal models gain, and its oldest test is simple. Transcribe the audio, align the transcript with a human reference, and count the **substitutions, deletions and insertions** needed to turn one into the other. Divide by the number of reference words. That is the **word error rate**. It can exceed 100%: a model that invents a sentence over silence makes only insertions.
+
+  For a decade the reference set was **LibriSpeech**: about 1,000 hours of 16 kHz read English from LibriVox audiobooks, with "clean" and "other" (harder) dev and test splits. Speech encoders and ASR models track **dev-clean WER during training** the way language models track perplexity. Supervised models trained on it came to match a human transcriber on LibriSpeech itself. The Whisper paper (2022) shows why that stopped meaning much: Whisper large-v2 and wav2vec 2.0 both score **2.7%** on test-clean, but across a dozen other datasets they average **12.8%** and **29.3%**.
+
+  **AA-WER** is the deployment answer. Artificial Analysis transcribes about **8 hours** of harder audio — agent-style conversations (AA-AgentTalk, 50%), European Parliament speech (VoxPopuli, cleaned, 25%) and earnings calls (Earnings-22, cleaned, 25%) — through each provider's API, and reports the audio-duration-weighted WER alongside price and speed. The same metric now runs on all three clocks: training (dev WER), test (benchmark WER) and deployment (WER per provider, per dollar).
+why: |
+  Every voice product starts with a transcript, and every multimodal model with audio input is measured against dedicated ASR systems on WER. It is also the clearest example of one metric read at training time, at test time and in deployment.
+scope_in:
+  - Transcription accuracy, after normalising case, punctuation and number formats
+  - Robustness to accents, noise, jargon and conversational speech (AA-WER)
+  - Speaker attribution (diarization, scored separately by AA as WDER)
+scope_out:
+  - Understanding or reasoning over speech (see Big Bench Audio)
+  - Speech generation quality (AA's text-to-speech arena)
+defs:
+  - t: WER
+    d: "Word error rate: (substitutions + deletions + insertions) ÷ words in the reference, after a minimum-edit-distance alignment. Lower is better."
+  - t: Text normalisation
+    d: "Before scoring, both texts are lower-cased and stripped of punctuation, and spellings such as \"twenty five\" / \"25\" are made the same. Different normalisers can move WER by more than the gap between models; Whisper's paper ships its own."
+  - t: Duration-weighted average
+    d: "AA-WER weights each file's WER by its audio length, so long files count more than short ones."
+  - t: Diarization (WDER)
+    d: "Who spoke when. Word diarization error rate counts words attributed to the wrong speaker."
+stats:
+  - { v: "~1,000 h", l: "LibriSpeech read English" }
+  - { v: "2,620 · 2,939", l: "utterances in test-clean · test-other" }
+  - { v: "~8 h", l: "AA-WER audio, 3 datasets" }
+  - { v: "54", l: "models on AA's board" }
+comp:
+  title: AA-WER v2.2 weighting by dataset
+  unit: "% of index"
+  parts: [["AA-AgentTalk", 50], ["VoxPopuli-Cleaned-AA", 25], ["Earnings22-Cleaned-AA", 25]]
+samples_intro: An illustrative alignment showing how WER is counted. The sentence is made up.
+samples:
+  - t: Counting errors
+    kind: illustrative
+    q: "Reference (6 words): \"the quarterly revenue rose nine percent\" … Hypothesis: \"the quarterly revenue rows nine per cent\""
+    a: "Alignment: rose → rows (1 substitution); percent → per (1 substitution) + cent (1 insertion). WER = (2 + 0 + 1) / 6 = 50%. If a normaliser maps \"per cent\" to \"percent\", two of the three errors disappear: 1 / 6 = 17%."
+    ak: Worked example
+run:
+  - t: Transcribe
+    d: Send each audio file to the model or API (non-streaming), with no prompt beyond the language.
+  - t: Normalise
+    d: Apply the same text normaliser to the transcript and the reference.
+  - t: Align
+    d: Minimum-edit-distance alignment at word level; count S, D, I.
+  - t: Score
+    d: "WER per file; then the mean (LibriSpeech, per split) or the duration-weighted mean over datasets (AA-WER)."
+settings:
+  - ["LibriSpeech", "dev-clean / dev-other during training; test-clean / test-other to report"]
+  - ["AA-WER v2.2", "non-streaming; best host per model; streaming on a separate board"]
+  - ["Normaliser", "Whisper's English normaliser is the common choice"]
+  - ["Tools", "jiwer; Hugging Face evaluate `wer`; Open ASR Leaderboard scripts"]
+cmd:
+  lang: python
+  code: |
+    import jiwer                       # pip install jiwer
+    ref = "the quarterly revenue rose nine percent"
+    hyp = "the quarterly revenue rows nine per cent"
+    print(jiwer.wer(ref, hyp))          # 0.5  (2 substitutions + 1 insertion over 6 words)
+    # For real systems, apply the same text normaliser to both sides first
+    # (for example Whisper's EnglishTextNormalizer) and report which one you used.
+formula:
+  - "\\mathrm{WER} = \\frac{S + D + I}{N}, \\qquad \\text{AA-WER} = \\frac{\\sum_{f} t_f \\, \\mathrm{WER}_f}{\\sum_f t_f} \\text{ within each dataset, then } 0.5\\,A + 0.25\\,V + 0.25\\,E"
+vars:
+  - ["S, D, I", "substituted, deleted and inserted words in the best alignment"]
+  - ["N", "words in the reference"]
+  - ["t_f", "duration of audio file f"]
+  - ["A, V, E", "WER on AA-AgentTalk, VoxPopuli-Cleaned-AA, Earnings22-Cleaned-AA"]
+metrics:
+  - { n: WER, head: true, d: "Share of words wrong after alignment.", r: "0–100%+ · lower" }
+  - { n: Per-dataset WER, d: "Conversational and financial speech are much harder than read audiobooks.", r: "% · lower" }
+  - { n: Price per 1,000 minutes, d: "USD, per provider.", r: "lower" }
+  - { n: Speed factor, d: "Seconds of audio transcribed per second.", r: "higher" }
+gate:
+  pass: "**System:** a low WER on the audio you will serve, not only on LibriSpeech. **Report:** the normaliser and the split."
+  fail: "**System:** a LibriSpeech-only number. Whisper large-v2 and wav2vec 2.0 tie on test-clean and differ by more than 2× elsewhere."
+  marks:
+    - { v: 4.03, l: "Whisper large-v2 (2022) on AA-WER", k: gate }
+    - { v: 2.69, l: "best open weights (Voxtral Small)", k: expert }
+    - { v: 1.67, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: aa-wer
+takeaways:
+  - "**WER = (S + D + I) / N**: substitutions, deletions and insertions after alignment and normalisation. Lower is better, and it can pass 100%."
+  - "LibriSpeech dev WER is the **training clock** for speech; it is saturated at ~2–3% and hides robustness gaps of more than 2×."
+  - "AA-WER is the **deployment clock**: harder conversational and financial audio, per provider, next to price and speed. The best systems are near **1.7%**, Whisper large-v2 at 4.0%."
+refs:
+  - ["Panayotov et al., LibriSpeech: an ASR corpus based on public domain audio books (ICASSP 2015)", "https://doi.org/10.1109/ICASSP.2015.7178964"]
+  - ["LibriSpeech on OpenSLR", "https://www.openslr.org/12"]
+  - ["Radford et al., Robust Speech Recognition via Large-Scale Weak Supervision (Whisper, 2022)", "https://arxiv.org/abs/2212.04356"]
+  - ["Artificial Analysis — speech to text (AA-WER)", "https://artificialanalysis.ai/speech-to-text"]
+  - ["jiwer (WER implementation)", "https://github.com/jitsi/jiwer"]

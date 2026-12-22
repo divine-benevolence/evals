@@ -1036,9 +1036,14 @@ details.check > p:last-child { padding-bottom: .8rem; }
    EVALS — components unique to this guide
    ========================================================================== */
 /* stage colours: one hue per place in the model's life */
-:root { --st-pre: var(--c1); --st-mid: var(--c2); --st-post: var(--c6); --st-agent: var(--c4); --st-swarm: var(--c5); --st-senses: var(--c3); }
+:root { --st-pre: var(--c1); --st-mid: var(--c2); --st-post: var(--c6); --st-agent: var(--c4); --st-swarm: var(--c5); }
+:root { --dim-llm: var(--c1); --dim-mm: var(--c3); --dim-agent: var(--c4); --dim-swarm: var(--c5); --dim-powers: var(--acc); }
+.dim-llm { --ec: var(--dim-llm); --cc: var(--dim-llm); } .dim-mm { --ec: var(--dim-mm); --cc: var(--dim-mm); } .dim-agent { --ec: var(--dim-agent); --cc: var(--dim-agent); }
+.dim-swarm { --ec: var(--dim-swarm); --cc: var(--dim-swarm); } .dim-powers { --ec: var(--dim-powers); --cc: var(--dim-powers); }
+.dot-dim { display: inline-block; width: .62rem; height: .62rem; border-radius: 50%; background: var(--ec); vertical-align: baseline; margin-right: .3rem; }
+a.pt-band { text-decoration: none; } a.pt-band:hover { background: color-mix(in oklab, var(--ec) 22%, transparent); }
 .st-pre { --ec: var(--st-pre); --cc: var(--st-pre); } .st-mid { --ec: var(--st-mid); --cc: var(--st-mid); } .st-post { --ec: var(--st-post); --cc: var(--st-post); }
-.st-agent { --ec: var(--st-agent); --cc: var(--st-agent); } .st-swarm { --ec: var(--st-swarm); --cc: var(--st-swarm); } .st-senses { --ec: var(--st-senses); --cc: var(--st-senses); }
+.st-agent { --ec: var(--st-agent); --cc: var(--st-agent); } .st-swarm { --ec: var(--st-swarm); --cc: var(--st-swarm); }
 .dot-st { display: inline-block; width: .62rem; height: .62rem; border-radius: 2px; background: var(--ec); vertical-align: baseline; margin-right: .3rem; }
 
 /* badges */
@@ -1216,11 +1221,11 @@ details.check > p:last-child { padding-bottom: .8rem; }
 .pt-tools select { font: inherit; font-size: .78rem; padding: .25rem .5rem; border-radius: 8px; border: 1px solid var(--rule-2); background: var(--surface); color: var(--ink); max-width: 14rem; }
 .pt-tools input { font: inherit; font-size: .8rem; padding: .28rem .6rem; border-radius: 8px; border: 1px solid var(--rule-2); background: var(--surface); color: var(--ink); width: 11rem; }
 .pt-scroll { overflow-x: auto; padding: .7rem .2rem .8rem; }
-.ptable { display: grid; grid-template-columns: repeat(var(--cols, 19), minmax(3.4rem, 1fr)); grid-template-rows: auto auto; grid-auto-rows: 4.85rem; gap: .3rem; width: 100%; min-width: calc(var(--cols, 19) * 3.72rem); margin: 0 auto; }
+.ptable { display: grid; grid-template-columns: repeat(var(--cols, 23), minmax(2.9rem, 1fr)); grid-template-rows: auto auto; grid-auto-rows: 4.85rem; gap: .3rem; width: 100%; min-width: calc(var(--cols, 23) * 3.2rem); margin: 0 auto; }
 .ptable .pt-colh { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: end; font-family: var(--f-mono); font-size: .52rem; line-height: 1.2; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); text-align: center; padding-bottom: .15rem; border-bottom: 2px solid var(--ec); }
 .ptable .pt-band { font-family: var(--f-mono); font-size: .58rem; text-transform: uppercase; letter-spacing: .12em; color: var(--ec); text-align: center; align-self: end; padding: .2rem 0; border-radius: 4px; background: color-mix(in oklab, var(--ec) 12%, transparent); }
 .ptable .el { width: 100%; height: 100%; padding: .28rem .32rem .3rem; border-radius: 7px; cursor: pointer; transition: transform .15s var(--ease), opacity .2s, box-shadow .15s; }
-.ptable .el .el-s { font-size: 1.32rem; }
+.ptable .el .el-s { font-size: 1.22rem; white-space: nowrap; letter-spacing: -.02em; }
 .ptable .el .el-n { font-size: .52rem; }
 .ptable .el .el-t { font-size: .52rem; }
 .ptable .el .el-m { font-size: .46rem; }
@@ -1242,7 +1247,7 @@ details.check > p:last-child { padding-bottom: .8rem; }
 .pt-detail .pd-go { display: inline-block; margin-top: .3rem; font-weight: 600; font-size: .86rem; }
 
 /* the mini table on the home page */
-.mini-pt { display: grid; grid-template-columns: repeat(19, 1fr); gap: 3px; }
+.mini-pt { display: grid; grid-template-columns: repeat(var(--cols, 23), 1fr); gap: 3px; }
 .mini-pt a { display: grid; place-items: center; aspect-ratio: 1 / 1.08; border-radius: 3px; text-decoration: none; font-family: var(--f-ui); font-weight: 700; font-size: clamp(.42rem, .9vw, .64rem); color: var(--ink); background: color-mix(in oklab, var(--ec) 20%, var(--surface)); border: 1px solid color-mix(in oklab, var(--ec) 55%, var(--rule)); letter-spacing: -.02em; }
 .mini-pt a:hover { background: var(--ec); color: var(--bg); }
 .mini-pt a.sat { border-style: dashed; color: var(--ink-3); background: var(--surface); }
@@ -1437,3 +1442,28 @@ details.check > p:last-child { padding-bottom: .8rem; }
 .src a.src-ev { font-size: .92rem; color: var(--ink); text-decoration: none; }
 .src a.src-ev:hover { color: var(--acc); }
 @media (max-width: 760px) { .pt-key { grid-template-columns: 1fr; justify-items: start; } .pt-tools input { width: 100%; } }
+
+/* ---------- Dimension II: the multimodal fork figure and the three clocks ---------- */
+.fork-svg .fk-col rect { fill: color-mix(in oklab, var(--ec) 16%, transparent); stroke: var(--ec); stroke-width: 1; }
+.fork-svg .fk-col text { fill: var(--ink); font-size: 11px; font-weight: 700; text-anchor: middle; }
+.fork-svg .fk-row text.rt { fill: var(--ink); font-size: 12px; font-weight: 700; }
+.fork-svg .fk-row text.rs { fill: var(--ink-3); font-size: 9.5px; }
+.fork-svg .fk-grid line { stroke: var(--ink-4); stroke-width: 1; stroke-dasharray: 2 3; }
+.fork-svg .txt { stroke: var(--dim-llm); stroke-width: 3; fill: none; stroke-linecap: round; }
+.fork-svg .sen { stroke: var(--dim-mm); stroke-width: 3; fill: none; stroke-linecap: round; }
+.fork-svg .out { stroke: var(--dim-mm); stroke-width: 2.2; stroke-dasharray: 6 4; fill: none; }
+.fork-svg .act { stroke: var(--dim-agent); stroke-width: 3; fill: none; stroke-linecap: round; }
+.fork-svg .fk-mark { fill: var(--surface); stroke: var(--dim-mm); stroke-width: 2; }
+.fork-svg .fk-note { fill: var(--ink-2); font-size: 9.8px; font-style: italic; }
+.fork-svg .fk-key text { fill: var(--ink-2); font-size: 10px; }
+.clocks th.ck { color: var(--bg); background: var(--ec); text-align: left; }
+.clocks td:first-child { font-weight: 600; white-space: nowrap; }
+.clocks .ck-train { --ec: var(--st-pre); } .clocks .ck-test { --ec: var(--st-post); } .clocks .ck-deploy { --ec: var(--ink-3); }
+.clocks td small { display: block; color: var(--ink-3); font-size: .78em; margin-top: .15rem; }
+.dim-ribbon span.dim-mm { outline: 2px solid var(--dim-mm); }
+.fig-ctl .fc-k { font-family: var(--f-mono); font-size: .6rem; text-transform: uppercase; letter-spacing: .1em; }
+.fig-ctl button { font: inherit; font-size: .76rem; padding: .2rem .65rem; border-radius: 999px; border: 1px solid var(--rule-2); background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.fig-ctl button small { color: var(--ink-3); font-family: var(--f-mono); font-size: .66rem; }
+.fig-ctl button[aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+.fig-ctl button[aria-pressed="true"] small { color: inherit; opacity: .8; }
+.life-svg a text { text-decoration: none; }

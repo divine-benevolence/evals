@@ -12,16 +12,17 @@ Edition of {{ site.edition }}. Verified leaderboards come from Artificial Analys
 ## Start here
 
 - [The Big Picture]({{ root }}/big_picture.html): the six phases of a model's life (pre-, mid-, post-training, single agent, swarm, deployment), and how grading changes from log-likelihoods to the state of a world.
-- [The Periodic Table of Evals]({{ root }}/periodic_table.html): all {{ D.counts.total }} evals in 19 family columns, with a full index table.
+- [The Periodic Table of Evals]({{ root }}/periodic_table.html): all {{ D.counts.total }} evals in {{ D.cols }} family columns and four dimension bands, with a full index table.
 - [Anatomy of an Eval]({{ root }}/anatomy.html): dataset, harness, prompting, settings, extraction, graders, metrics (accuracy, perplexity, pass@k, pass^k, Elo/Bradley–Terry, time horizon), error bars, contamination, saturation.
 - [The AA Intelligence Index]({{ root }}/aa_index.html): v{{ site.data.aa_index.current }} composition and weights, version history v2.0 → v{{ site.data.aa_index.current }}, standings by size.
 
 ## Dimensions
 
-- [LLM evals]({{ root }}/llm_evals.html): pre-training, mid-training and post-training, the kinds of training inside each, and the evals that check them.
-- [Agent evals]({{ root }}/agent_evals.html): tools and software; computer, web and knowledge work; long horizons, science and cyber.
-- [Swarm evals]({{ root }}/swarm_evals.html): multi-agent topologies, incentives, coordination metrics and failure taxonomies.
-- [Superpowers]({{ root }}/superpowers.html): for each of 14 abilities, the evals to read, the exact metric, and the best current result.
+- [I · LLM evals]({{ root }}/llm_evals.html): pre-training, mid-training and post-training, the kinds of training inside each, and the evals that check them.
+- [II · Multimodal evals]({{ root }}/multimodal_evals.html): where the senses fork from the text stream (encoders, adapters, native early fusion, generation and acting); what each phase trains and measures; the training, test-time and deployment clocks; visual-token cost; images, documents, screens, video, speech, generation and robots.
+- [III · Agent evals]({{ root }}/agent_evals.html): tools and software; computer, web and knowledge work; long horizons, science and cyber.
+- [IV · Swarm evals]({{ root }}/swarm_evals.html): multi-agent topologies, incentives, coordination metrics and failure taxonomies.
+- [V · Superpowers]({{ root }}/superpowers.html): for each of 14 abilities, the evals to read, the exact metric, and the best current result.
 
 ## Eval cards
 

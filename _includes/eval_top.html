@@ -127,27 +127,31 @@
 <h2 id="leaderboard">Leaderboard by size</h2>
 {%- assign B = e.board %}
 <div class="board-meta">
-  {%- if aa %}<span class="bdg ok" title="Independent run by Artificial Analysis under one harness">verified · Artificial Analysis</span><span>fetched {{ site.aa_fetched }} · {{ aa.n }} models shown by default</span>
+  {%- if aa %}<span class="bdg ok" title="Independent run by Artificial Analysis under one harness">verified · Artificial Analysis</span><span>fetched {{ aa.fetched | default: site.aa_fetched }} · {{ aa.n }} models shown by default</span>
   {%- elsif B.prov == "snapshot" %}<span class="bdg ret">final snapshot</span><span>{{ B.src }} · {{ B.date }}</span>
   {%- else %}<span class="bdg rep" title="Collected from papers, vendors and aggregators: check the source before quoting">reported · verify</span><span>{{ B.src }} · {{ B.date }}</span>{% endif %}
   {%- if B.unit and aa == nil %}<span>unit: {{ B.unit }}</span>{% endif %}
 </div>
-{%- if B.lower %}<p class="tier-key"><b>Lower is better</b> on this eval: the longest bar is the lowest score.</p>{% endif %}
+{%- if B.lower or aa.lower %}<p class="tier-key"><b>Lower is better</b> on this eval: the longest bar is the lowest score.</p>{% endif %}
 <p class="tier-key"><b>Frontier</b> = the three best models of any size. <b>Large</b> = best open-weights models above ~150 B parameters. <b>Medium</b> = ~40–150 B, or a vendor's mid-tier API model. <b>Small</b> = ~40 B or fewer, the kind that runs on one GPU or a laptop. ★ marks the tier winner.</p>
+{%- if aa.labels or B.labels %}<p class="tier-key">Sizes are not published for every model on this board, so some tiers are renamed; each tier's header says what it holds.</p>{% endif %}
 {%- if aa %}
   {%- assign lo = B.lo | default: 0 -%}{%- assign hi = B.hi | default: 100 -%}
   {%- if aa.unit == "Elo" -%}{%- assign lo = B.lo | default: 900 -%}{%- assign hi = B.hi | default: 1900 -%}{%- endif -%}
-  {%- include tiers.html t=aa.tiers lo=lo hi=hi unit=aa.unit aa=true empty=B.empty %}
+  {%- include tiers.html t=aa.tiers lo=lo hi=hi unit=aa.unit aa=true empty=B.empty lower=aa.lower labels=aa.labels %}
 {%- else %}
-  {%- include tiers.html t=B.tiers lo=B.lo hi=B.hi unit=B.unit empty=B.empty lower=B.lower %}
+  {%- include tiers.html t=B.tiers lo=B.lo hi=B.hi unit=B.unit empty=B.empty lower=B.lower labels=B.labels %}
 {%- endif %}
 {%- if B.note %}<div class="board-note">{{ B.note | markdownify }}</div>{% endif %}
 {%- for alt in B.alt %}{% assign ab = site.data.aa_boards[alt.aa] %}
 <h3 id="board-{{ alt.aa }}">{{ alt.label }}</h3>
-<div class="board-meta"><span class="bdg {% if alt.retired %}ret{% else %}ok{% endif %}">{% if alt.retired %}final AA snapshot{% else %}verified · Artificial Analysis{% endif %}</span><span>{{ ab.n }} models shown by AA</span></div>
-{%- include tiers.html t=ab.tiers lo=alt.lo hi=alt.hi unit=ab.unit aa=true %}
+<div class="board-meta"><span class="bdg {% if alt.retired %}ret{% else %}ok{% endif %}">{% if alt.retired %}final AA snapshot{% else %}verified · Artificial Analysis{% endif %}</span><span>{% if ab.fetched %}fetched {{ ab.fetched }} · {% endif %}{{ ab.n }} models shown by AA</span></div>
+{%- include tiers.html t=ab.tiers lo=alt.lo hi=alt.hi unit=ab.unit aa=true lower=ab.lower labels=ab.labels %}
 {%- endfor %}
-{%- if aa or e.hist %}
-<figure class="plate"><div class="chart" data-chart="{% if aa %}scatter{% else %}hist{% endif %}"></div><figcaption>{% if aa %}<b>Score against release date.</b> Every model Artificial Analysis shows by default for this eval, coloured by size class; the line is the running best.{% else %}<b>Best reported score over time.</b> {{ e.hist_cap | default: "Each point is a new state of the art as reported at the time; dashed lines are reference points from the gate." }}{% endif %}</figcaption></figure>
+{%- if aa.xy %}
+<figure class="plate"><div class="chart" data-chart="xy"></div><figcaption>{{ aa.xy_cap | markdownify | remove: "<p>" | remove: "</p>" }}</figcaption></figure>
 {%- endif %}
-<script type="application/json" id="evData">{"slug": {{ e.slug | jsonify }}, "unit": {{ B.unit | default: aa.unit | jsonify }}, "lo": {{ B.lo | jsonify }}, "hi": {{ B.hi | jsonify }}, "comp": {{ e.comp | jsonify }}, "hist": {{ e.hist | jsonify }}, "marks": {{ e.gate.marks | jsonify }}, "tiers": {% if aa %}{{ aa.tiers | jsonify }}{% else %}{{ B.tiers | jsonify }}{% endif %}, "pts": {% if aa %}{{ aa.pts | jsonify }}{% else %}null{% endif %}, "aaunit": {% if aa %}{{ aa.unit | jsonify }}{% else %}null{% endif %}}</script>
+{%- if aa.pts or e.hist %}
+<figure class="plate"><div class="chart" data-chart="{% if aa.pts %}scatter{% else %}hist{% endif %}"></div><figcaption>{% if aa.pts %}<b>Score against release date.</b> Every model Artificial Analysis shows by default for this eval, coloured by size class; the line is the running best.{% else %}<b>Best reported score over time.</b> {{ e.hist_cap | default: "Each point is a new state of the art as reported at the time; dashed lines are reference points from the gate." }}{% endif %}</figcaption></figure>
+{%- endif %}
+<script type="application/json" id="evData">{"slug": {{ e.slug | jsonify }}, "unit": {{ B.unit | default: aa.unit | jsonify }}, "lo": {{ B.lo | jsonify }}, "hi": {{ B.hi | jsonify }}, "comp": {{ e.comp | jsonify }}, "hist": {{ e.hist | jsonify }}, "marks": {{ e.gate.marks | jsonify }}, "tiers": {% if aa %}{{ aa.tiers | jsonify }}{% else %}{{ B.tiers | jsonify }}{% endif %}, "pts": {% if aa %}{{ aa.pts | jsonify }}{% else %}null{% endif %}, "aaunit": {% if aa %}{{ aa.unit | jsonify }}{% else %}null{% endif %}, "lower": {% if B.lower or aa.lower %}true{% else %}false{% endif %}, "xy": {% if aa.xy %}{{ aa.xy | jsonify }}{% else %}null{% endif %}, "xylab": {% if aa.xylab %}{{ aa.xylab | jsonify }}{% else %}null{% endif %}}</script>

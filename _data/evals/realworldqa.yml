@@ -1,13 +1,13 @@
 slug: realworldqa
-n: 21
+n: 29
 sym: Rw
 name: RealWorldQA
 full: "RealWorldQA (released with Grok-1.5 Vision)"
 dek: 765 everyday photos — mostly taken from cars — with plain questions about what is where, how many, and which is closer.
-dim: llm
+dim: mm
 stage: mid
 used: [mid, post]
-family: mm
+family: vi
 sub: Vision & multimodal
 year: 2024
 by: xAI

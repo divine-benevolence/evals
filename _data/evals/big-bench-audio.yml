@@ -1,18 +1,18 @@
 slug: big-bench-audio
-n: 59
+n: 38
 sym: Au
 name: Big Bench Audio
 full: "Big Bench Audio (Artificial Analysis)"
 dek: 1,000 spoken reasoning questions from BIG-Bench Hard — the model hears the question and must answer correctly, often in speech.
-dim: senses
-stage: senses
-used: [mid, post]
-family: ot
+dim: mm
+stage: post
+used: [mid, post, deploy]
+family: au
 sub: Audio reasoning
 year: 2024
 by: Artificial Analysis
 status: active
-status_s: Active · AA speech-to-speech leaderboard
+status_s: Active · near saturation at the top (99.8%); now one of four parts of AA's Speech to Speech Index
 powers: [hear, reason]
 measures: Reasoning on spoken input, for native audio and speech-to-speech models
 format: Audio question in; audio or text answer out; judged
@@ -20,7 +20,7 @@ items: "1,000 questions · 4 categories × 250"
 metric: Accuracy (LLM-judged)
 metric_s: Accuracy
 gate_s: "Judged correct"
-best: "See AA's speech-to-speech board (not captured in this edition)"
+best: "Ming-3.0-audio-flash (Ant Group, open weights) 99.8% (AA)"
 links:
   source: { u: "https://huggingface.co/datasets/ArtificialAnalysis/big_bench_audio", t: "ArtificialAnalysis/big_bench_audio" }
   paper: { u: "https://arxiv.org/abs/2210.09261", t: "BIG-Bench Hard (arXiv 2210.09261)" }
@@ -28,19 +28,24 @@ links:
 overview: |
   Voice assistants increasingly use **native audio models** that listen and speak directly, without a separate transcription step. Big Bench Audio checks whether they can still **reason**. Artificial Analysis took four BIG-Bench Hard categories — **formal fallacies, navigate, object counting, web of lies** — and recorded 250 questions from each as speech.
 
-  The model answers in speech (speech-to-speech) or text; answers are transcribed if needed and **an LLM judge** checks them against the key. Comparing the same model in text mode, in a cascaded pipeline (speech-to-text → LLM → text-to-speech) and in native audio mode shows how much reasoning is lost by going **native**. It is checked when audio is added in **mid-training** and after audio **post-training**.
+  The model answers in speech (speech-to-speech) or text; answers are transcribed if needed and the answer is **judged correct or incorrect** against the key. Comparing the same model in text mode, in a cascaded pipeline (speech-to-text → LLM → text-to-speech) and in native audio mode shows how much reasoning is lost by going **native**. It is checked when audio is added in **mid-training** and after audio **post-training**.
 why: |
   It separates "sounds good" from "thinks well" for voice models, using reasoning questions with exact answers.
 scope_in:
   - Logical reasoning from spoken questions
   - Native audio vs cascaded pipelines
 scope_out:
-  - Speech quality, latency, emotion (measured separately on AA)
+  - Speech quality and emotion (AA's speech arena)
+  - Agentic voice work (AA runs τ-Voice 2.0 for that)
 defs:
   - t: Speech-to-speech model
     d: A model that takes audio in and produces audio out directly.
   - t: Cascaded pipeline
     d: Transcribe → text LLM → synthesise speech; often more accurate but slower.
+  - t: Time to first audio
+    d: "Seconds from the end of the spoken question to the first audio of the answer. AA measures it on Big Bench Audio and reports it next to the score."
+  - t: Speech to Speech Index
+    d: "AA's composite for voice models: a weighted average of speech reasoning (Big Bench Audio), agentic performance (τ-Voice 2.0), arena preference and task success."
 stats:
   - { v: "1,000", l: "spoken questions" }
   - { v: "4", l: "BBH categories" }
@@ -79,22 +84,20 @@ vars:
 metrics:
   - { n: Accuracy, head: true, d: "Share judged correct.", r: "0–100% · higher" }
 gate:
-  pass: "**Model:** native audio accuracy close to the same model's text accuracy."
-  fail: "**Model:** a large drop from text to native audio means reasoning is lost in the audio path."
-  marks: []
+  pass: "**Model:** native audio accuracy close to the same model's text accuracy, at a time to first audio a caller will accept (about a second)."
+  fail: "**Model:** a large drop from text to native audio means reasoning is lost in the audio path; a high score at 5–9 s to first audio is not a usable voice agent."
+  marks:
+    - { v: 4.4, l: "Moshi (open weights)", k: gate }
+    - { v: 68.9, l: "GPT-4o mini Realtime (Dec 2024)", k: gate }
+    - { v: 99.8, l: "best on AA", k: sota }
 board:
-  prov: reported
-  src: "Artificial Analysis speech-to-speech leaderboard"
-  date: "—"
-  unit: "%"
-  tiers:
-    frontier: "Scores for current speech-to-speech models are on AA's speech-to-speech page; this edition did not capture them."
-    large: See AA's speech-to-speech page.
-    medium: See AA's speech-to-speech page.
-    small: See AA's speech-to-speech page.
+  prov: aa
+  aa: big-bench-audio
 takeaways:
-  - Big Bench Audio asks **spoken reasoning questions with exact answers**.
-  - Compare **native audio vs text vs cascaded** to see what going native costs.
+  - Big Bench Audio asks **spoken reasoning questions with exact answers**, 250 in each of four BIG-Bench Hard categories.
+  - "The best systems now score **98–99.8%**, so the board separates them by **time to first audio** and **cost per hour**: the deployment clock."
+  - "Open audio models range from **99.8%** (Ming-3.0-audio-flash) to **4.4%** (Moshi): going native is solved by some, not by all."
 refs:
   - ["Artificial Analysis — Big Bench Audio dataset", "https://huggingface.co/datasets/ArtificialAnalysis/big_bench_audio"]
   - ["Suzgun et al., Challenging BIG-Bench Tasks (BBH, 2022)", "https://arxiv.org/abs/2210.09261"]
+  - ["Artificial Analysis — speech to speech (Big Bench Audio, time to first audio, Speech to Speech Index)", "https://artificialanalysis.ai/speech-to-speech"]

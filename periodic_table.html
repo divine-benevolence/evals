@@ -1,12 +1,12 @@
 ---
 title: "The Periodic Table of Evals"
-description: "All 61 evals on one page: 19 family columns from language modelling to coordination, coloured by the phase of a model's life where each eval does its work. Filter by phase, superpower, AA index membership and status; open any tile for a summary."
+description: "All 70 evals on one page: 23 family columns in four bands (LLM, multimodal, agent and swarm evals), coloured by the phase of a model's life where each eval does its work. Filter by dimension, phase, superpower, AA index membership and status; open any tile for a summary."
 wide: true
 ---
 {%- assign D = site.data.derived -%}{%- assign C = D.counts -%}
 <h1 id="the-periodic-table-of-evals">The Periodic Table of Evals</h1>
 
-<p class="lede">Every eval in this guide on one page. <b>Columns</b> are families: evals that test the same kind of ability, in roughly the order a model gains it. Language modelling and commonsense are on the left, then knowledge, maths and code, frontier exams, then tools, software, computers, real work and long horizons, and finally coordination and the senses beyond text. <b>Colour</b> is the phase of a model's life where the eval does most of its work. <b>Down a column</b>, element numbers grow: older and easier evals sit on top, newer and harder ones below.</p>
+<p class="lede">Every eval in this guide on one page. <b>Bands</b> across the top are the four dimensions with evals of their own: <a href="llm_evals.html">LLM evals</a>, then the <a href="multimodal_evals.html">multimodal fork</a>, then <a href="agent_evals.html">agents</a> and <a href="swarm_evals.html">swarms</a>. <b>Columns</b> are families: evals that test the same kind of ability, in roughly the order a model gains it. Language modelling and commonsense are on the left; then knowledge, maths, code and frontier exams; then images, documents, video, speech, generation and robots; then tools, software, computers, real work and long horizons; and finally coordination. <b>Colour</b> is the phase of a model's life where the eval does most of its work, so a multimodal tile can be blue (pre-training) or purple (post-training) like any other. <b>Down a column</b>, element numbers grow: older and easier evals sit on top, newer and harder ones below.</p>
 
 <div class="pt-key">
 <div>{% assign demo = site.data.evals['terminal-bench'] %}{% include el.html e=demo big=true %}</div>
@@ -15,6 +15,12 @@ wide: true
 
 <div class="pt-wrap">
 <div class="pt-tools" role="toolbar" aria-label="Filter the table">
+<span class="grp"><span>Dimension</span>
+<button type="button" data-f="dm" data-v="all" aria-pressed="true">All</button>
+{%- for dm in site.data.dims %}{% if dm.fams.size > 0 %}
+<button type="button" data-f="dm" data-v="{{ dm.id }}" aria-pressed="false" title="{{ dm.k }} · {{ dm.name }}"><i class="dot-dim dim-{{ dm.id }}"></i>{{ dm.roman }} {{ dm.short }}</button>
+{%- endif %}{% endfor %}
+</span>
 <span class="grp"><span>Phase</span>
 <button type="button" data-f="dim" data-v="all" aria-pressed="true">All</button>
 {%- for st in site.data.stages %}{% if st.id != "deploy" %}
@@ -38,11 +44,10 @@ wide: true
 </div>
 
 <div class="pt-scroll">
-<div class="ptable" style="--cols:19">
-<span class="pt-band st-pre" style="grid-column:1 / span 9;grid-row:1">Dimension I · LLM evals</span>
-<span class="pt-band st-agent" style="grid-column:10 / span 7;grid-row:1">Dimension II · Agent evals</span>
-<span class="pt-band st-swarm" style="grid-column:17 / span 2;grid-row:1">III · Swarm</span>
-<span class="pt-band st-senses" style="grid-column:19;grid-row:1">Senses</span>
+<div class="ptable" style="--cols:{{ D.cols }}">
+{%- for dm in site.data.dims %}{% if dm.fams.size > 0 %}{% assign f0 = site.data.families | where: "id", dm.fams.first | first %}
+<a class="pt-band dim-{{ dm.id }}" href="{{ dm.url }}" style="grid-column:{{ f0.col }} / span {{ dm.fams.size }};grid-row:1" title="{{ dm.k }} · {{ dm.name }}">{% if dm.fams.size > 3 %}{{ dm.k }} · {{ dm.name }}{% else %}{{ dm.roman }} · {{ dm.short }}{% endif %}</a>
+{%- endif %}{% endfor %}
 {%- for f in site.data.families %}
 <span class="pt-colh st-{{ f.stage }}" style="grid-column:{{ f.col }};grid-row:2" title="{{ f.name }}: {{ f.d | escape }}">{{ f.short }}</span>
 {%- endfor %}
@@ -64,11 +69,11 @@ wide: true
 
 <script type="application/json" id="ptMeta">{
 {%- for s in D.order %}{% assign x = site.data.evals[s] %}
-{{ s | jsonify }}: {"name": {{ x.name | jsonify }}, "sym": {{ x.sym | jsonify }}, "dek": {{ x.dek | strip_html | jsonify }}, "stage": {{ x.stage | jsonify }}, "sub": {{ x.sub | jsonify }}, "year": {{ x.year | jsonify }}, "status": {{ x.status | jsonify }}, "status_s": {{ x.status_s | jsonify }}, "metric": {{ x.metric_s | jsonify }}, "gate": {{ x.gate_s | jsonify }}, "best": {{ x.best | strip_html | jsonify }}, "powers": {{ x.powers | jsonify }}, "aa": {% if x.aa.w %}{{ "v5.1 · " | append: x.aa.w | append: "%" | jsonify }}{% elsif x.aa %}{{ x.aa.span | jsonify }}{% else %}null{% endif %}}{% unless forloop.last %},{% endunless %}
+{{ s | jsonify }}: {"name": {{ x.name | jsonify }}, "sym": {{ x.sym | jsonify }}, "dek": {{ x.dek | strip_html | jsonify }}, "stage": {{ x.stage | jsonify }}, "dim": {{ D.dim_of[s] | jsonify }}, "sub": {{ x.sub | jsonify }}, "year": {{ x.year | jsonify }}, "status": {{ x.status | jsonify }}, "status_s": {{ x.status_s | jsonify }}, "metric": {{ x.metric_s | jsonify }}, "gate": {{ x.gate_s | jsonify }}, "best": {{ x.best | strip_html | jsonify }}, "powers": {{ x.powers | jsonify }}, "aa": {% if x.aa.w %}{{ "v5.1 · " | append: x.aa.w | append: "%" | jsonify }}{% elsif x.aa %}{{ x.aa.span | jsonify }}{% else %}null{% endif %}}{% unless forloop.last %},{% endunless %}
 {%- endfor %}
 }</script>
 
-<h2 id="the-families">The nineteen families</h2>
+<h2 id="the-families">The twenty-three families</h2>
 <p>Each column, with what it measures and how many evals it holds. The colour of the column header is the phase where that kind of ability is first built. Individual evals in a column can be used later; GPQA, for example, sits in the knowledge column but is a post-training exam.</p>
 <div class="table-wrap">
 <table class="matrix" style="min-width:0;width:100%;margin:0">
@@ -94,4 +99,4 @@ wide: true
 </table>
 </div>
 
-<p class="board-note">Element numbers follow the families from left to right, then roughly the age of each eval within its family. They are stable: a new eval gets the next free number, and a retired one keeps its number and its tile.</p>
+<p class="board-note">Element numbers follow the families from left to right, then roughly the age of each eval within its family. They were renumbered once, on 22 December 2026, when the multimodal band was inserted between LLM and agent evals; page addresses use names, not numbers, so no link changed. From here on a new eval gets the next free number, and a retired one keeps its number and its tile.</p>

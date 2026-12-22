@@ -1,5 +1,5 @@
 {%- comment -%} Evals × phases: where each eval is mainly used (filled) and also used (tinted). {%- endcomment -%}
-{%- include pick.html stages=include.stages fams=include.fams -%}
+{%- include pick.html stages=include.stages fams=include.fams dim=include.dim -%}
 {%- assign phs = "pre,mid,post,agent,swarm,deploy" | split: "," -%}
 <div class="table-wrap"><table class="matrix">
 <thead><tr><th>Eval</th>{% for ph in phs %}{% assign st = site.data.stages | where: "id", ph | first %}<th>{{ st.short }}</th>{% endfor %}<th>Scored by</th><th>Status</th></tr></thead>

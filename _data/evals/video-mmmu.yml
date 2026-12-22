@@ -1,0 +1,137 @@
+slug: video-mmmu
+n: 36
+sym: Vu
+name: Video-MMMU
+full: "Video-MMMU: Evaluating Knowledge Acquisition from Multi-Discipline Professional Videos"
+dek: Watch a university lecture, then answer a new question it never covered. Did watching help, and by how much?
+dim: mm
+stage: post
+used: [post]
+family: vd
+sub: Learning from video
+year: 2025
+by: Hu et al. · S-Lab, Nanyang Technological University · Carnegie Mellon University
+status: active
+status_s: Active · best reported score above the human-expert average; knowledge gain still well below people's
+powers: [see, reason]
+measures: Whether a model can learn new knowledge from a lecture video and apply it
+format: Lecture video + question → 10-option multiple choice or a short open answer
+items: "900 questions on 300 videos · 3 tracks · 6 disciplines, 30 subjects"
+metric: Accuracy (overall and per track) and Δknowledge
+metric_s: Accuracy
+gate_s: "Letter or value = key; Δknowledge > 0"
+best: "Gemini 2.5 Pro 83.6% (Jun 2025, reported); human experts 74.4%"
+links:
+  source: { u: "https://videommmu.github.io/", t: "videommmu.github.io" }
+  paper: { u: "https://arxiv.org/abs/2501.13826", t: "arXiv 2501.13826" }
+  data: { u: "https://huggingface.co/datasets/lmms-lab/VideoMMMU", t: "lmms-lab/VideoMMMU" }
+  board: { u: "https://videommmu.github.io/", t: "Video-MMMU leaderboard" }
+overview: |
+  Video-MME asks what happened in a video. **Video-MMMU** asks what a model **learned** from one. Its 300 videos are professional lectures and worked solutions in **6 disciplines** (Art, Business, Science, Medicine, Humanities, Engineering) and 30 subjects. There are two kinds: *concept-introduction* videos that teach a theory, and *problem-solving* videos that work through an example step by step.
+
+  Each video gets three questions, one per stage of learning. **Perception**: can you pick out the key information (what the speaker said, a formula on a slide)? **Comprehension**: can you apply the concept as taught? **Adaptation**: can you solve a related problem the video did not cover? Most questions have **ten options**; some ask for a value.
+
+  The new metric is **Δknowledge**. The model answers the Adaptation questions **before and after** watching, and the gain is normalised by the headroom left. Human experts gain **33.1%**; at launch GPT-4o gained 15.6% and Claude 3.5 Sonnet 11.4%. A model can score well overall and still learn little from the video itself.
+why: |
+  Agents and assistants increasingly learn on the job from screen recordings, tutorials and lectures. Video-MMMU measures that skill directly, and separates it from what the model already knew.
+scope_in:
+  - Extracting facts, speech and formulas from lecture video (Perception)
+  - Applying a taught concept (Comprehension)
+  - Transferring it to a new case (Adaptation)
+scope_out:
+  - General video understanding (see Video-MME)
+  - Single-image expert questions (see MMMU, MMMU-Pro)
+defs:
+  - t: Δknowledge
+    d: "The normalised gain on the Adaptation track from watching the video: (accuracy after − accuracy before) ÷ (100% − accuracy before). Going from 90% to 95% is Δ = 50%."
+  - t: Tracks
+    d: "Perception, Comprehension, Adaptation — three questions per video, one for each stage of learning, 300 each."
+stats:
+  - { v: "300", l: "lecture videos" }
+  - { v: "900", l: "questions (300 per track)" }
+  - { v: "6 · 30", l: "disciplines · subjects" }
+  - { v: "10", l: "options per multiple-choice question" }
+comp:
+  title: Questions by track
+  unit: questions
+  parts: [["Perception", 300], ["Comprehension", 300], ["Adaptation", 300]]
+samples_intro: Real questions from Figure 2 of the paper; the options are abridged there too, and the videos are not reproduced.
+samples:
+  - t: Art · Perception (speech)
+    kind: paper
+    q: "What does the speaker say when introducing Peter Paul Rubens at the end of the video? Select the option that precisely matches the speaker's statement."
+    ch: ["Peter Paul Rubens was a famous Baroque…", "Peter Paul Rubens is regarded as a prolific artist…", "…", "Peter Paul Rubens was the most important…", "Peter Paul Rubens is celebrated for his dynamic…"]
+    a: "Ten options (A–J), all plausible; only the speech in the video tells them apart."
+    ak: Note
+  - t: Medicine · Adaptation
+    kind: paper
+    q: "Can you identify the abnormality on this plain film of the pelvis? <image 1>"
+    ch: ["Bone cyst", "Acute hip fracture", "Osteoarthritis", "Surgical hardware", "Resection of the pubic symphysis", "…", "Bone infection"]
+    a: "The radiograph is a new case; the video taught how to read such films. The paper does not print the key in the figure."
+    ak: Note
+run:
+  - t: Before
+    d: For Δknowledge, answer each Adaptation question without the video.
+  - t: Watch
+    d: Sample frames (and optionally the audio transcript) from the lecture.
+  - t: Answer
+    d: Choose one of ten options, or give a value.
+  - t: Score
+    d: Accuracy per track and overall; Δknowledge from the before and after Adaptation accuracies.
+settings:
+  - ["Frames", "model's own configuration (the paper used 10 to 64, by model)"]
+  - ["Audio", "optional transcript; in the paper it helped comprehension and lowered adaptation"]
+  - ["Shots", "0"]
+  - ["Harness", "lmms-eval; VLMEvalKit"]
+formula:
+  - "\\Delta_{\\text{knowledge}} = \\frac{\\mathrm{Acc}_{\\text{post}} - \\mathrm{Acc}_{\\text{pre}}}{100\\% - \\mathrm{Acc}_{\\text{pre}}} \\times 100\\%"
+  - "\\mathrm{Acc} = \\tfrac{1}{3}\\big(\\mathrm{Acc}_{\\text{Perception}} + \\mathrm{Acc}_{\\text{Comprehension}} + \\mathrm{Acc}_{\\text{Adaptation}}\\big)"
+vars:
+  - ["\\mathrm{Acc}_{\\text{pre}}, \\mathrm{Acc}_{\\text{post}}", "Adaptation-track accuracy before and after watching"]
+metrics:
+  - { n: Overall accuracy, head: true, d: "Mean over the three tracks.", r: "14–100% · higher (random 14%)" }
+  - { n: Δknowledge, d: "Normalised gain from watching; can be negative.", r: "% · higher" }
+  - { n: Track accuracies, d: "For people and the strongest models, Perception > Comprehension > Adaptation.", r: "0–100%" }
+gate:
+  pass: "**Model:** a high Adaptation score and a positive Δknowledge (people: 33.1%)."
+  fail: "**Model:** a high overall score with Δknowledge near zero means it answered from prior knowledge, not from the video."
+  marks:
+    - { v: 14, l: "random choice", k: chance }
+    - { v: 65.8, l: "best at launch (Claude 3.5 Sonnet)", k: gate }
+    - { v: 74.4, l: "human experts", k: expert }
+    - { v: 83.6, l: "best reported (Gemini 2.5 Pro)", k: sota }
+board:
+  prov: reported
+  src: "Video-MMMU paper Table 2 (Jan 2025), Qwen2.5-VL report (Feb 2025), Gemini 2.5 report Table 6 (Jun 2025)"
+  date: "Jun 2025"
+  unit: "%"
+  lo: 14
+  hi: 100
+  tiers:
+    frontier:
+      - ["Gemini 2.5 Pro", 83.6, "Google · Gemini 2.5 report"]
+      - ["Gemini 2.5 Flash", 79.2, "Google · Gemini 2.5 report"]
+      - ["Claude 3.5 Sonnet", 65.8, "Anthropic · launch paper"]
+    large: "No result gathered for an open-weights model above ~150 B in the reports used for this card."
+    medium:
+      - ["Gemini 2.5 Flash", 79.2, "mid-tier API"]
+      - ["Qwen2.5-VL-72B", 60.2, "Alibaba · open · 72 B"]
+      - ["LLaVA-Video-72B", 49.7, "open · 72 B · launch paper"]
+    small:
+      - ["Qwen2.5-VL-7B", 47.4, "Alibaba · open · 7 B"]
+      - ["MAmmoTH-VL-8B", 41.8, "open · 8 B · launch paper"]
+      - ["InternVL2-8B", 37.4, "Shanghai AI Lab · open · 8 B · launch paper"]
+  note: "Settings differ between reports: in the Gemini 2.5 report Gemini 1.5 Pro scores 70.4 and GPT-4.1 60.9, while the launch paper gave Gemini 1.5 Pro 53.9 and GPT-4o 61.2. Human experts score 74.4 overall (84.3 Perception, 78.7 Comprehension, 60.3 Adaptation)."
+hist:
+  - ["2025-01", 65.8, "Claude 3.5 Sonnet (launch)"]
+  - ["2025-06", 83.6, "Gemini 2.5 Pro"]
+hist_cap: "Best reported Video-MMMU accuracy. The human-expert average, 74.4%, was passed within six months; the human Δknowledge of 33.1% is the harder bar."
+takeaways:
+  - Video-MMMU tests **learning from lectures** in three steps — perceive, comprehend, adapt — on 300 professional videos.
+  - "**Δknowledge** asks whether watching helped: people gain 33.1%; launch models gained 11–16%."
+  - The best reported accuracy (83.6%) is above the human-expert average, but adaptation to new cases is still the weakest track for people and for the strongest models.
+refs:
+  - ["Hu et al., Video-MMMU (2025)", "https://arxiv.org/abs/2501.13826"]
+  - ["Video-MMMU project page", "https://videommmu.github.io/"]
+  - ["Qwen2.5-VL Technical Report (2025)", "https://arxiv.org/abs/2502.13923"]
+  - ["Gemini 2.5 technical report (2025)", "https://arxiv.org/abs/2507.06261"]

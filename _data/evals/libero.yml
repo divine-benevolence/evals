@@ -1,13 +1,13 @@
 slug: libero
-n: 61
+n: 41
 sym: Lb
 name: LIBERO
 full: "LIBERO: Benchmarking Knowledge Transfer for Lifelong Robot Learning"
 dek: 130 simulated robot-manipulation tasks in four suites — spatial, object, goal, long-horizon — the standard test for vision-language-action models.
-dim: senses
-stage: senses
-used: [post]
-family: ot
+dim: mm
+stage: agent
+used: [post, agent]
+family: em
 sub: Robot manipulation
 year: 2023
 by: Liu et al. · UT Austin

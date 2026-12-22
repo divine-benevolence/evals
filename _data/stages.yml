@@ -1,4 +1,5 @@
 # The phases of a model's life, left to right. `life: true` ones form the ribbon on every eval card.
+# Phases cut across the dimensions: a multimodal eval is still read in pre-, mid- or post-training.
 - id: pre
   k: Phase 1
   short: Pre-training
@@ -62,12 +63,3 @@
     After release, evals become monitors: preference arenas, private regression suites,
     contamination-free refreshes and independent indexes that re-run every new model under one
     harness.
-- id: senses
-  k: Beyond text
-  short: Other senses
-  name: Other senses
-  life: false
-  q: Can it hear, speak, imagine and act in the physical world?
-  d: >-
-    Audio, image generation and robotics have their own evals and arenas. They sit outside the
-    text pipeline but map onto the same superpowers.

@@ -54,14 +54,16 @@ for e in evals:
                 if not (isinstance(r, list) and isinstance(r[0], str) and isinstance(r[1], (int, float))): bad(e, 'board.%s row must be [model, score, note]: %r' % (tn, r))
     for h in e.get('hist') or []:
         if not (isinstance(h, list) and isinstance(h[0], (str, int, float)) and isinstance(h[1], (int, float))): bad(e, 'hist row must be [date, score, model]: %r' % h)
-    if e['stage'] not in ('pre', 'mid', 'post', 'agent', 'swarm', 'senses'): bad(e, 'unknown stage')
+    if e['stage'] not in ('pre', 'mid', 'post', 'agent', 'swarm'): bad(e, 'unknown stage')
     for u in e.get('used') or []:
         if u not in ('pre', 'mid', 'post', 'agent', 'swarm', 'deploy'): bad(e, 'unknown used phase ' + u)
     os.path.exists(os.path.join(ROOT, '_data/evals', e['slug'] + '.yml')) or bad(e, 'slug does not match file name')
-fams = {f['id'] for f in yaml.safe_load(open(os.path.join(ROOT, '_data/families.yml')))}
+famdim = {f['id']: f['dim'] for f in yaml.safe_load(open(os.path.join(ROOT, '_data/families.yml')))}
+fams = set(famdim)
 pws = {p['id'] for p in yaml.safe_load(open(os.path.join(ROOT, '_data/powers.yml')))}
 for e in evals:
     if e['family'] not in fams: bad(e, 'unknown family ' + e['family'])
+    elif e.get('dim') and e['dim'] != famdim[e['family']]: bad(e, 'dim %s does not match its column (%s)' % (e['dim'], famdim[e['family']]))
     for p in e.get('powers') or []:
         if p not in pws: bad(e, 'unknown power ' + p)
 if errs:
@@ -77,6 +79,8 @@ def part(t): return '  - { title: %s, url: "" }' % q(t)
 def page(t, u, n, g=True): return '  - { title: %s, url: "%s", n: %s%s }' % (q(t), u, q(n), ', g: true' if g else '')
 
 def group(fn): return [ev(e) for e in evals if fn(e)]
+def llm(st): return lambda e: famdim[e['family']] == 'llm' and e['stage'] == st
+def fam(*fs): return lambda e: e['family'] in fs
 L = ['navigation:',
      page('Home', '/', '00', False),
      part('Start here · See it whole'),
@@ -86,18 +90,21 @@ L = ['navigation:',
      page('The AA Intelligence Index, v1 → v5.1', '/aa_index', 'AA'),
      part('Dimension I · LLM evals'),
      page('LLM evals: pre-, mid- & post-training', '/llm_evals', 'I'),
-     part('I.a · Pre-training')] + group(lambda e: e['stage'] == 'pre') + \
-    [part('I.b · Mid-training')] + group(lambda e: e['stage'] == 'mid') + \
-    [part('I.c · Post-training')] + group(lambda e: e['stage'] == 'post') + \
-    [part('Dimension II · Agent evals'), page('Agent evals: tools, code, computers, work', '/agent_evals', 'II'),
-     part('II.a · Tools & software')] + group(lambda e: e['family'] in ('tl', 'se')) + \
-    [part('II.b · Computer, web & work')] + group(lambda e: e['family'] in ('cu', 'kw')) + \
-    [part('II.c · Horizon, science & cyber')] + group(lambda e: e['family'] in ('lh', 'sc', 'cy')) + \
-    [part('Dimension III · Agent swarm evals'), page('Swarm evals: many agents at once', '/swarm_evals', 'III')] + \
-    group(lambda e: e['stage'] == 'swarm') + \
-    [part('Dimension IV · Superpowers'), page('Superpowers: the evals to watch', '/superpowers', 'IV')] + \
-    group(lambda e: e['stage'] == 'senses') + \
-    [part('Instruments'), page('Glossary', '/glossary', 'G', False), page('Sources & Further Reading', '/sources', 'R', False)]
+     part('I.a · Pre-training')] + group(llm('pre')) + \
+    [part('I.b · Mid-training')] + group(llm('mid')) + \
+    [part('I.c · Post-training')] + group(llm('post')) + \
+    [part('Dimension II · Multimodal evals'), page('Multimodal evals: see, read, watch, hear, make', '/multimodal_evals', 'II'),
+     part('II.a · Images, documents & screens')] + group(fam('vi', 'dc')) + \
+    [part('II.b · Video & audio')] + group(fam('vd', 'au')) + \
+    [part('II.c · Generation & robots')] + group(fam('gn', 'em')) + \
+    [part('Dimension III · Agent evals'), page('Agent evals: tools, code, computers, work', '/agent_evals', 'III'),
+     part('III.a · Tools & software')] + group(fam('tl', 'se')) + \
+    [part('III.b · Computer, web & work')] + group(fam('cu', 'kw')) + \
+    [part('III.c · Horizon, science & cyber')] + group(fam('lh', 'sc', 'cy')) + \
+    [part('Dimension IV · Agent swarm evals'), page('Swarm evals: many agents at once', '/swarm_evals', 'IV')] + \
+    group(lambda e: famdim[e['family']] == 'swarm') + \
+    [part('Dimension V · Superpowers'), page('Superpowers: the evals to watch', '/superpowers', 'V'),
+     part('Instruments'), page('Glossary', '/glossary', 'G', False), page('Sources & Further Reading', '/sources', 'R', False)]
 n_in = sum(1 for l in L if 'sym:' in l)
 assert n_in == len(evals), (n_in, len(evals))
 
@@ -122,7 +129,11 @@ phases = ['pre', 'mid', 'post', 'agent', 'swarm', 'deploy']
 derived = {
     'order': [e['slug'] for e in by_n],
     'pt': pt, 'rows': max(rowc.values()),
-    'by_stage': {st: [e['slug'] for e in by_n if e['stage'] == st] for st in ['pre', 'mid', 'post', 'agent', 'swarm', 'senses']},
+    'by_stage': {st: [e['slug'] for e in by_n if e['stage'] == st] for st in ['pre', 'mid', 'post', 'agent', 'swarm']},
+    'by_dim': {d: [e['slug'] for e in by_n if famdim[e['family']] == d] for d in ['llm', 'mm', 'agent', 'swarm']},
+    'dim_of': {e['slug']: famdim[e['family']] for e in by_n},
+    'by_dim_stage': {d: {st: [e['slug'] for e in by_n if famdim[e['family']] == d and e['stage'] == st] for st in ['pre', 'mid', 'post', 'agent', 'swarm']} for d in ['llm', 'mm', 'agent', 'swarm']},
+    'cols': len(famlist),
     'by_used': {ph: [e['slug'] for e in by_n if ph in (e.get('used') or [])] for ph in phases},
     'by_power': {p['id']: [e['slug'] for e in by_n if p['id'] in (e.get('powers') or [])] for p in pwlist},
     'heat': heat, 'heat_max': max(max(v.values()) for v in heat.values()),

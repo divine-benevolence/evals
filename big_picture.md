@@ -1,6 +1,6 @@
 ---
 title: "The Big Picture: An Eval for Every Phase"
-description: "Start here. The six phases of a model's life (pre-training, mid-training, post-training, single agent, agent swarm, deployment), the question each phase asks, how grading changes from log-likelihoods to the state of a world, and which of the 61 evals answer each question."
+description: "Start here. The six phases of a model's life (pre-training, mid-training, post-training, single agent, agent swarm, deployment), the question each phase asks, how grading changes from log-likelihoods to the state of a world, how the senses fork off the text stream, and which of the 70 evals answer each question."
 wide: true
 ---
 {%- assign D = site.data.derived -%}
@@ -104,8 +104,7 @@ Each card gives the phase's question, what happens to the model in it, and the t
 {%- endif %}{% endfor %}
 </div>
 
-{% assign senses = site.data.stages | where: "id", "senses" | first %}
-<div class="callout note"><span class="ct">{{ senses.k }} · {{ senses.name }}</span>{{ senses.d }} This guide covers {{ D.by_stage.senses.size }} of them as a fourth group: Big Bench Audio for speech, Image Arena for image generation and LIBERO for robot policies.</div>
+<div class="callout ml" id="senses-fork"><span class="ct">The senses fork off the text stream</span>The same six phases apply to a model that sees and hears, but its senses are trained and scored in their own ways. In 2022 an image encoder was bolted onto a finished language model in mid-training. Since the end of 2023, frontier models have been trained on text, images and audio together, so the senses now enter at pre-training. Either way they bring their own evals and metrics: zero-shot accuracy for encoders, word error rate for speech, edit-distance scores for documents, click-in-box for screens, detector checks and arena votes for generated images. This guide gives them their own dimension, <a href="multimodal_evals.html">Dimension II · Multimodal</a>, with {{ D.by_dim.mm.size }} evals. It also separates three moments an eval is read, the <span class="term" data-t="eval-clocks">training, test and deployment clocks</span>.</div>
 
 ## How the grading changes
 
@@ -122,15 +121,14 @@ The biggest difference between phases is not the topic of the questions. It is *
 
 The [Anatomy of an Eval](anatomy.md) page takes each of these graders apart, with the formulas.
 
-## The four dimensions of this guide
+## The five dimensions of this guide {#dimensions}
 
-The phases above are grouped into the four dimensions the guide is organised around. The first three follow the model's life; the fourth cuts across it.
+The phases above are grouped into the five dimensions the guide is organised around. The first four are streams of evals, each with its own phases; the fifth cuts across them. The stream forks once: the senses split from the text model and then rejoin it when the model starts to act.
 
 <div class="cards">
-<div class="card" style="--cc:var(--st-post)"><span class="k">Dimension I</span><h4><a href="llm_evals.html">LLM evals</a></h4><p>Pre-, mid- and post-training: {{ D.by_stage.pre.size | plus: D.by_stage.mid.size | plus: D.by_stage.post.size }} evals of the model on its own, answering questions.</p></div>
-<div class="card" style="--cc:var(--st-agent)"><span class="k">Dimension II</span><h4><a href="agent_evals.html">Agent evals</a></h4><p>{{ D.by_stage.agent.size }} evals of one model in a loop with tools: function calls, repositories, terminals, desktops, the web and real deliverables.</p></div>
-<div class="card" style="--cc:var(--st-swarm)"><span class="k">Dimension III</span><h4><a href="swarm_evals.html">Swarm evals</a></h4><p>{{ D.by_stage.swarm.size }} evals of many agents at once: cooperation, competition, workplaces and failure taxonomies.</p></div>
-<div class="card"><span class="k">Dimension IV</span><h4><a href="superpowers.html">Superpowers</a></h4><p>All of the above, regrouped by ability: which eval to read for seeing, coding, autonomy, teamwork and ten more.</p></div>
+{%- for dm in site.data.dims %}
+<div class="card dim-{{ dm.id }}" style="--cc:var(--dim-{{ dm.id }})"><span class="k">{{ dm.k }}</span><h4><a href="{{ dm.url }}">{{ dm.name }}</a></h4><p>{% if dm.id != "powers" %}<b>{{ D.by_dim[dm.id].size }} evals.</b> {% endif %}{{ dm.d }}</p></div>
+{%- endfor %}
 </div>
 
 ## Evals have lives too

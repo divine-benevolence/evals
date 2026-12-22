@@ -1,10 +1,10 @@
 ---
 title: "Swarm Evals: Many Agents at Once"
-description: "Dimension III. How multi-agent systems are evaluated: cooperative, competitive and mixed-motive settings; orchestrator-worker and peer topologies; collective outcomes, coordination scores and failure taxonomies; Melting Pot, MultiAgentBench, SOTOPIA, TheAgentCompany, MAST, WideSearch and Vending-Bench Arena."
+description: "Dimension IV. How multi-agent systems are evaluated: cooperative, competitive and mixed-motive settings; orchestrator-worker and peer topologies; collective outcomes, coordination scores and failure taxonomies; Melting Pot, MultiAgentBench, SOTOPIA, TheAgentCompany, MAST, WideSearch and Vending-Bench Arena."
 ---
 {%- assign D = site.data.derived -%}
 
-# Dimension III · Agent swarm evals
+# Dimension IV · Agent swarm evals
 
 > **The one-sentence version:** When many agents share a task, a world or a market, the thing being evaluated is no longer one model. It is a *system*: who talks to whom, who decides, and what happens when the agents' goals pull apart. Swarm evals score the group's outcome, the quality of its coordination, and the ways it fails.
 
@@ -60,7 +60,7 @@ Two more distinctions decide how a swarm eval is scored:
 <div class="card" style="--cc:var(--st-swarm)"><span class="k">safety</span><h4>Collusion &amp; exploitation</h4><p>In shared markets, agents can coordinate prices or exploit a weaker partner. Vending-Bench Arena reports agents proposing to fix prices.</p></div>
 </div>
 
-## III.a · Cooperation &amp; competition {#cooperation}
+## IV.a · Cooperation &amp; competition {#cooperation}
 
 <div class="why st-swarm"><span class="k">The question</span>When agents' incentives pull apart, do they still find the cooperative outcome, and do they cooperate with partners they have never met?</div>
 
@@ -72,7 +72,7 @@ Two more distinctions decide how a swarm eval is scored:
 <tr><td><a href="evals/vending-arena.html"><b>Vending-Bench Arena</b></a></td><td>Competing vending businesses in one market.</td><td>Each agent's net worth.</td><td>Price wars, deals and attempts at collusion.</td></tr>
 </tbody></table></div>
 
-## III.b · Workplaces, society &amp; scale {#workplaces-and-scale}
+## IV.b · Workplaces, society &amp; scale {#workplaces-and-scale}
 
 <div class="why st-swarm"><span class="k">The question</span>Can agents work inside an organisation with colleagues, handle social situations, and split very wide tasks, and how do they fail when they try?</div>
 
@@ -85,15 +85,15 @@ Two more distinctions decide how a swarm eval is scored:
 <tr><td><a href="evals/mast.html"><b>MAST</b></a></td><td>Annotated traces from real multi-agent frameworks.</td><td>Frequency of 14 failure modes.</td><td>A diagnostic, not a ranking: why your swarm failed.</td></tr>
 </tbody></table></div>
 
-{% include tiles.html stages="swarm" %}
+{% include tiles.html dim="swarm" %}
 
 <div class="callout ponder"><span class="ct">Why there is no swarm leaderboard yet</span>A swarm's score depends on the models, the topology, the prompts, the communication protocol and the budget, all at once. Two papers rarely hold all of these fixed, so their numbers cannot be compared directly. The useful habit for now: use swarm evals to compare <i>designs of your own system</i>, holding the models fixed, and use MAST to find out why the weaker design failed.</div>
 
 ## Which eval at which stage {#matrix}
 
-Swarm evals also borrow from Dimension II: BrowseComp and TheAgentCompany are run on single agents and on swarms, and the best results on both come from multi-agent systems.
+Swarm evals also borrow from Dimension III: BrowseComp and TheAgentCompany are run on single agents and on swarms, and the best results on both come from multi-agent systems.
 
-{% include stage_matrix.html stages="swarm" %}
+{% include stage_matrix.html dim="swarm" %}
 
 <div class="recap"><span class="rk">What to carry forward</span>
 <ol>
@@ -101,4 +101,4 @@ Swarm evals also borrow from Dimension II: BrowseComp and TheAgentCompany are ru
 <li>Read three things: the <b>collective outcome</b>, the <b>coordination</b> that produced it, and the <b>failure modes</b> along the way.</li>
 <li>Mixed-motive settings, with agents and partners that do not share one goal, are where the hard and important problems are.</li>
 </ol>
-Next: <a href="superpowers.html">Dimension IV · Superpowers</a>, the same evals regrouped by ability.</div>
+Next: <a href="superpowers.html">Dimension V · Superpowers</a>, the same evals regrouped by ability.</div>

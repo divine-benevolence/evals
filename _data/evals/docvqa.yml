@@ -1,0 +1,152 @@
+slug: docvqa
+n: 32
+sym: Dq
+name: DocVQA
+full: "DocVQA: A Dataset for VQA on Document Images"
+dek: Answer questions about scanned letters, forms, tables and reports by copying the answer out of the page — scored by how many characters you got right.
+dim: mm
+stage: mid
+used: [mid, post]
+family: dc
+sub: Document reading (OCR + layout)
+year: 2020
+by: Mathew, Karatzas, Jawahar · CVC Barcelona and IIIT Hyderabad
+status: saturated
+status_s: Saturated · open 7 B models score ~96 ANLS, near the human 98.1; still a standard mid-training check
+powers: [see]
+measures: Reading text in document images and understanding where it sits on the page
+format: Document image + question → short extractive answer, scored by ANLS
+items: "50,000 questions on 12,767 document images (test: 5,188 questions)"
+metric: ANLS (Average Normalized Levenshtein Similarity)
+metric_s: ANLS
+gate_s: "Per answer: 1 − normalised edit distance, 0 if above 0.5"
+best: "Qwen2.5-VL-72B 96.4 ANLS (test, Feb 2025, reported); human 98.1"
+links:
+  source: { u: "https://www.docvqa.org/", t: "docvqa.org (RRC challenge)" }
+  paper: { u: "https://arxiv.org/abs/2007.00398", t: "arXiv 2007.00398 (WACV 2021)" }
+  data: { u: "https://huggingface.co/datasets/lmms-lab/DocVQA", t: "lmms-lab/DocVQA" }
+  board: { u: "https://rrc.cvc.uab.es/?ch=17", t: "RRC leaderboard (test answers are hidden)" }
+overview: |
+  A model that sees well can still fail to **read**. DocVQA asks 50,000 questions about 12,767 pages from the **UCSF Industry Documents Library**: letters, memos, forms, tables, reports and receipts written between 1900 and 2018, mostly 1960–2000, typed, printed and handwritten. Nearly every answer is a span of text on the page ("80202", "23 sep 1970"), so the task is reading the right words in the right place, using layout — headings, key-value pairs in forms, table rows — to find them.
+
+  Scoring uses **ANLS**, borrowed from scene-text VQA. Instead of exact match, each answer earns one minus its normalised edit distance to the closest reference, and nothing at all if that distance is above 0.5. A small OCR slip ("Great westem sugar Co." for "Great western sugar Co.") costs a little; a wrong answer costs everything. Test-set answers are hidden; scores come from the RRC evaluation server.
+
+  At launch the best model (BERT-large fine-tuned on SQuAD, reading OCR output) reached **0.665 ANLS** against **0.981** for people. Native multimodal models closed the gap in about four years: open 7 B models now score about 0.96. Labs still report DocVQA during **mid-training**, when OCR-heavy and document data is mixed in at high resolution, as a check that reading has been learned. The front of document understanding has moved to harder suites (multi-page documents, charts, infographics, screens).
+why: |
+  Reading text in images is where most early multimodal models failed, and most real documents are images. DocVQA is the shared ruler for that skill and for the resolution and OCR data a model is trained with.
+scope_in:
+  - Printed, typed and handwritten text in scanned pages
+  - Forms (key-value), tables and lists, page layout
+  - Short extractive answers
+scope_out:
+  - Multi-page documents and long reports (see MKA, GDP.pdf)
+  - Screens and user interfaces (see ScreenSpot-Pro)
+  - Charts that need computation (see MMMU-Pro)
+defs:
+  - t: ANLS
+    d: "Average Normalized Levenshtein Similarity. Per question, take the best match over the reference answers of 1 − NL (the normalised edit distance), but score 0 when NL ≥ 0.5. Average over questions. Reported as 0–1 or as a percentage."
+  - t: Normalised Levenshtein distance
+    d: "The number of single-character edits (insert, delete, substitute) to turn one string into another, divided by the length of the longer string."
+  - t: Extractive answer
+    d: The answer is a span of text that appears on the page, rather than a free-form sentence.
+stats:
+  - { v: "12,767", l: "document images" }
+  - { v: "50,000", l: "questions" }
+  - { v: "6,071", l: "source documents, 1900–2018" }
+  - { v: "9", l: "question types (form, table, layout, handwritten …)" }
+comp:
+  title: Questions by split
+  unit: questions
+  parts: [["Train", 39463], ["Validation", 5349], ["Test (answers hidden)", 5188]]
+samples_intro: Real question-answer pairs from Figure 1 of the DocVQA paper (a 1970 letter; the image is not reproduced).
+samples:
+  - t: Letter · seal
+    kind: paper
+    q: "What date is seen on the seal at the top of the letter?"
+    a: "23 sep 1970"
+    ak: Reference answer
+  - t: Letter · address
+    kind: paper
+    q: "Which company address is mentioned on the letter?"
+    a: "Great western sugar Co."
+    ak: Reference answer
+  - t: Letter · ZIP code
+    kind: paper
+    q: "Mention the ZIP code written?"
+    a: "80202"
+    ak: Reference answer
+run:
+  - t: Prompt
+    d: "The page image (at the model's chosen resolution) and the question, with an instruction to answer with a single word or phrase."
+  - t: Answer
+    d: Generate a short answer; no options.
+  - t: Score
+    d: "ANLS against the reference answers (τ = 0.5)."
+  - t: Submit
+    d: Test predictions are sent to the RRC server; validation can be scored locally.
+settings:
+  - ["Split", "test (server) or validation (local)"]
+  - ["Prompt", "\"Answer the question using a single word or phrase.\" (lmms-eval)"]
+  - ["Resolution", "native high resolution matters: small text vanishes at 336 px"]
+  - ["Harness", "lmms-eval `docvqa_val`, `docvqa_test`; VLMEvalKit"]
+cmd:
+  lang: bash
+  code: |
+    python -m lmms_eval --model qwen2_5_vl \
+      --model_args pretrained=Qwen/Qwen2.5-VL-7B-Instruct \
+      --tasks docvqa_val --batch_size 1
+formula:
+  - "\\mathrm{ANLS} = \\frac{1}{N}\\sum_{i=1}^{N} \\max_{j} \\; s\\big(a_{ij}, o_i\\big), \\qquad s(a, o) = \\begin{cases} 1 - \\mathrm{NL}(a, o) & \\mathrm{NL}(a, o) < \\tau \\\\ 0 & \\text{otherwise} \\end{cases}"
+vars:
+  - ["o_i", "model answer to question i"]
+  - ["a_{ij}", "reference answer j of question i"]
+  - ["\\mathrm{NL}", "Levenshtein distance divided by the longer string's length"]
+  - ["\\tau", "threshold, 0.5"]
+metrics:
+  - { n: ANLS, head: true, d: "Soft string match averaged over questions.", r: "0–1 (or 0–100) · higher" }
+  - { n: Accuracy, d: "Exact match after normalisation; the paper reports both.", r: "0–100%" }
+gate:
+  pass: "**Answer:** close to a reference (normalised edit distance under 0.5). **Model:** within a couple of points of the 98.1 human score."
+  fail: "**Answer:** distance of 0.5 or more scores zero. **Model:** a gap of several points to peers usually means too low an input resolution."
+  marks:
+    - { v: 66.5, l: "best at launch (BERT-large on OCR)", k: gate }
+    - { v: 96.4, l: "best reported (Qwen2.5-VL-72B)", k: sota }
+    - { v: 98.1, l: "human", k: expert }
+board:
+  prov: reported
+  src: "Qwen2.5-VL technical report (Feb 2025) and InternVL3 report (Apr 2025), DocVQA test, ANLS × 100"
+  date: "Apr 2025"
+  unit: "ANLS"
+  lo: 60
+  hi: 100
+  tiers:
+    frontier:
+      - ["Qwen2.5-VL-72B", 96.4, "Alibaba · open · 72 B"]
+      - ["Qwen2.5-VL-7B", 95.7, "Alibaba · open · 7 B"]
+      - ["InternVL3-78B", 95.4, "Shanghai AI Lab · open · 78 B"]
+    large: "No open model above ~150 B in these reports gives a DocVQA test score; newer, larger models report harder document suites instead."
+    medium:
+      - ["Qwen2.5-VL-72B", 96.4, "72 B"]
+      - ["InternVL3-78B", 95.4, "78 B"]
+      - ["Claude 3.5 Sonnet", 95.2, "API · as listed in the Qwen2.5-VL report"]
+    small:
+      - ["Qwen2.5-VL-7B", 95.7, "7 B"]
+      - ["InternVL3-38B", 95.4, "38 B"]
+      - ["InternVL3-14B", 94.1, "14 B"]
+  note: "Other API models in the same Qwen2.5-VL table: Gemini 1.5 Pro 93.1, GPT-4o 91.1. The InternVL3 report lists GPT-4o (2024-05-13) at 92.8. Smaller open models: Qwen2.5-VL-3B 93.9, InternVL3-8B 92.7, -2B 88.3, -1B 81.9."
+hist:
+  - ["2020", 66.5, "BERT-large on OCR (launch)"]
+  - ["2024", 95.2, "Claude 3.5 Sonnet"]
+  - ["2025", 96.4, "Qwen2.5-VL-72B"]
+hist_cap: "Best reported DocVQA test ANLS (× 100) at three points, from the papers cited on this card. The human score is 98.1."
+takeaways:
+  - >-
+    DocVQA is **reading** in images: short answers copied from scanned letters, forms and tables, scored by **ANLS**, a soft character match.
+  - "From **66.5** at launch to **~96**, close to the human **98.1**: saturated at the top, but still the standard mid-training check that OCR data and resolution worked."
+  - Reading text is now cheap for 7 B models; the hard part of documents has moved to many pages, charts and screens.
+refs:
+  - ["Mathew, Karatzas, Jawahar, DocVQA: A Dataset for VQA on Document Images (WACV 2021)", "https://arxiv.org/abs/2007.00398"]
+  - ["Biten et al., Scene Text Visual Question Answering (ST-VQA, ANLS, 2019)", "https://arxiv.org/abs/1905.13648"]
+  - ["Qwen2.5-VL Technical Report (2025)", "https://arxiv.org/abs/2502.13923"]
+  - ["InternVL3 technical report (2025)", "https://arxiv.org/abs/2504.10479"]
+  - ["DocVQA challenge site", "https://www.docvqa.org/"]

@@ -1,18 +1,19 @@
-{%- comment -%} Renders four tier cards. include.t = tiers hash; include.lo / include.hi = bar scale; include.unit {%- endcomment -%}
+{%- comment -%} Renders four tier cards. include.t = tiers hash; include.lo / include.hi = bar scale; include.unit; include.lower (lower is better); include.labels = {tier: [name, note]} to rename a tier on boards whose models have no published size {%- endcomment -%}
 {%- assign t = include.t -%}{%- assign lo = include.lo | default: 0 -%}{%- assign hi = include.hi | default: 100 -%}{%- assign span = hi | minus: lo | times: 1.0 -%}
 {%- assign names = "frontier,large,medium,small" | split: "," -%}
 <div class="tiers">
 {%- for tn in names -%}
   {%- assign rows = t[tn] -%}
   <div class="tier t-{{ tn }}">
-    <div class="tier-h"><b>{% case tn %}{% when "frontier" %}Frontier{% when "large" %}Large{% when "medium" %}Medium{% when "small" %}Small{% endcase %}</b><span>{% case tn %}{% when "frontier" %}best three, any size{% when "large" %}open weights · &gt; ~150 B{% when "medium" %}~40–150 B or mid-tier API{% when "small" %}≤ ~40 B · runs on one GPU{% endcase %}</span></div>
+    {%- assign lb = nil -%}{%- if include.labels -%}{%- assign lb = include.labels[tn] -%}{%- endif %}
+    <div class="tier-h">{% if lb %}<b>{{ lb[0] }}</b><span>{{ lb[1] }}</span>{% else %}<b>{% case tn %}{% when "frontier" %}Frontier{% when "large" %}Large{% when "medium" %}Medium{% when "small" %}Small{% endcase %}</b><span>{% case tn %}{% when "frontier" %}best three, any size{% when "large" %}open weights · &gt; ~150 B{% when "medium" %}~40–150 B or mid-tier API{% when "small" %}≤ ~40 B · runs on one GPU{% endcase %}</span>{% endif %}</div>
     {%- if rows.first %}
     <ol>
       {%- for r in rows -%}
       {%- if r.m -%}{%- assign rm = r.m -%}{%- assign rs = r.s -%}{%- assign rx = r.org -%}{%- if r.p -%}{%- assign rx = rx | append: " · " | append: r.p | append: " B" -%}{%- endif -%}
       {%- else -%}{%- assign rm = r[0] -%}{%- assign rs = r[1] -%}{%- assign rx = r[2] -%}{%- endif -%}
       {%- if include.lower -%}{%- assign w = hi | minus: rs | times: 100.0 | divided_by: span | round: 1 -%}{%- else -%}{%- assign w = rs | minus: lo | times: 100.0 | divided_by: span | round: 1 -%}{%- endif -%}{%- if w > 100 -%}{%- assign w = 100 -%}{%- endif -%}{%- if w < 1 -%}{%- assign w = 1 -%}{%- endif %}
-      <li><span class="m" title="{{ rm | escape }}{% if rx %} · {{ rx | escape }}{% endif %}">{{ rm }}{% if rx %}<small>{{ rx }}</small>{% endif %}</span><span class="s">{{ rs }}{% if include.unit == "%" %}%{% endif %}</span><span class="bar"><i style="width:{{ w }}%"></i></span></li>
+      <li><span class="m" title="{{ rm | escape }}{% if rx %} · {{ rx | escape }}{% endif %}">{{ rm }}{% if rx %}<small>{{ rx }}</small>{% endif %}</span><span class="s">{{ rs }}{% if include.unit == "%" %}%{% endif %}{% if r.ci %}<small> ±{{ r.ci }}</small>{% endif %}</span><span class="bar"><i style="width:{{ w }}%"></i></span></li>
       {%- endfor %}
     </ol>
     {%- else %}

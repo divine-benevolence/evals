@@ -1,0 +1,3 @@
+---
+eval: imagenet-zs
+---

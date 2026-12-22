@@ -1,0 +1,112 @@
+slug: mka
+n: 34
+sym: Mk
+name: MKA
+full: "MKA: Multimodal Knowledge Agent benchmark (Google DeepMind), as run by Artificial Analysis"
+dek: Professional work where the key facts are in drawings, schematics and scans — read twelve PDFs of a building and deliver the coordination audit.
+dim: mm
+stage: agent
+used: [agent, deploy]
+family: dc
+sub: Visual knowledge work (agentic)
+year: 2026
+by: Google DeepMind (benchmark) · Artificial Analysis (AA run)
+status: active
+status_s: Active · new AA eval, Dec 2026; the best agent satisfies ~57% of the hard criteria
+powers: [see, autonomy, tools]
+measures: Whether an agent can read visually dense project files and produce the deliverable a professional would
+format: Multi-file workspace → report, spreadsheet, slide deck or marked-up drawing, graded against a weighted rubric
+items: "200 tasks · 10 industry verticals (10 public showcase tasks)"
+metric: Climb WSR (weighted share of the hard rubric criteria satisfied)
+metric_s: Climb WSR
+gate_s: "Rubric judge: weighted criteria (1–5) satisfied"
+best: "Claude Opus 5.6 (max) 57.5% (AA)"
+links:
+  source: { u: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/multimodal-knowledge-agent-benchmark/", t: "Google blog · MKA" }
+  paper: { u: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/multimodal-knowledge-agent-benchmark/", t: "Benchmark announcement (no paper listed)" }
+  data: { u: "https://huggingface.co/datasets/google/multimodal-knowledge-agent", t: "google/multimodal-knowledge-agent (10 showcase tasks)" }
+  board: { u: "https://artificialanalysis.ai/evaluations/mka", t: "Artificial Analysis" }
+overview: |
+  Text agent benchmarks can usually be solved by extracting the text from attachments. **MKA** is built so they cannot: every task has a multi-file workspace with **load-bearing visual artifacts** — architectural drawings, electrical and RF schematics, maps, clinical scans, charts in slide decks — and the agent has to read them to do the job. Google DeepMind wrote 200 tasks across **10 verticals**: Finance, Science, Business, Education, Healthcare, Engineering, Construction, Software & Data, Law & Government, and Logistics & Mapping.
+
+  Each task asks for a real deliverable: a report, a spreadsheet, a slide deck or a marked-up drawing. Artificial Analysis runs the agent in its Stirrup harness for up to **250 turns**, in a Linux sandbox with code execution, internet access, web search and page fetch, and an image-viewing tool. Images reach the model **at their original size** where the provider allows.
+
+  Grading is a **weighted rubric**. An agentic judge (GPT-6 Luna, medium) inspects the submitted files in its own sandbox and marks each criterion satisfied or not; each criterion carries a weight from 1 to 5. The benchmark's authors label criteria **Climb** (the hard ones) or **Regression** (baseline competence). The headline, **Climb WSR**, is the weighted share of Climb criteria satisfied, averaged over tasks.
+why: |
+  It joins the two halves of this guide: the seeing of Dimension II and the doing of Dimension III. A model that reads a single chart well can still miss a door drawn in one view and walled over in another.
+scope_in:
+  - Reading drawings, schematics, maps and scans across many files
+  - Cross-checking one visual source against another
+  - Producing office files (pptx, xlsx, docx) and annotated images
+scope_out:
+  - Single-image question answering (see MMMU-Pro, VIALS-AA)
+  - Text-only knowledge work (see GDPval, AA-Briefcase)
+defs:
+  - t: WSR (weighted satisfaction rate)
+    d: "For one task: the weight of the rubric criteria satisfied, divided by the weight of all its criteria."
+  - t: Climb and Regression criteria
+    d: "Climb criteria are the hard ones that separate the best agents; Regression criteria check baseline competence. The best agent's Regression WSR is around 98%, so Climb WSR carries the signal."
+  - t: Agentic rubric judge
+    d: "A judge model with its own sandbox that opens the agent's files (slides, spreadsheets) and checks each criterion. It does not see the input files."
+stats:
+  - { v: "200", l: "tasks (AA run)" }
+  - { v: "10", l: "industry verticals" }
+  - { v: "250", l: "turn limit" }
+  - { v: "84", l: "rubric criteria in one public task" }
+comp:
+  title: "Rubric criteria by weight · one public task (Drawing coordination audit, 239 weight points)"
+  unit: criteria
+  parts: [["Weight 5", 10], ["Weight 4", 19], ["Weight 3", 15], ["Weight 2", 28], ["Weight 1", 12]]
+samples_intro: A real task from the MKA public set, also shown on Artificial Analysis's page. The twelve input files are drawings and are not reproduced here.
+samples:
+  - t: Construction · Architect · Drawing coordination audit
+    kind: real
+    q: "Create 'Architectural_Section_Elevation_Opening_Coordination_Audit.pptx', an exception-only coordination audit of the five floor plans against Sections A-A and B-B and the four elevations. Base the analysis only on the supplied drawings, and prepare the report in accordance with the attached drawing coordination review standard. … Input files (12): Drawing_Coordination_Review_Standard.pptx, Elevation_01–04.pdf, Ground/First/Second/Third/Roof_Floor_Plan.pdf, Section_A_A.pdf, Section_B_B.pdf."
+    a: "One of the 84 rubric criteria (weight 5): \"Includes a distinct Ground Floor finding for Ground western D3 at the Entrance Hall / Living Room side intersected by Section B-B …\". Justification: the Section B-B cut line passes through a door opening on the plan, while the section draws a continuous wall there."
+    ak: A rubric criterion
+run:
+  - t: Workspace
+    d: The task prompt and its input files (PDFs, decks, images, spreadsheets) are placed in a Linux sandbox.
+  - t: Work
+    d: Up to 250 turns with code execution, web search and fetch, and an image viewer; images at original size.
+  - t: Deliver
+    d: The agent saves the requested files and gives a final response. Neither, and the task scores zero.
+  - t: Judge
+    d: The rubric judge opens the deliverables in its own sandbox and marks each weighted criterion satisfied or not.
+  - t: Score
+    d: WSR per task for the Climb and the Regression criteria; the mean over tasks of each.
+settings:
+  - ["Harness", "Stirrup, 250 turns, Linux sandbox with internet"]
+  - ["Tools", "code execution, web search, page fetch, image viewer"]
+  - ["Judge", "GPT-6 Luna (medium), agentic rubric judge"]
+  - ["Cost", "model-under-test calls only; judge calls excluded"]
+formula:
+  - "\\mathrm{WSR}_t = \\frac{\\sum_{c \\in C_t} w_c \\, s_c}{\\sum_{c \\in C_t} w_c}, \\qquad \\text{Climb WSR} = \\frac{1}{T}\\sum_{t=1}^{T} \\mathrm{WSR}_t\\big|_{C_t = \\text{Climb}}"
+vars:
+  - ["w_c", "criterion weight, 1–5"]
+  - ["s_c", "1 if the judge marks criterion c satisfied, else 0"]
+  - ["T", "200 tasks"]
+metrics:
+  - { n: Climb WSR, head: true, d: "Weighted share of the hard criteria satisfied, averaged over tasks.", r: "0–100% · higher" }
+  - { n: Regression WSR, d: "The same for baseline-competence criteria; near 98% for the best agent.", r: "0–100%" }
+  - { n: Climb WSR by vertical and by output type, d: "Where an agent's seeing breaks: drawings, maps, slides or sheets.", r: "0–100%" }
+  - { n: Cost and turns per task, d: "USD and turns per task, excluding judge calls.", r: "lower" }
+gate:
+  pass: "**Criterion:** the judge finds it in the delivered files. **Model:** a high Climb WSR with Regression WSR near 100%."
+  fail: "**Model:** a low Regression WSR means basic errors (missing files, wrong format), not hard misreadings."
+  marks:
+    - { v: 36.8, l: "GPT-6 Luna (max), cheapest per task", k: gate }
+    - { v: 43.9, l: "best open weights (Kimi K3.1 Pro)", k: expert }
+    - { v: 57.5, l: "best on AA", k: sota }
+board:
+  prov: aa
+  aa: mka
+takeaways:
+  - >-
+    MKA is **knowledge work where the facts are visual**: drawings, schematics, maps and scans that text extraction cannot read.
+  - "Graded by a **weighted rubric** (1–5 per criterion); the headline counts only the hard **Climb** criteria."
+  - "The best agents satisfy **~57%** of those, the best open-weights model ~44%. It is the clearest example in this guide of seeing and acting graded together."
+refs:
+  - ["Google — Multimodal Knowledge Agent benchmark (announcement)", "https://blog.google/innovation-and-ai/models-and-research/gemini-models/multimodal-knowledge-agent-benchmark/"]
+  - ["MKA showcase tasks and rubrics (Hugging Face)", "https://huggingface.co/datasets/google/multimodal-knowledge-agent"]
+  - ["Artificial Analysis — MKA", "https://artificialanalysis.ai/evaluations/mka"]

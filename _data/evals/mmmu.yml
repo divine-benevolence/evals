@@ -1,13 +1,13 @@
 slug: mmmu
-n: 20
+n: 28
 sym: Mu
 name: MMMU
 full: "MMMU: A Massive Multi-discipline Multimodal Understanding and Reasoning Benchmark for Expert AGI"
 dek: College-exam questions that cannot be answered without looking at the picture — diagrams, charts, scores, scans and paintings across 30 subjects.
-dim: llm
+dim: mm
 stage: mid
 used: [mid, post]
-family: mm
+family: vi
 sub: Vision & multimodal
 year: 2023
 by: Yue et al. · OSU, Waterloo & IN.AI

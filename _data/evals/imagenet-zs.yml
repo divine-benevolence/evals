@@ -1,0 +1,152 @@
+slug: imagenet-zs
+n: 27
+sym: Zs
+name: ImageNet zero-shot
+full: "Zero-shot ImageNet classification: the CLIP protocol for contrastive vision-encoder pre-training"
+dek: Name each of 50,000 photos with one of 1,000 labels, without ever training on the labels — the first number read off a vision encoder.
+dim: mm
+stage: pre
+used: [pre, mid]
+family: vi
+sub: Vision-encoder pre-training
+year: 2021
+by: Radford et al. · OpenAI (CLIP protocol) · ImageNet by Deng et al.
+status: active
+status_s: Active · the standard check of a contrastive encoder; the top has moved only ~1 point since 2022
+powers: [see]
+measures: Whether an image encoder and a text encoder trained on captions agree on what a photo shows
+format: Image → pick the closest of 1,000 class-name prompts (no training on ImageNet labels)
+items: "50,000 validation images · 1,000 classes (50 each)"
+metric: Top-1 accuracy, zero-shot
+metric_s: top-1 (zero-shot)
+gate_s: "≈ 76% = supervised ResNet-50 · 85%+ = best open encoders"
+best: "CoCa 86.3% (2022, proprietary); best open PE-Core G 85.4% (Apr 2025, reported)"
+links:
+  source: { u: "https://github.com/openai/CLIP", t: "openai/CLIP" }
+  paper: { u: "https://arxiv.org/abs/2103.00020", t: "CLIP · arXiv 2103.00020" }
+  data: { u: "https://www.image-net.org/", t: "ImageNet (ILSVRC 2012 val)" }
+  board: { u: "https://github.com/mlfoundations/open_clip/blob/main/docs/openclip_results.csv", t: "OpenCLIP results table" }
+overview: |
+  Before a multimodal model can answer questions about a picture, it needs an **image encoder**: a network that turns pixels into vectors. The dominant recipe since 2021 is **contrastive pre-training**. CLIP trained an image encoder and a text encoder together on **400 million (image, text) pairs** from the web, pulling each photo's vector toward its own caption and away from the other captions in a batch of **32,768**.
+
+  Such an encoder can classify images it was never trained to label. For each of ImageNet's 1,000 classes you write a prompt — "A photo of a {label}." — embed it with the text encoder, and pick the class whose prompt is closest to the image. CLIP's best model (ViT-L/14 at 336 px) scored **76.2%** this way, roughly matching a ResNet-50 trained on ImageNet's labels. The best zero-shot result before CLIP was 11.5%.
+
+  Zero-shot ImageNet is still the first number on every encoder card (SigLIP, SigLIP 2, Perception Encoder, OpenCLIP), read on checkpoints during pre-training and again when an encoder is chosen for a multimodal model. It says nothing about reasoning, reading or counting; it tells you the encoder's vocabulary of things is broad and well aligned with words.
+why: |
+  It is the cheapest, most comparable health check of the part of a multimodal model that does the seeing. If the encoder cannot tell a tabby from a tiger here, no amount of language-model reasoning downstream will fix it.
+scope_in:
+  - Breadth of visual concepts, aligned with their names
+  - Encoder quality at a given resolution and size
+  - "Prompt sensitivity (one prompt vs an ensemble of 80)"
+scope_out:
+  - Reading text, charts and documents (see DocVQA)
+  - Counting, spatial relations and reasoning (see MMMU-Pro, RealWorldQA)
+  - Anything the language model adds after the encoder
+defs:
+  - t: Contrastive pre-training
+    d: "Train two encoders so that matching (image, caption) pairs have similar vectors and mismatched pairs in the same batch have dissimilar ones. CLIP uses a symmetric cross-entropy over the batch's similarity matrix; SigLIP replaces it with a per-pair sigmoid loss that needs no batch-wide normalisation."
+  - t: Zero-shot
+    d: The model is never trained on ImageNet's labels; the class names are only used at test time, as text prompts.
+  - t: Prompt ensembling
+    d: "Average the text vectors of many templates per class (\"a photo of a {label}\", \"a sketch of a {label}\" …). CLIP used 80 templates, worth +3.5 points on ImageNet over the single default prompt."
+  - t: Top-1 accuracy
+    d: The share of images whose highest-scoring class is the correct one. With 1,000 classes, guessing scores 0.1%.
+stats:
+  - { v: "50,000", l: "validation images" }
+  - { v: "1,000", l: "classes, 50 images each" }
+  - { v: "80", l: "prompt templates (CLIP ensemble)" }
+  - { v: "400 M", l: "image–text pairs that trained CLIP" }
+samples_intro: The protocol in one picture. The image and the scores are illustrative; the prompt template is CLIP's default.
+samples:
+  - t: Zero-shot classification
+    kind: illustrative
+    q: "Image: a photo of a cat (not reproduced). Candidate prompts, one per class: \"A photo of a tabby cat.\", \"A photo of a tiger.\", \"A photo of a lynx.\" … (1,000 in all)."
+    a: "The encoder embeds the image once and compares it with all 1,000 prompt vectors; the class with the highest cosine similarity is the answer. Correct if it is the image's ImageNet label."
+    ak: How it is scored
+run:
+  - t: Embed the classes
+    d: "For every class, fill the templates with the class name, embed them with the text encoder and average (one vector per class)."
+  - t: Embed the image
+    d: Resize and crop to the encoder's resolution (224–576 px) and embed it with the image encoder.
+  - t: Compare
+    d: Cosine similarity between the image vector and all 1,000 class vectors.
+  - t: Score
+    d: Top-1 (and often top-5) accuracy over the 50,000 validation images.
+settings:
+  - ["Split", "ILSVRC 2012 validation (50,000 images)"]
+  - ["Prompts", "CLIP's 80 templates, or a single prompt"]
+  - ["Resolution", "the encoder's native size; higher usually scores more"]
+  - ["Harness", "CLIP_benchmark; each lab's own scripts"]
+cmd:
+  lang: bash
+  code: |
+    pip install clip-benchmark open_clip_torch
+    clip_benchmark eval --dataset=imagenet1k --task=zeroshot_classification \
+      --model=ViT-B-32 --pretrained=laion2b_s34b_b79k --output=result.json
+formula:
+  - "\\hat{y}(x) = \\arg\\max_{c \\in \\{1..1000\\}} \\; \\cos\\big(f(x),\\, \\bar{g}_c\\big), \\qquad \\bar{g}_c = \\tfrac{1}{T}\\sum_{t=1}^{T} g(\\text{template}_t(c))"
+  - "\\text{Top-1} = \\tfrac{1}{N}\\sum_{i=1}^{N} \\mathbb{1}\\big[\\hat{y}(x_i) = y_i\\big]"
+  - "\\mathcal{L}_{\\text{CLIP}} = -\\tfrac{1}{2B}\\sum_{i=1}^{B}\\Big[\\log \\tfrac{e^{s_{ii}/\\tau}}{\\sum_j e^{s_{ij}/\\tau}} + \\log \\tfrac{e^{s_{ii}/\\tau}}{\\sum_j e^{s_{ji}/\\tau}}\\Big]"
+vars:
+  - ["f, g", "image encoder and text encoder"]
+  - ["T", "number of prompt templates (1 or 80)"]
+  - ["s_{ij}", "similarity of image i and caption j in a batch of B; τ is a learned temperature"]
+metrics:
+  - { n: Top-1 accuracy, head: true, d: "Share of images whose best-matching class prompt is the right one.", r: "0.1–100% · higher" }
+  - { n: Top-5 accuracy, d: "Right class among the five best. Reported less often for zero-shot.", r: "0.5–100%" }
+  - { n: Robustness average, d: "Mean over ImageNet variants (V2, -R, -Sketch, -A, ObjectNet); shows whether gains survive distribution shift.", r: "0–100%" }
+gate:
+  pass: "**Encoder:** in the mid-80s at its size and resolution, and stable on the ImageNet variants."
+  fail: "**Encoder:** a gap of several points to peers of the same size, or a big drop on ImageNet-R and -Sketch, means a weaker data mix."
+  marks:
+    - { v: 0.1, l: "guessing (1 in 1,000)", k: chance }
+    - { v: 11.5, l: "best zero-shot before CLIP", k: gate }
+    - { v: 76.2, l: "CLIP ViT-L/14@336 ≈ supervised ResNet-50", k: expert }
+    - { v: 85.4, l: "best open encoder (PE-Core G)", k: sota }
+board:
+  prov: reported
+  src: "Perception Encoder paper, Table 5 (Bolya et al., Apr 2025), which re-evaluates the main encoders under one setting; OpenCLIP results table"
+  date: "Apr 2025"
+  unit: "%"
+  lo: 70
+  hi: 90
+  labels:
+    large: ["Open · ≥ 1 B", "largest open encoders"]
+    medium: ["Open · 0.3–0.6 B", "L and H scale"]
+    small: ["Open · ~0.1 B", "B scale"]
+  tiers:
+    frontier:
+      - ["CoCa", 86.3, "Google · 1.0 B · 576 px · proprietary data"]
+      - ["LiT-22B", 85.9, "Google · 21.7 B · proprietary data"]
+      - ["PE-Core G", 85.4, "Meta · 1.9 B · 448 px · open"]
+    large:
+      - ["PE-Core G", 85.4, "Meta · 1.9 B · 448 px"]
+      - ["SigLIP 2 g (opt)", 85.0, "Google · 1.1 B · 384 px"]
+      - ["EVA-CLIP 18B+", 83.9, "BAAI · 17.5 B · 336 px"]
+    medium:
+      - ["DFN-H+", 84.3, "Apple · 0.6 B · 378 px"]
+      - ["PE-Core L", 83.5, "Meta · 0.3 B · 336 px"]
+      - ["SigLIP 2 L/16", 83.1, "Google · 0.3 B · 384 px"]
+    small:
+      - ["PE-Core B", 78.4, "Meta · 0.1 B · 224 px"]
+      - ["SigLIP 2 B/16", 78.2, "Google · 0.1 B · 224 px"]
+      - ["OpenCLIP ViT-B-16 (DFN-2B)", 76.2, "OpenCLIP table"]
+  note: "Encoders are sized in hundreds of millions of parameters, not hundreds of billions, so the tiers here are encoder scales. CLIP's own best, ViT-L/14@336, was 76.2% in 2021. SigLIP 2's paper reports 85.0% for g/16 at 384 px. OpenCLIP's table lists ViT-H-14-378 trained on DFN-5B at 84.4%."
+hist:
+  - ["2017", 11.5, "Visual N-Grams (Li et al.)"]
+  - ["2021", 76.2, "CLIP ViT-L/14@336"]
+  - ["2022", 86.3, "CoCa (proprietary data)"]
+  - ["2025", 85.4, "PE-Core G, best open encoder"]
+hist_cap: "Best zero-shot ImageNet top-1 by year, as reported in the CLIP and Perception Encoder papers. The 2025 point is the best open encoder, not a new record."
+takeaways:
+  - Zero-shot ImageNet measures the **encoder**, the part of a multimodal model that does the seeing, before any language model is attached.
+  - "The recipe: embed every class name as a prompt, pick the closest one to the image. CLIP reached **76.2%** this way in 2021; the best encoders now sit at **85–86%**."
+  - Gains at the top are now about a point, so read it alongside robustness (ImageNet variants) and the downstream evals the encoder feeds.
+refs:
+  - ["Radford et al., Learning Transferable Visual Models From Natural Language Supervision (CLIP, 2021)", "https://arxiv.org/abs/2103.00020"]
+  - ["Zhai et al., Sigmoid Loss for Language Image Pre-Training (SigLIP, 2023)", "https://arxiv.org/abs/2303.15343"]
+  - ["Tschannen et al., SigLIP 2 (2025)", "https://arxiv.org/abs/2502.14786"]
+  - ["Bolya et al., Perception Encoder (2025)", "https://arxiv.org/abs/2504.13181"]
+  - ["Russakovsky et al., ImageNet Large Scale Visual Recognition Challenge (2015)", "https://arxiv.org/abs/1409.0575"]
+  - ["OpenCLIP zero-shot results table", "https://github.com/mlfoundations/open_clip/blob/main/docs/openclip_results.csv"]
+  - ["CLIP_benchmark", "https://github.com/LAION-AI/CLIP_benchmark"]

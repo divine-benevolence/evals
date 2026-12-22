@@ -1,34 +1,36 @@
 slug: image-arena
-n: 60
+n: 40
 sym: Ia
 name: Image Arena
 full: "Text-to-Image Arena (Artificial Analysis; LMArena)"
-dek: People see two images generated from the same prompt and pick the better one; ratings come from a Bradley–Terry fit.
-dim: senses
-stage: senses
+dek: People see two images (or two videos) made from the same prompt and pick the better one; ratings come from pairwise votes, anchored at 1,000.
+dim: mm
+stage: post
 used: [post, deploy]
-family: ot
+family: gn
 sub: Image generation
 year: 2024
 by: Artificial Analysis · LMArena
 status: active
-status_s: Active · the main preference board for image models
+status_s: Active · the main deployment board for image and video generators
 powers: [imagine]
 measures: Human preference for generated images
 format: Blind pairwise votes
-items: "Hundreds of thousands of votes"
+items: "87 image models with ~763,000 rated samples; 44 video models with ~357,000 (AA, Dec 2026)"
 metric: Elo-style rating (Bradley–Terry)
 metric_s: Elo
 gate_s: "Preferred over the model it replaces"
-best: "See the live arena (not captured in this edition)"
+best: "GPT Image 2.6 Sunburst (max) 1266 ± 13 (image); Muse Video 2 (720p) 1260 ± 13 (video) (AA)"
 links:
   source: { u: "https://artificialanalysis.ai/text-to-image/arena", t: "AA Text-to-Image Arena" }
-  board: { u: "https://artificialanalysis.ai/text-to-image/arena?tab=leaderboard", t: "AA image leaderboard" }
+  board: { u: "https://artificialanalysis.ai/image/leaderboard/text-to-image", t: "AA-Image-T2I v2.1 leaderboard" }
   paper: { u: "https://arxiv.org/abs/2403.04132", t: "Arena method (arXiv 2403.04132)" }
 overview: |
-  For image generation there is no single right answer, so the standard measure is **human preference**. A visitor sees a prompt and two images from anonymous models and picks one. Votes are fitted with the same **Bradley–Terry** model as LMArena, giving an Elo-like rating, with category views (photorealism, text rendering, anime, style) and separate arenas for **image editing** and **video**.
+  For image generation there is no single right answer, so the standard measure is **human preference**. A visitor sees a prompt and two images from anonymous models and picks one. Votes are fitted with the same **Bradley–Terry** model as LMArena, giving an Elo-like rating with a 95% interval, plus category views and separate arenas for **image editing** and **video**.
 
-  Automatic metrics (FID, CLIPScore, GenEval for prompt following) are used in training and **post-training**, but labs quote the arena when they **deploy**. Ratings drift as new models arrive, so always cite the date.
+  Artificial Analysis's boards are versioned: **AA-Image-T2I v2.1** and **AA-Video-T2V v2.1** (video *with audio*). Each fixes one model at **1,000** as an anchor — FLUX.2 [dev] for images, Kling 3.0 1080p (Pro) for video — so a rating reads as distance from a known reference. In December 2026 the image board listed 87 models with about 763,000 rated samples between them, and the video board 44 models with about 357,000. A sample is one model's appearance in a vote, so every vote counts twice.
+
+  Automatic metrics (FID, CLIPScore, and detector checks such as **GenEval**) are what labs watch during **training and post-training**, because they are cheap and repeatable. The arena is the **deployment** clock: slow, costly, and the closest thing to a market test. Ratings drift as new models arrive, so cite the board version and date.
 why: |
   Taste is the product for image models; the arena is the closest thing to a market test.
 scope_in:
@@ -40,8 +42,12 @@ defs:
     d: Strength estimates from pairwise wins; 100 points ≈ 64% win rate.
   - t: Prompt adherence
     d: Whether the image contains what the prompt asked for — voters weigh it with beauty.
+  - t: Anchor
+    d: "One model whose rating is fixed (here at 1,000) so that the scale does not float as models are added."
 stats:
-  - { v: "2", l: "images per vote" }
+  - { v: "87", l: "image models (~763 k samples)" }
+  - { v: "44", l: "video models (~357 k samples)" }
+  - { v: "1,000", l: "anchor rating" }
   - { v: "100", l: "point gap ≈ 64% win rate" }
 samples:
   - t: A vote
@@ -57,7 +63,9 @@ run:
   - t: Fit
     d: Bradley–Terry ratings with intervals.
 settings:
-  - ["Categories", "general, photorealistic, text, style…"]
+  - ["Boards", "AA-Image-T2I v2.1; AA-Video-T2V v2.1 (with audio); image editing"]
+  - ["Anchors", "FLUX.2 [dev] = 1000 (image); Kling 3.0 1080p (Pro) = 1000 (video)"]
+  - ["Filters", "category, open weights, hide research previews, hide derived models"]
 cmd:
   lang: text
   code: |
@@ -69,23 +77,26 @@ vars:
 metrics:
   - { n: Arena rating, head: true, d: "Bradley–Terry Elo.", r: "Elo · higher" }
 gate:
-  pass: "**Model:** rated above its predecessor with non-overlapping intervals."
-  fail: "**Model:** high rating but weak prompt adherence — check category views."
-  marks: []
+  pass: "**Model:** rated above its predecessor with non-overlapping 95% intervals, on a stated board version."
+  fail: "**Model:** a high rating with weak prompt adherence; check category views and a GenEval-style check."
+  marks:
+    - { v: 1000, l: "anchor (FLUX.2 [dev])", k: gate }
+    - { v: 1093, l: "best open weights (image)", k: expert }
+    - { v: 1266, l: "best image model on AA", k: sota }
 board:
-  prov: reported
-  src: "Artificial Analysis Text-to-Image Arena"
-  date: "—"
-  unit: Elo
-  tiers:
-    frontier: "Current ratings are on AA's image arena; this edition did not capture them (the AA model pages were not fetched)."
-    large: See the live arena (open-weights filter).
-    medium: See the live arena.
-    small: See the live arena.
+  prov: aa
+  aa: aa-image-t2i
+  lo: 900
+  hi: 1300
+  alt:
+    - { aa: aa-video-t2v, label: "Text to video, with audio (AA-Video-T2V v2.1)", lo: 900, hi: 1300 }
 takeaways:
-  - Image models are ranked by **blind pairwise human preference**, like LMArena.
-  - Use category views and automatic checks (GenEval) for **prompt adherence**.
+  - Image and video models are ranked by **blind pairwise human preference**, the deployment clock for generation.
+  - "AA anchors each board at **1,000** (FLUX.2 [dev] for images, Kling 3.0 for video). The best image model is **~266 points** above the anchor, the best open-weights one ~93."
+  - Training and post-training use automatic checks instead, such as **GenEval**; the two clocks can disagree.
 refs:
   - ["Artificial Analysis — Text-to-Image Arena", "https://artificialanalysis.ai/text-to-image/arena"]
+  - ["Artificial Analysis — AA-Image-T2I v2.1 leaderboard", "https://artificialanalysis.ai/image/leaderboard/text-to-image"]
+  - ["Artificial Analysis — AA-Video-T2V v2.1 leaderboard", "https://artificialanalysis.ai/video/leaderboard/text-to-video"]
   - ["Chiang et al., Chatbot Arena (2024) — the rating method", "https://arxiv.org/abs/2403.04132"]
   - ["Ghosh et al., GenEval (2023)", "https://arxiv.org/abs/2310.11513"]

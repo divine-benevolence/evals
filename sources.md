@@ -21,7 +21,7 @@ Every number on this site carries a date and a source. <span class="bdg ok">veri
 
 ## Methods explained on the guide pages {#methods}
 
-The [Big Picture](big_picture.md), [Anatomy of an Eval](anatomy.md) and the three dimension pages draw on these.
+The [Big Picture](big_picture.md), [Anatomy of an Eval](anatomy.md) and the four dimension pages draw on these.
 
 <div class="table-wrap refs"><table>
 <thead><tr><th>Topic</th><th>Source</th></tr></thead>
@@ -42,6 +42,14 @@ The [Big Picture](big_picture.md), [Anatomy of an Eval](anatomy.md) and the thre
 <tr><td>DPO</td><td>Rafailov et al., <a href="https://arxiv.org/abs/2305.18290" rel="noopener">Direct Preference Optimization</a> (2023)</td></tr>
 <tr><td>RLVR</td><td>Lambert et al., <a href="https://arxiv.org/abs/2411.15124" rel="noopener">Tülu 3</a> (2024)</td></tr>
 <tr><td>New instruction constraints</td><td>Pyatkin et al., <a href="https://arxiv.org/abs/2507.02833" rel="noopener">IFBench</a> (2025)</td></tr>
+<tr><td>Multimodal fork · encoders trained apart</td><td>Radford et al., <a href="https://arxiv.org/abs/2103.00020" rel="noopener">Learning Transferable Visual Models From Natural Language Supervision</a> (CLIP, 2021) · Radford et al., <a href="https://arxiv.org/abs/2212.04356" rel="noopener">Robust Speech Recognition via Large-Scale Weak Supervision</a> (Whisper, 2022)</td></tr>
+<tr><td>Multimodal fork · bolt-on adapters</td><td>Alayrac et al., <a href="https://arxiv.org/abs/2204.14198" rel="noopener">Flamingo</a> (2022) · Li et al., <a href="https://arxiv.org/abs/2301.12597" rel="noopener">BLIP-2</a> (2023) · Liu et al., <a href="https://arxiv.org/abs/2304.08485" rel="noopener">Visual Instruction Tuning</a> (LLaVA, 2023)</td></tr>
+<tr><td>Multimodal fork · native early fusion</td><td>Gemini Team, <a href="https://arxiv.org/abs/2312.11805" rel="noopener">Gemini: A Family of Highly Capable Multimodal Models</a> (2023) · Chameleon Team, <a href="https://arxiv.org/abs/2405.09818" rel="noopener">Chameleon: Mixed-Modal Early-Fusion Foundation Models</a> (2024) · OpenAI, <a href="https://arxiv.org/abs/2410.21276" rel="noopener">GPT-4o System Card</a> (2024; 232 ms / 320 ms audio latency)</td></tr>
+<tr><td>Visual tokens per image and video</td><td>Liu et al., <a href="https://arxiv.org/abs/2310.03744" rel="noopener">Improved Baselines with Visual Instruction Tuning</a> (LLaVA-1.5, 2023) · Li et al., <a href="https://arxiv.org/abs/2408.03326" rel="noopener">LLaVA-OneVision</a> (2024) · Wang et al., <a href="https://arxiv.org/abs/2409.12191" rel="noopener">Qwen2-VL</a> (2024)</td></tr>
+<tr><td>Detector-graded RL and reward hacking</td><td>Liu et al., <a href="https://arxiv.org/abs/2505.05470" rel="noopener">Flow-GRPO</a> (2025)</td></tr>
+<tr><td>Generation evals that render code</td><td>Artificial Analysis, <a href="https://artificialanalysis.ai/evaluations/code2video-aa" rel="noopener">Code2Video-AA</a> and <a href="https://artificialanalysis.ai/evaluations/aa-3d" rel="noopener">AA-3D v2</a> (fetched 22 Dec 2026)</td></tr>
+<tr><td>Speech boards (WER, speech-to-speech, latency)</td><td>Artificial Analysis, <a href="https://artificialanalysis.ai/speech-to-text" rel="noopener">Speech to Text</a> and <a href="https://artificialanalysis.ai/speech-to-speech" rel="noopener">Speech to Speech</a> (fetched 22 Dec 2026)</td></tr>
+<tr><td>Image and video arenas</td><td>Artificial Analysis, <a href="https://artificialanalysis.ai/image/arena" rel="noopener">Image Arena</a> and <a href="https://artificialanalysis.ai/video/arena" rel="noopener">Video Arena</a> (fetched 22 Dec 2026)</td></tr>
 </tbody></table></div>
 
 ## Every eval, every reference {#per-eval}
@@ -50,7 +58,7 @@ The references cited on each of the {{ D.counts.total }} eval cards, in element 
 
 <div class="src-grid">
 {%- for s in D.order %}{% assign x = site.data.evals[s] %}{% assign st = site.data.stages | where: "id", x.stage | first %}
-<div class="src st-{{ x.stage }}" style="--cc:var(--st-{% if x.stage == 'senses' %}senses{% else %}{{ x.stage }}{% endif %})"><span class="sk">№{{ x.n }} · {{ st.short }}</span><b><a class="src-ev" href="evals/{{ x.slug }}.html">{{ x.name }}</a></b>
+{% assign dm = site.data.dims | where: "id", D.dim_of[s] | first %}<div class="src st-{{ x.stage }}" style="--cc:var(--st-{{ x.stage }})"><span class="sk">№{{ x.n }} · {{ dm.roman }} · {{ st.short }}</span><b><a class="src-ev" href="evals/{{ x.slug }}.html">{{ x.name }}</a></b>
 <ul class="src-refs">{% for r in x.refs %}<li><a href="{{ r[1] }}" rel="noopener">{{ r[0] }}</a></li>{% endfor %}</ul></div>
 {%- endfor %}
 </div>

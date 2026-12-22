@@ -1,6 +1,6 @@
 ---
 title: "Anatomy of an Eval: How One Is Actually Run"
-description: "What happens when someone 'runs MMLU' or 'runs SWE-bench': the dataset, the harness, the prompt, the settings that move scores, log-likelihood versus generation, extraction, the six kinds of grader, and the metrics you need before reading any eval card: accuracy, perplexity, pass@k, pass^k, Elo and Bradley–Terry, confidence intervals, contamination and saturation."
+description: "What happens when someone 'runs MMLU' or 'runs SWE-bench': the dataset, the harness, the prompt, the settings that move scores, log-likelihood versus generation, extraction, the six kinds of grader and the two that multimodal evals add, and the metrics you need before reading any eval card: accuracy, perplexity, pass@k, pass^k, Elo and Bradley–Terry, WER, ANLS and click-in-box, confidence intervals, contamination and saturation."
 ---
 
 # Anatomy of an Eval
@@ -63,6 +63,7 @@ Pre-training evals are almost always few-shot and scored by log-likelihood, beca
 <tr><td><b>Token / time budget</b></td><td>Maximum output tokens, or wall-clock time per task.</td><td>Answers cut off mid-reasoning are scored wrong. AA raised SciCode's timeout from 60 s to 300 s in v4.2 for exactly this reason.</td></tr>
 <tr><td><b>Attempts</b></td><td>How many independent tries per item (k), and how they combine.</td><td>Decides between pass@1, pass@k and pass^k (below).</td></tr>
 <tr><td><b>Tools</b></td><td>Search, code execution, a browser, a terminal.</td><td>"With tools" and "no tools" scores on HLE or GAIA are different evals in practice.</td></tr>
+<tr><td><b>Resolution and frames</b> (multimodal)</td><td>How many <span class="term" data-t="visual-tokens">visual tokens</span> an image becomes; how many frames of a video the model sees.</td><td>Small text and screen targets vanish at low resolution; Video-MME results range from 4 to 1,024 frames. See <a href="multimodal_evals.html#token-cost">what a picture costs</a>.</td></tr>
 </tbody>
 </table>
 </div>
@@ -91,7 +92,7 @@ A perplexity of 8 means the model is, on average, as uncertain as if it were cho
 
 ## 7 · The graders {#graders}
 
-Once there is an output, something has to decide whether it is right. There are six kinds of grader, and each fails in its own way.
+Once there is an output, something has to decide whether it is right. There are six kinds of grader, and each fails in its own way. Multimodal evals add two more (the last two rows): one for answers that are close rather than exact, and one for outputs that are pictures or positions.
 
 <div class="table-wrap">
 <table>
@@ -103,6 +104,8 @@ Once there is an output, something has to decide whether it is right. There are 
 <tr><td><b>Human preference</b></td><td>People see two anonymous answers and vote.</td><td>LMArena, Image Arena, GDPval</td><td>Rewards style and confidence; voters are not experts in every field.</td></tr>
 <tr><td><b>Environment state</b></td><td>After the agent stops, a checker inspects the sandbox: tests, files, database rows.</td><td>SWE-bench, Terminal-Bench, OSWorld, τ³</td><td>Checkers that accept a shortcut, and agents that find it (reward hacking).</td></tr>
 <tr><td><b>Collective outcome</b></td><td>Score what a group of agents achieved: total reward, welfare, profit.</td><td>Melting Pot, Vending-Bench Arena</td><td>A high group score can hide one agent exploiting the rest.</td></tr>
+<tr><td><b>Edit distance</b> <small>multimodal</small></td><td>Count the character or word edits between the output and the reference: <span class="term" data-t="wer">WER</span> for transcripts, <span class="term" data-t="anls">ANLS</span> for text read off a page.</td><td>Word error rate, DocVQA</td><td>Depends on the text normaliser; partial credit for a near-miss that is really a wrong answer.</td></tr>
+<tr><td><b>Perception check</b> <small>multimodal</small></td><td>A fixed vision model or a geometry rule checks the output: an object detector counts what a generated image contains; a click is right if it lands in the target box.</td><td>GenEval, ScreenSpot-Pro</td><td>The detector has its own errors, and a generator can be trained to please it (<span class="term" data-t="detector-graded">detector-graded</span> RL).</td></tr>
 </tbody>
 </table>
 </div>
@@ -159,6 +162,20 @@ P(\text{success} \mid t) = \sigma\!\big(\beta\,(\log_2 h_{50} - \log_2 t)\big)
 $$
 
 The 50% horizon $$h_{50}$$ has doubled about every few months since 2019. See the [METR time-horizon card](evals/metr-time-horizon.md).
+
+### Multimodal scores: WER, ANLS, click-in-box {#multimodal-scores}
+
+Senses bring their own metrics. Three cover most multimodal cards. **Word error rate** counts the substitutions $$S$$, deletions $$D$$ and insertions $$I$$ needed to turn the transcript into the reference of $$N$$ words; lower is better, and it can pass 100%. **ANLS** gives each answer one minus its normalised Levenshtein distance $$\mathrm{NL}$$ to the closest of its reference answers, and zero once that distance reaches $$\tau = 0.5$$. **Click-in-box accuracy** is the share of predicted points that land inside the target's bounding box $$B_i$$.
+
+$$
+\mathrm{WER} = \frac{S + D + I}{N}
+\qquad
+\mathrm{ANLS} = \frac{1}{n}\sum_{i} \max_j \begin{cases} 1 - \mathrm{NL}(a_{ij}, o_i) & \mathrm{NL} < \tau \\ 0 & \text{otherwise} \end{cases}
+\qquad
+\mathrm{acc} = \frac{1}{n}\sum_i \mathbb{1}\big[(x_i, y_i) \in B_i\big]
+$$
+
+Each is read on three clocks: on checkpoints while training, on the finished model at a stated resolution and frame count, and on the live system with latency and cost beside it. See [Dimension II](multimodal_evals.md#three-clocks) and the cards for [word error rate](evals/speech-wer.html), [DocVQA](evals/docvqa.html) and [ScreenSpot-Pro](evals/screenspot-pro.html).
 
 ## 9 · Error bars {#confidence-intervals}
 

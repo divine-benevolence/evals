@@ -1,0 +1,46 @@
+# The five dimensions of the guide, in order. `fams` are the periodic-table columns in each band.
+- id: llm
+  k: Dimension I
+  roman: I
+  name: LLM evals
+  short: LLM
+  url: llm_evals.html
+  fams: [lm, cs, kn, ma, co, lc, if, fx]
+  q: Does the language model learn, know, reason and follow instructions?
+  d: The text core. Pre-, mid- and post-training each have their own evals, from perplexity on a checkpoint to expert exams.
+- id: mm
+  k: Dimension II
+  roman: II
+  name: Multimodal evals
+  short: Multimodal
+  url: multimodal_evals.html
+  fams: [vi, dc, vd, au, gn, em]
+  q: Can it see, read a page, watch, listen, speak and make images?
+  d: The fork from the text stream. Encoders, alignment and native multimodal training add senses; each sense brings its own evals and its own metrics.
+- id: agent
+  k: Dimension III
+  roman: III
+  name: Agent evals
+  short: Agent
+  url: agent_evals.html
+  fams: [tl, se, cu, kw, lh, sc, cy]
+  q: Can the model act — call tools, edit code, use a computer — and finish the job?
+  d: The model runs in a loop with tools and a sandbox, and is graded on the state of the world it leaves behind.
+- id: swarm
+  k: Dimension IV
+  roman: IV
+  name: Agent swarm evals
+  short: Swarm
+  url: swarm_evals.html
+  fams: [cp, so]
+  q: Can many agents divide the work, coordinate, and not fail each other?
+  d: Several agents share a task, a world or a market; evals score collective outcomes and the ways teams fail.
+- id: powers
+  k: Dimension V
+  roman: V
+  name: Superpowers
+  short: Superpowers
+  url: superpowers.html
+  fams: []
+  q: Which numbers should I watch for the ability I care about?
+  d: The same evals regrouped by ability, with the few numbers worth reading for each.

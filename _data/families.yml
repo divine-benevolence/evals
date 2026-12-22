@@ -1,20 +1,26 @@
-# Columns of the periodic table, left to right. `stage` colours the column header.
-- { id: lm, col: 1, name: Language modelling, short: LM, stage: pre, d: "How well the raw model predicts text." }
-- { id: cs, col: 2, name: Commonsense, short: Everyday, stage: pre, d: "Everyday physical and social knowledge, as cloze or multiple choice." }
-- { id: kn, col: 3, name: Knowledge, short: Knowledge, stage: pre, d: "What the model knows, from school subjects to expert science and medicine — and whether it admits what it does not." }
-- { id: ma, col: 4, name: Mathematics, short: Maths, stage: pre, d: "From grade-school word problems to research-level mathematics, graded by exact answers." }
-- { id: co, col: 5, name: Code generation, short: Code, stage: pre, d: "Writing functions and programs that pass hidden unit tests." }
-- { id: lc, col: 6, name: Long context, short: Long ctx, stage: mid, d: "Finding and reasoning over information spread across 100k+ tokens." }
-- { id: mm, col: 7, name: Vision & multimodal, short: Vision, stage: mid, d: "Questions that need an image: charts, diagrams, photos, screenshots." }
-- { id: if, col: 8, name: Instructions & preference, short: Instruct, stage: post, d: "Doing what was asked, in the format asked, and being preferred by people." }
-- { id: fx, col: 9, name: Frontier exams, short: Frontier, stage: post, d: "The hardest closed-answer questions humans can write: built to be unsaturated." }
-- { id: tl, col: 10, name: Tool use, short: Tools, stage: agent, d: "Calling functions and APIs correctly, inside policies, over many turns." }
-- { id: se, col: 11, name: Software engineering, short: SWE, stage: agent, d: "Changing real repositories and terminals until the tests pass." }
-- { id: cu, col: 12, name: Computer & web, short: Computer, stage: agent, d: "Operating browsers and desktops, and finding things on the open web." }
-- { id: kw, col: 13, name: Knowledge work, short: Work, stage: agent, d: "Producing the deliverables professionals are paid for: reports, decks, spreadsheets, legal memos." }
-- { id: lh, col: 14, name: Long horizon, short: Horizon, stage: agent, d: "How long, and how steadily, an agent can work toward a goal." }
-- { id: sc, col: 15, name: Science agents, short: Science, stage: agent, d: "Doing the work of research: experiments, analysis, ML engineering, physics." }
-- { id: cy, col: 16, name: Cyber, short: Cyber, stage: agent, d: "Finding and exploiting security flaws in capture-the-flag challenges." }
-- { id: cp, col: 17, name: Coordination, short: Coordinate, stage: swarm, d: "Agents that must cooperate, compete or share a workplace." }
-- { id: so, col: 18, name: Society & scale, short: Society, stage: swarm, d: "Social intelligence, failure taxonomies, and many agents working in parallel." }
-- { id: ot, col: 19, name: Other senses, short: Senses, stage: senses, d: "Speech, images and robots: the evals beyond text." }
+# Columns of the periodic table, left to right. `dim` is the dimension (band) the column belongs to:
+# llm = I, mm = II, agent = III, swarm = IV. `stage` colours the column header: the phase where that kind of
+# ability is first built.
+- { id: lm, col: 1, dim: llm, name: Language modelling, short: LM, stage: pre, d: "How well the raw model predicts text." }
+- { id: cs, col: 2, dim: llm, name: Commonsense, short: Everyday, stage: pre, d: "Everyday physical and social knowledge, as cloze or multiple choice." }
+- { id: kn, col: 3, dim: llm, name: Knowledge, short: Knowledge, stage: pre, d: "What the model knows, from school subjects to expert science and medicine — and whether it admits what it does not." }
+- { id: ma, col: 4, dim: llm, name: Mathematics, short: Maths, stage: pre, d: "From grade-school word problems to research-level mathematics, graded by exact answers." }
+- { id: co, col: 5, dim: llm, name: Code generation, short: Code, stage: pre, d: "Writing functions and programs that pass hidden unit tests." }
+- { id: lc, col: 6, dim: llm, name: Long context, short: Long ctx, stage: mid, d: "Finding and reasoning over information spread across 100k+ tokens." }
+- { id: if, col: 7, dim: llm, name: Instructions & preference, short: Instruct, stage: post, d: "Doing what was asked, in the format asked, and being preferred by people." }
+- { id: fx, col: 8, dim: llm, name: Frontier exams, short: Frontier, stage: post, d: "The hardest closed-answer questions humans can write: built to be unsaturated." }
+- { id: vi, col: 9, dim: mm, name: Images & figures, short: Vision, stage: pre, d: "Questions that need a picture: photos, diagrams, charts and scientific images, from encoder pre-training to expert exams." }
+- { id: dc, col: 10, dim: mm, name: Documents & screens, short: Docs & UI, stage: mid, d: "Reading text-dense pages and drawings, and finding the right pixel on a professional screen." }
+- { id: vd, col: 11, dim: mm, name: Video, short: Video, stage: mid, d: "Following events across seconds to an hour of frames, with or without subtitles and audio." }
+- { id: au, col: 12, dim: mm, name: Speech & audio, short: Audio, stage: pre, d: "Hearing and speaking: word error rate for transcription, reasoning over spoken questions." }
+- { id: gn, col: 13, dim: mm, name: Generation, short: Making, stage: post, d: "Images and video the model makes itself, checked by detectors during training and by people's votes after release." }
+- { id: em, col: 14, dim: mm, name: Embodied, short: Robots, stage: post, d: "Vision-language-action policies that see a scene and move a robot arm." }
+- { id: tl, col: 15, dim: agent, name: Tool use, short: Tools, stage: agent, d: "Calling functions and APIs correctly, inside policies, over many turns." }
+- { id: se, col: 16, dim: agent, name: Software engineering, short: SWE, stage: agent, d: "Changing real repositories and terminals until the tests pass." }
+- { id: cu, col: 17, dim: agent, name: Computer & web, short: Computer, stage: agent, d: "Operating browsers and desktops, and finding things on the open web." }
+- { id: kw, col: 18, dim: agent, name: Knowledge work, short: Work, stage: agent, d: "Producing the deliverables professionals are paid for: reports, decks, spreadsheets, legal memos." }
+- { id: lh, col: 19, dim: agent, name: Long horizon, short: Horizon, stage: agent, d: "How long, and how steadily, an agent can work toward a goal." }
+- { id: sc, col: 20, dim: agent, name: Science agents, short: Science, stage: agent, d: "Doing the work of research: experiments, analysis, ML engineering, physics." }
+- { id: cy, col: 21, dim: agent, name: Cyber, short: Cyber, stage: agent, d: "Finding and exploiting security flaws in capture-the-flag challenges." }
+- { id: cp, col: 22, dim: swarm, name: Coordination, short: Coordinate, stage: swarm, d: "Agents that must cooperate, compete or share a workplace." }
+- { id: so, col: 23, dim: swarm, name: Society & scale, short: Society, stage: swarm, d: "Social intelligence, failure taxonomies, and many agents working in parallel." }

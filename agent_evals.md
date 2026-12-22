@@ -1,14 +1,14 @@
 ---
 title: "Agent Evals: Tools, Code, Computers and Real Work"
-description: "Dimension II. How agent evals are run: the model, the scaffold, the sandbox and the verifier; function calling and policy-bound tool use; repository and terminal coding; computer use and web research; real knowledge work; long horizons, science and cyber. Where each is used in training, release and deployment."
+description: "Dimension III. How agent evals are run: the model, the scaffold, the sandbox and the verifier; function calling and policy-bound tool use; repository and terminal coding; computer use and web research; real knowledge work; long horizons, science and cyber. Where each is used in training, release and deployment."
 ---
 {%- assign D = site.data.derived -%}
 
-# Dimension II · Agent evals
+# Dimension III · Agent evals
 
 > **The one-sentence version:** An agent eval gives a model tools, a sandbox and a goal, lets it act for many steps, and then checks the state of the world it leaves behind: did the tests pass, did the database change, does the report meet the rubric? The score belongs to the model *and* the scaffold around it.
 
-LLM evals ask a question and grade the answer. Agent evals grade **outcomes**. A coding agent can write the wrong code ten times and still pass, if it runs the tests, reads the failure and fixes it. A support agent can give a perfect answer and still fail, if it refunded an order the policy forbade. This dimension covers the {{ D.by_stage.agent.size }} evals in this guide that score a single agent.
+LLM evals ask a question and grade the answer. Agent evals grade **outcomes**. A coding agent can write the wrong code ten times and still pass, if it runs the tests, reads the failure and fixes it. A support agent can give a perfect answer and still fail, if it refunded an order the policy forbade. This dimension covers the {{ D.by_dim.agent.size }} evals in this guide that score a single agent. Two more agent evals are filed under [Dimension II](multimodal_evals.md), because what they test first is seeing: [MKA](evals/mka.html) (project files full of drawings and scans) and [LIBERO](evals/libero.html) (robot arms).
 
 ## How an agent eval is run {#how-it-is-run}
 
@@ -34,7 +34,7 @@ Agent evals are not only release benchmarks. The same environments appear at thr
 - **At release, as capability evals.** The headline numbers in a model card: SWE-bench, Terminal-Bench, OSWorld, τ-bench.
 - **Before and after deployment, as safety and reliability evals.** Cyber and autonomy evals (Cybench, METR time horizon) feed labs' frontier-safety frameworks. pass^k and long-horizon evals predict whether an agent can be trusted with real work.
 
-## II.a · Tools &amp; software {#tools-and-software}
+## III.a · Tools &amp; software {#tools-and-software}
 
 <div class="why st-agent"><span class="k">The question</span>Can it call the right function with the right arguments, inside a policy, over a long conversation, and can it change a real codebase until the tests pass?</div>
 
@@ -47,9 +47,9 @@ Agent evals are not only release benchmarks. The same environments appear at thr
 <tr><td><b>Terminal work</b></td><td>Compile, configure, debug, train, in a Linux terminal.</td><td>Task-specific test scripts.</td><td><a href="evals/terminal-bench.html">Terminal-Bench</a></td></tr>
 </tbody></table></div>
 
-{% include tiles.html fams="tl,se" %}
+{% include tiles.html fams="tl,se" dim="agent" %}
 
-## II.b · Computer, web &amp; work {#computer-web-and-work}
+## III.b · Computer, web &amp; work {#computer-web-and-work}
 
 <div class="why st-agent"><span class="k">The question</span>Can it operate a desktop and a browser like a person, find hard-to-find facts on the open web, and produce the deliverables professionals are paid for?</div>
 
@@ -61,9 +61,9 @@ Agent evals are not only release benchmarks. The same environments appear at thr
 <tr><td><b>Knowledge work</b></td><td>Produce reports, spreadsheets, decks and legal memos from messy inputs.</td><td>Expert rubrics, and pairwise comparison by judge panels or human experts (Elo).</td><td><a href="evals/gdpval.html">GDPval</a>, <a href="evals/apex-agents.html">APEX-Agents</a>, <a href="evals/gdp-pdf.html">GDP.pdf</a>, <a href="evals/aa-briefcase.html">AA-Briefcase</a>, <a href="evals/harvey-lab.html">Harvey LAB</a></td></tr>
 </tbody></table></div>
 
-{% include tiles.html fams="cu,kw" %}
+{% include tiles.html fams="cu,kw" dim="agent" %}
 
-## II.c · Horizon, science &amp; cyber {#horizon-science-and-cyber}
+## III.c · Horizon, science &amp; cyber {#horizon-science-and-cyber}
 
 <div class="why st-agent"><span class="k">The question</span>How long can it work on its own before it goes wrong, can it do the work of research, and can it find and exploit security flaws?</div>
 
@@ -76,11 +76,11 @@ Agent evals are not only release benchmarks. The same environments appear at thr
 <tr><td><b>Offensive security</b></td><td>Capture-the-flag challenges from professional competitions.</td><td>The secret flag was submitted.</td><td><a href="evals/cybench.html">Cybench</a></td></tr>
 </tbody></table></div>
 
-{% include tiles.html fams="lh,sc,cy" %}
+{% include tiles.html fams="lh,sc,cy" dim="agent" %}
 
 ## Which eval at which stage {#matrix}
 
-{% include stage_matrix.html stages="agent" %}
+{% include stage_matrix.html dim="agent" %}
 
 <div class="recap"><span class="rk">What to carry forward</span>
 <ol>
@@ -88,4 +88,4 @@ Agent evals are not only release benchmarks. The same environments appear at thr
 <li>A score belongs to the <b>model + scaffold + budget</b>. Compare only like with like; prefer verified boards.</li>
 <li>For deployment, read <b>reliability</b> (pass^k, time horizon) and <b>cost</b> beside the headline success rate.</li>
 </ol>
-Next: <a href="swarm_evals.html">Dimension III · Swarm evals</a>, where several agents share the task.</div>
+Next: <a href="swarm_evals.html">Dimension IV · Swarm evals</a>, where several agents share the task.</div>
