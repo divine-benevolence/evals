@@ -765,7 +765,7 @@ details.check > p:last-child { padding-bottom: .8rem; }
 
 /* -------------------------------------------------------------- mobile -- */
 @media (max-width: 900px) {
-  .home-hero { grid-template-columns: 1fr; gap: 1.6rem; }
+  .home-hero { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; }
   .ways { grid-template-columns: 1fr; }
   .lab-grid { grid-template-columns: 1fr; }
 }
@@ -1247,8 +1247,8 @@ a.pt-band { text-decoration: none; } a.pt-band:hover { background: color-mix(in 
 .pt-detail .pd-go { display: inline-block; margin-top: .3rem; font-weight: 600; font-size: .86rem; }
 
 /* the mini table on the home page */
-.mini-pt { display: grid; grid-template-columns: repeat(var(--cols, 23), 1fr); gap: 3px; }
-.mini-pt a { display: grid; place-items: center; aspect-ratio: 1 / 1.08; border-radius: 3px; text-decoration: none; font-family: var(--f-ui); font-weight: 700; font-size: clamp(.42rem, .9vw, .64rem); color: var(--ink); background: color-mix(in oklab, var(--ec) 20%, var(--surface)); border: 1px solid color-mix(in oklab, var(--ec) 55%, var(--rule)); letter-spacing: -.02em; }
+.mini-pt { display: grid; grid-template-columns: repeat(var(--cols, 23), minmax(0, 1fr)); gap: 3px; }
+.mini-pt a { display: grid; min-width: 0; overflow: hidden; place-items: center; aspect-ratio: 1 / 1.08; border-radius: 3px; text-decoration: none; font-family: var(--f-ui); font-weight: 700; font-size: clamp(.42rem, .9vw, .64rem); color: var(--ink); background: color-mix(in oklab, var(--ec) 20%, var(--surface)); border: 1px solid color-mix(in oklab, var(--ec) 55%, var(--rule)); letter-spacing: -.02em; }
 .mini-pt a:hover { background: var(--ec); color: var(--bg); }
 .mini-pt a.sat { border-style: dashed; color: var(--ink-3); background: var(--surface); }
 .mini-pt .gap { visibility: hidden; }
@@ -1467,3 +1467,5 @@ a.pt-band { text-decoration: none; } a.pt-band:hover { background: color-mix(in 
 .fig-ctl button[aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
 .fig-ctl button[aria-pressed="true"] small { color: inherit; opacity: .8; }
 .life-svg a text { text-decoration: none; }
+
+@media (max-width: 860px) { .hh-left { min-width: 0; } .hh-cta a { white-space: normal; } }
