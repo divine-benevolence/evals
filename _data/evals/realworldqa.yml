@@ -29,7 +29,7 @@ overview: |
 
   Where MMMU asks expert questions about diagrams, RealWorldQA asks **easy questions about the physical world** — and VLMs found them surprisingly hard, because image encoders trained on captions are weak at relative position, distance and counting. It is used as a quick check of spatial perception after multimodal mid-training, and as a proxy for driving and robotics perception.
 why: |
-  It is one of the few public tests of **spatial common sense in real photos** rather than synthetic scenes. Its weakness is size: 765 questions give a 95% confidence interval of about ±3.5 points at 70%, so small differences mean nothing.
+  It is one of the few public tests of **spatial common sense in real photos** rather than synthetic scenes. Its weakness is size: 765 questions give a 95% confidence interval of about ±3.2 points at 70%, so small differences mean nothing.
 scope_in:
   - Relative position, size and distance in real scenes
   - Counting and reading signs in photos
@@ -51,9 +51,9 @@ defs:
 stats:
   - { v: "765", l: "questions, one image each" }
   - { v: "1", l: "split (test); no train or dev" }
-  - { v: "~±3.5", l: "points of 95% noise at 70% accuracy" }
-  - { v: "Apache 2.0", l: "licence" }
-  - { v: "2–4", l: "options when multiple choice" }
+  - { v: "~±3.5", l: "points of 95% noise at 60% accuracy (±3.2 at 70%)" }
+  - { v: "CC BY-ND 4.0", l: "licence" }
+  - { v: "438 / 327", l: "multiple choice (2–4 options, mostly 3) / one word or number" }
 samples_intro: Two real test items (the photos are not reproduced here).
 samples:
   - t: Relative size
@@ -94,7 +94,7 @@ metrics:
 gate:
   intro: xAI published no human baseline. People answer most items at a glance, so the useful gates are the launch numbers and the noise band.
   pass: "**Item:** the normalised answer equals the key. **Model:** a gain over a rival only counts if it exceeds ~4–5 points (outside both intervals)."
-  fail: "**Item:** wrong answer, or extra words the parser cannot strip. **Model:** near the ~40–50% mixed-format chance level means the model is guessing at spatial questions."
+  fail: "**Item:** wrong answer, or extra words the parser cannot strip. **Model:** near the ~35% mixed-format chance level means the model is guessing at spatial questions."
   marks:
     - { v: 49.8, l: "Claude 3 Opus (Apr 2024)", k: chance }
     - { v: 61.4, l: "GPT-4V (Apr 2024)", k: gate }

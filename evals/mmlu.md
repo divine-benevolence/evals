@@ -33,7 +33,7 @@ There are two primary evaluation methods:
 1. Construct the full prompt: 5-shot examples + test question + "Answer:"
 2. Run a single forward pass through the model
 3. Look at the **logits at the last token position** (the position right after "Answer:")
-4. Extract logits for token IDs corresponding to "A", "B", "C", "D"
+4. Extract logits for the token IDs of " A", " B", " C", " D" (with the space that follows "Answer:")
 5. Select the choice with the **highest logit**
 
 $$
@@ -74,7 +74,7 @@ This is the most widely used approach and the one implemented in lm-eval-harness
 ```
 The following are multiple choice questions (with answers) about {subject}.
 
-Q: {few_shot_question_1}
+{few_shot_question_1}
 A. {choice_A}
 B. {choice_B}
 C. {choice_C}
@@ -83,7 +83,7 @@ Answer: {correct_letter}
 
 ... (4 more few-shot examples) ...
 
-Q: {test_question}
+{test_question}
 A. {choice_A}
 B. {choice_B}
 C. {choice_C}
@@ -100,19 +100,19 @@ The prompt is tokenized to `input_ids` of shape `(1, seq_len)`, then passed thro
 At the final token position (immediately after "Answer:"), we extract the logits for the four answer tokens:
 
 $$
-z_A = \text{logits}[0, -1, \text{tok}(\text{"A"})]
+z_A = \text{logits}[0, -1, \text{tok}(\text{" A"})]
 $$
 
 $$
-z_B = \text{logits}[0, -1, \text{tok}(\text{"B"})]
+z_B = \text{logits}[0, -1, \text{tok}(\text{" B"})]
 $$
 
 $$
-z_C = \text{logits}[0, -1, \text{tok}(\text{"C"})]
+z_C = \text{logits}[0, -1, \text{tok}(\text{" C"})]
 $$
 
 $$
-z_D = \text{logits}[0, -1, \text{tok}(\text{"D"})]
+z_D = \text{logits}[0, -1, \text{tok}(\text{" D"})]
 $$
 
 **Step 4 — Pick the answer:**
@@ -150,12 +150,12 @@ $$
 
 ### Subject-Level Detail
 
-All 57 subjects with their category assignments and approximate test-set question counts:
+All 57 subjects with their test-set question counts, grouped as in the authors' code (18 STEM, 13 humanities, 12 social sciences, 14 other). lm-eval-harness differs on one subject: it puts anatomy in STEM.
 
 | # | Subject | Category | Test Questions |
 |---|---------|----------|---------------|
 | 1 | Abstract Algebra | STEM | 100 |
-| 2 | Anatomy | STEM | 135 |
+| 2 | Anatomy | Other | 135 |
 | 3 | Astronomy | STEM | 152 |
 | 4 | Business Ethics | Other | 100 |
 | 5 | Clinical Knowledge | Other | 265 |
@@ -201,7 +201,7 @@ All 57 subjects with their category assignments and approximate test-set questio
 | 45 | Nutrition | Other | 306 |
 | 46 | Philosophy | Humanities | 311 |
 | 47 | Prehistory | Humanities | 324 |
-| 48 | Professional Accounting | Social Sciences | 282 |
+| 48 | Professional Accounting | Other | 282 |
 | 49 | Professional Law | Humanities | 1,534 |
 | 50 | Professional Medicine | Other | 272 |
 | 51 | Professional Psychology | Social Sciences | 612 |
@@ -217,7 +217,7 @@ All 57 subjects with their category assignments and approximate test-set questio
 Every question follows the same structure:
 
 ```
-Question: <question text>
+<question text>
 A. <choice A>
 B. <choice B>
 C. <choice C>
@@ -293,14 +293,14 @@ The full pipeline from raw text to accuracy score, with tensor shapes annotated 
                            │
                            ▼
 ┌─────────────────────────────────────────────────────────────┐
-│ Step 5: Get token IDs for "A", "B", "C", "D"               │
+│ Step 5: Get token IDs for " A", " B", " C", " D"            │
 │                                                             │
 │ # These depend on the tokenizer!                            │
-│ # LLaMA-3 tokenizer examples:                              │
-│ tok("A") → 32    tok("B") → 33                             │
-│ tok("C") → 34    tok("D") → 35                             │
+│ # LLaMA-3 tokenizer examples (letter with its space):       │
+│ tok(" A") → 362    tok(" B") → 426                          │
+│ tok(" C") → 356    tok(" D") → 423                          │
 │                                                             │
-│ choice_token_ids: (4,)            # e.g., tensor([32,33,34,35]) │
+│ choice_token_ids: (4,)            # tensor([362,426,356,423]) │
 │                                                             │
 │ # Index into last_token_logits:                             │
 │ choice_logits = last_token_logits[choice_token_ids]         │
@@ -357,7 +357,7 @@ overall_accuracy: scalar (float)      # sum of all correct / sum of all question
 macro_average: scalar (float)         # mean of 57 subject accuracies (weights each subject equally)
 ```
 
-> **Note**: The standard MMLU score is the **macro average** over subjects (each subject weighted equally regardless of question count), though some implementations report the **micro average** (total correct / total questions). These differ slightly because subjects have different numbers of questions.
+> **Note**: Both averages are in use. The **micro average** (total correct / total questions) is what the authors' code and lm-eval-harness print; the **macro average** (each subject weighted equally) is what Meta's Llama 3 reports quote. They differ slightly because subjects have different numbers of questions.
 
 ---
 
@@ -401,10 +401,11 @@ FUNCTION evaluate_mmlu(model, tokenizer, num_fewshot=5):
             last_logits ← logits[0, -1, :]           # shape: (vocab_size,)
 
             # Get token IDs for choices
-            choice_ids ← [tokenizer.encode("A")[0],
-                          tokenizer.encode("B")[0],
-                          tokenizer.encode("C")[0],
-                          tokenizer.encode("D")[0]]
+            # (with the leading space, without BOS; the last ID is the letter)
+            choice_ids ← [tokenizer.encode(" A", add_special_tokens=False)[-1],
+                          tokenizer.encode(" B", add_special_tokens=False)[-1],
+                          tokenizer.encode(" C", add_special_tokens=False)[-1],
+                          tokenizer.encode(" D", add_special_tokens=False)[-1]]
 
             choice_logits ← last_logits[choice_ids]  # shape: (4,)
 
@@ -440,7 +441,7 @@ FUNCTION evaluate_mmlu(model, tokenizer, num_fewshot=5):
     PRINT f"Overall (micro): {micro_avg:.1f}%"
     PRINT f"Overall (macro): {macro_avg:.1f}%"
 
-    RETURN macro_avg, subject_scores
+    RETURN micro_avg, macro_avg, subject_scores
 
 
 FUNCTION format_subject(subject_name):
@@ -450,7 +451,7 @@ FUNCTION format_subject(subject_name):
 
 FUNCTION format_example(example, include_answer):
     choices ← ["A", "B", "C", "D"]
-    prompt ← f"Q: {example['question']}\n"
+    prompt ← f"{example['question']}\n"
     FOR i, choice IN enumerate(example['choices']):
         prompt += f"{choices[i]}. {choice}\n"
     IF include_answer:
@@ -496,7 +497,7 @@ CHOICES = ["A", "B", "C", "D"]
 
 CATEGORIES = {
     "STEM": [
-        "abstract_algebra", "anatomy", "astronomy", "college_biology",
+        "abstract_algebra", "astronomy", "college_biology",
         "college_chemistry", "college_computer_science",
         "college_mathematics", "college_physics", "computer_security",
         "conceptual_physics", "electrical_engineering",
@@ -517,15 +518,14 @@ CATEGORIES = {
         "high_school_government_and_politics",
         "high_school_macroeconomics", "high_school_microeconomics",
         "high_school_psychology", "human_sexuality",
-        "professional_accounting", "professional_psychology",
-        "public_relations", "security_studies", "sociology",
+        "professional_psychology", "public_relations", "security_studies", "sociology",
         "us_foreign_policy",
     ],
     "Other": [
-        "business_ethics", "clinical_knowledge", "college_medicine",
-        "global_facts", "human_aging", "management", "marketing",
+        "anatomy", "business_ethics", "clinical_knowledge",
+        "college_medicine", "global_facts", "human_aging", "management", "marketing",
         "medical_genetics", "miscellaneous", "nutrition",
-        "professional_medicine", "virology",
+        "professional_accounting", "professional_medicine", "virology",
     ],
 }
 
@@ -537,7 +537,7 @@ def format_subject(subject: str) -> str:
 
 def format_example(example: dict, include_answer: bool = True) -> str:
     """Format a single MMLU example as a string."""
-    prompt = f"Q: {example['question']}\n"
+    prompt = f"{example['question']}\n"
     for i, choice in enumerate(example["choices"]):
         prompt += f"{CHOICES[i]}. {choice}\n"
     if include_answer:
@@ -558,21 +558,16 @@ def build_few_shot_prompt(subject: str, dev_set, num_fewshot: int = 5) -> str:
 
 
 def get_choice_token_ids(tokenizer) -> list[int]:
-    """Get the token IDs for 'A', 'B', 'C', 'D'.
+    """Get the token IDs of the letters as they appear after "Answer:".
 
-    Handles tokenizers that produce ' A' (with leading space) vs 'A'.
+    The few-shot examples read "Answer: B", so the model predicts the letter
+    together with its space. Taking the last ID also works for tokenizers that
+    encode the space separately when nothing precedes it (Llama 2).
     """
-    choice_ids = []
-    for letter in CHOICES:
-        # Try encoding just the letter
-        ids = tokenizer.encode(letter, add_special_tokens=False)
-        if len(ids) == 1:
-            choice_ids.append(ids[0])
-        else:
-            # Some tokenizers need the space-prefixed version
-            ids = tokenizer.encode(f" {letter}", add_special_tokens=False)
-            choice_ids.append(ids[-1])
-    return choice_ids
+    return [
+        tokenizer.encode(f" {letter}", add_special_tokens=False)[-1]
+        for letter in CHOICES
+    ]
 
 
 def evaluate_mmlu(
@@ -580,7 +575,7 @@ def evaluate_mmlu(
     device: str = "cuda",
     dtype: torch.dtype = torch.bfloat16,
     num_fewshot: int = 5,
-) -> tuple[float, dict[str, float]]:
+) -> tuple[float, float, dict[str, float]]:
     """Evaluate a model on the full MMLU benchmark.
 
     Args:
@@ -590,11 +585,11 @@ def evaluate_mmlu(
         num_fewshot: Number of few-shot examples (default: 5).
 
     Returns:
-        Tuple of (overall_accuracy, per_subject_accuracy_dict).
+        Tuple of (micro_average, macro_average, per_subject_accuracy_dict).
     """
     tokenizer = AutoTokenizer.from_pretrained(model_id)
     model = AutoModelForCausalLM.from_pretrained(
-        model_id, torch_dtype=dtype, device_map=device
+        model_id, dtype=dtype, device_map=device
     )
     model.eval()
 
@@ -661,7 +656,7 @@ def evaluate_mmlu(
     print(f"\nOverall (micro avg): {micro_avg:.1f}%")
     print(f"Overall (macro avg): {macro_avg:.1f}%")
 
-    return macro_avg, results
+    return micro_avg, macro_avg, results
 ```
 
 ### Using lm-eval-harness (Recommended)
@@ -703,7 +698,7 @@ The standalone implementation above is simplified. The lm-eval-harness version i
 2. **Automatic prompt truncation** — handles prompts that exceed the model's context window
 3. **Proper token normalization** — carefully handles space-prefixed tokens and BOS tokens
 4. **Log-probability extraction** — uses log-softmax rather than raw logits for numerical stability
-5. **Caching** — avoids redundant computation of the few-shot prefix across questions in the same subject
+5. **One pass per question** — scores all four letters from the same forward pass, because they share the same context
 
 ---
 
@@ -723,14 +718,14 @@ Variations like "Answer the following question about {subject}" or omitting the 
 
 The tokens "A", "B", "C", "D" may tokenize differently across tokenizers:
 
-| Tokenizer | `encode("A")` | `encode(" A")` | Correct ID |
+| Tokenizer | `encode("A")` | `encode(" A")` | ID after "Answer:" |
 |-----------|---------------|----------------|------------|
-| LLaMA-2 | `[319]` | `[319]` | `319` |
-| LLaMA-3 | `[32]` | `[362, 32]` | `32` |
-| GPT-2 | `[32]` | `[317]` | Depends on context |
-| Mistral | `[330]` | `[330]` | `330` |
+| LLaMA-2 | `[319]` | `[29871, 319]` | `319` |
+| LLaMA-3 | `[32]` | `[362]` | `362` |
+| GPT-2 | `[32]` | `[317]` | `317` |
+| Mistral 7B v0.3 | `[1098]` | `[1098]` | `1098` |
 
-Some tokenizers produce `" A"` (with a leading space) as a single token, while others split it. The correct approach is to check both `encode("A")` and `encode(" A")` and use whichever produces a single token — or, more robustly, look at how the answer letter appears when the full prompt is tokenized.
+Some tokenizers keep `" A"` (with a leading space) as a token of its own, different from `"A"`, and the few-shot examples ("Answer: B") teach the model to produce that one. Taking `encode("A")` because it is a single token silently reads the wrong logit on Llama 3 and GPT-2. The robust check is to tokenize `"Answer: A"` and look at the last ID.
 
 ### 3. Log-Likelihood vs. Generation
 
@@ -811,19 +806,19 @@ These give **different numbers** because subjects have different numbers of ques
 
 | Method | Score Example | Used By |
 |--------|-------------|---------|
-| Micro-average | 72.4% | HuggingFace leaderboard, most papers |
-| Macro-average | 73.1% | Some papers and frameworks |
+| Micro-average | 72.4% | The authors' code, lm-eval-harness |
+| Macro-average | 73.1% | Meta's Llama 3 reports, the original Open LLM Leaderboard |
 
-**Always clarify which averaging method was used.** The original MMLU paper uses macro-average. lm-eval-harness defaults to macro-average for MMLU.
+**Always clarify which averaging method was used.** The authors' `evaluate.py` averages over all questions, and lm-eval-harness weights its groups by size (`weight_by_size: True`), so both print the micro-average.
 
 ### 11. Answer Calibration / Normalization
 
-Some evaluation frameworks normalize logits by the token length of each choice before comparing. For example:
+Some evaluation frameworks normalize log-probabilities by the token length of each choice before comparing. For example:
 
 ```python
-score = logit["A"]
+score = logprob["A"]                                  # no normalization
 
-score = logit["A"] / len(tokenizer.encode("A"))
+score = logprob["A"] / len(tokenizer.encode("A"))     # per token
 ```
 
 For MMLU, where all choices are single letters (A, B, C, D), this makes no difference. But for benchmarks with free-text choices (e.g., "True" vs "False" vs "None of the above"), normalization matters significantly. Be aware of this distinction when comparing across frameworks.
@@ -835,7 +830,7 @@ Occasionally, two or more choices may have nearly identical logits. Different fr
 - **Lexicographic tiebreak**: pick "A" over "B" over "C" over "D" → systematic bias
 - **First-occurrence tiebreak**: pick the first tied option in the ordering
 
-Ties are rare but can affect a few questions per run. This is another reason PPL-based scores may vary slightly between frameworks even with identical models.
+Ties are rare but can affect a few questions per run. This is another reason log-likelihood scores may vary slightly between frameworks even with identical models.
 
 ### 13. Wrong Split for Dev Examples
 
@@ -878,7 +873,7 @@ Every parameter in MMLU evaluation has a clear reason for existing and measurabl
 ```
 The following are multiple choice questions (with answers) about {subject}.
 
-Question: {question}
+{question}
 A. {choice_A}
 B. {choice_B}
 C. {choice_C}
@@ -959,10 +954,10 @@ prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_
 
 | Tokenizer | `encode("A")` | `encode(" A")` | Recommended |
 |-----------|--------------|----------------|------------|
-| LLaMA-2 | `[319]` | `[319]` | `319` |
-| LLaMA-3 | `[32]` | `[362]` | `32` |
+| LLaMA-2 | `[319]` | `[29871, 319]` | `319` |
+| LLaMA-3 | `[32]` | `[362]` | `362` (with space) |
 | GPT-2 | `[32]` | `[317]` | `317` (with space) |
-| Mistral | `[330]` | `[330]` | `330` |
+| Mistral 7B v0.3 | `[1098]` | `[1098]` | `1098` |
 
 The "Answer: " prefix means the letter appears after a space, so `" A"` is the correct context in most cases. The right approach is to check which single-token ID appears in the context of a fully tokenized prompt.
 
@@ -975,10 +970,10 @@ The "Answer: " prefix means the letter appears after a space, so `" A"` is the c
 **Why it exists**: MMLU has 57 subjects with varying difficulty and question counts. You may want to evaluate a subset for speed or targeted analysis.
 
 **Values**: All 57 subjects (default), or any subset by category:
-- STEM only: 16 subjects
+- STEM only: 18 subjects
 - Humanities only: 13 subjects  
 - Social sciences only: 12 subjects
-- Other (professional): 16 subjects
+- Other (business, health, misc.): 14 subjects
 
 **Impact on score**: Evaluating only easy subjects inflates the overall score; evaluating only hard subjects deflates it. Subset results are **not representative** of the full benchmark.
 
@@ -1032,9 +1027,10 @@ lm_eval --model hf --tasks mmlu --num_fewshot 0 --batch_size auto
 **Instruct model with chat template:**
 ```bash
 lm_eval --model hf \
-    --model_args pretrained=meta-llama/Llama-3.1-8B-Instruct,apply_chat_template=True \
+    --model_args pretrained=meta-llama/Llama-3.1-8B-Instruct \
     --tasks mmlu \
-    --num_fewshot 5
+    --num_fewshot 5 \
+    --apply_chat_template
 ```
 
 **Single-subject deep dive:**

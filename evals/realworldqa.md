@@ -25,14 +25,14 @@ Since there is only a single evaluation split with no subject-level breakdown, t
 
 ### How the Model Picks an Answer
 
-There are two evaluation methods, following the same pattern as MMLU and MMMU:
+There are two evaluation methods, following the same pattern as MMLU and MMMU. Only the second works for the whole benchmark, because 327 of the 765 questions have no options to compare:
 
 <div class="compare">
 <div class="compare-side left">
 
-**Log-Likelihood Method** (discriminative)
+**Log-Likelihood Method** (multiple-choice questions only)
 
-1. Load the image and question text with answer choices
+1. Load the image and the question, which contains its options
 2. Construct a prompt with the image embedded, question text, and options
 3. Run a single forward pass through the VLM
 4. Extract logits at the last token position
@@ -47,12 +47,12 @@ $$
 </div>
 <div class="compare-side right">
 
-**Generation Method** (more common for VLMs)
+**Generation Method** (the standard)
 
-1. Load the image and question text with answer choices
-2. Construct a prompt asking the model to select the best answer
+1. Load the image and the question, which ends with its own format instruction
+2. Send both to the model unchanged
 3. Generate text autoregressively
-4. Parse the generated text to extract the answer letter (A, B, C, or D)
+4. Normalize the reply (lower case, no punctuation) and compare it with the key: a letter, a word or a number
 
 $$
 \hat{y} = \text{parse}\!\big(\text{generate}(\text{image}, \text{prompt})\big)
@@ -77,10 +77,10 @@ This makes the benchmark a practical litmus test: if a VLM cannot handle these q
 
 ### Random Baseline and Confidence Intervals
 
-With 765 questions and 4 choices each:
+There is no single chance level, because the formats are mixed. Counting the 765 questions: 438 ask for a letter (most have three options; only 19 have four) and 327 ask for a word or a number (half of them yes/no). Guessing among the options, and among the plausible words and numbers for the rest, gives roughly:
 
 $$
-\text{Random baseline} = \frac{1}{4} \times 100\% = 25\%
+\text{Random baseline} \approx 35\%
 $$
 
 Each question is worth approximately $\frac{1}{765} \times 100\% \approx 0.13\%$ of the total score. The **95% confidence interval** for a model scoring accuracy $p$ on $n = 765$ questions is:
@@ -107,12 +107,12 @@ This means score differences of less than ~3–4% between models may not be stat
 |----------|-------|
 | **Total questions** | 765 |
 | **Splits** | Single evaluation split (`test`) — no train, dev, or validation |
-| **Question format** | Multiple-choice (typically 4 options, A–D) |
+| **Question format** | 438 multiple-choice (2–4 options, mostly 3) and 327 with a one-word or number answer |
 | **Images per question** | 1 |
 | **Image type** | Real photographs (not synthetic or illustrations) |
 | **Evaluation protocol** | Zero-shot only (no training split available) |
-| **HuggingFace identifier** | `xai-org/RealWorldQA` |
-| **License** | Apache 2.0 |
+| **HuggingFace identifier** | `xai-org/RealworldQA` |
+| **License** | CC BY-ND 4.0 |
 
 ### Question Categories
 
@@ -141,35 +141,35 @@ All images in RealWorldQA are **real photographs** taken in everyday settings:
 
 ### Question Format
 
-Every question follows a simple structure:
+The dataset has three columns: `image`, `question` and `answer`. The options, when there are any, are part of the question text, and every question ends with its own format instruction. The first two items show both kinds:
 
 ```
-<image>
-Question: <question text about the photograph>
-A. <choice A>
-B. <choice B>
-C. <choice C>
-D. <choice D>
-Answer: <correct letter>
-```
+Which of the 3 objects is the smallest?
+A. The object on the right is the smallest object.
+B. The object on the left is the smallest object.
+C. The object in the middle is the smallest object.
+Please answer directly with only the letter of the correct option and nothing else.
+→ C
 
-Some questions may have fewer or more than 4 choices, but 4 is the most common.
+Is the closest red car to us closer than the closest semi truck?
+Please answer directly with a single word or number.
+→ Yes
+```
 
 ### Loading the Dataset
 
 ```python
 from datasets import load_dataset
 
-dataset = load_dataset("xai-org/RealWorldQA", split="test")
-
+dataset = load_dataset("xai-org/RealworldQA", split="test")
 
 print(f"Total questions: {len(dataset)}")  # 765
-print(dataset[0]["question"])
-print(dataset[0]["choices"])
+print(dataset[0]["question"])  # options and format instruction included
+print(dataset[0]["answer"])    # 'C'
 print(dataset[0]["image"])  # PIL.Image object
 ```
 
-> **HuggingFace dataset identifier**: `xai-org/RealWorldQA` with a single `test` split.
+> **HuggingFace dataset identifier**: `xai-org/RealworldQA` with a single `test` split.
 
 ### Comparison with Related Benchmarks
 
@@ -186,7 +186,7 @@ print(dataset[0]["image"])  # PIL.Image object
 
 ## Tensor Shapes at Every Stage
 
-This section walks through the **complete VLM evaluation pipeline** with concrete tensor shapes at every step. We use a typical VLM architecture (e.g., LLaVA-style with SigLIP vision encoder + LLM backbone) as a concrete example. Unlike MMMU, RealWorldQA always has exactly **1 image per question**, simplifying the pipeline.
+This section walks through the **complete VLM evaluation pipeline** with concrete tensor shapes at every step. We use a typical VLM architecture (e.g., LLaVA-style: CLIP vision encoder + LLM backbone) as a concrete example. Unlike MMMU, RealWorldQA always has exactly **1 image per question**, simplifying the pipeline.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -195,27 +195,26 @@ This section walks through the **complete VLM evaluation pipeline** with concret
 │ image: PIL.Image              # one real-world photograph       │
 │ question: str                 # e.g., "How many traffic         │
 │                               #   lights are visible?"          │
-│ choices: List[str]            # e.g., ["2", "3", "4", "5"]     │
-│   len(choices) = C            # typically C = 4                 │
-│ answer: str                   # e.g., "B" (= "3")             │
+│                               #   options, if any, are in it    │
+│ answer: str                   # e.g., "3", "Yes" or "B"        │
 └───────────────────────────────┬─────────────────────────────────┘
                                 │
                                 ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │ Step 2: Process image through vision encoder                    │
 │                                                                 │
-│ For a ViT-based vision encoder (e.g., SigLIP @ 384px):         │
+│ For a ViT-based vision encoder (e.g., CLIP ViT-L/14 @ 336px):  │
 │                                                                 │
 │   raw_image: PIL.Image        # arbitrary resolution            │
-│   resized: (3, 384, 384)      # RGB, resized/cropped to 384×384│
-│   patch_size: 16                                                │
-│   num_patches: (384/16)² = 576 patches                          │
+│   resized: (3, 336, 336)      # RGB, resized/cropped to 336×336│
+│   patch_size: 14                                                │
+│   num_patches: (336/14)² = 576 patches                          │
 │                                                                 │
 │ After ViT forward pass:                                         │
-│   patch_embeddings: (576, vision_hidden_dim)  # (576, 1152)    │
+│   patch_embeddings: (576, vision_hidden_dim)  # (576, 1024)    │
 │                                                                 │
 │ For a single image:                                             │
-│   image_features: (1, 576, 1152)                                │
+│   image_features: (1, 576, 1024)                                │
 │                                                                 │
 │ After linear projection to LLM hidden dim:                      │
 │   projected: (1, 576, llm_hidden_dim) # e.g., (1, 576, 4096)  │
@@ -225,8 +224,8 @@ This section walks through the **complete VLM evaluation pipeline** with concret
 │                                                                 │
 │ Note: Token count varies by model:                              │
 │   CLIP ViT-L/14 @ 336px → 576 tokens                           │
-│   SigLIP-SO400M @ 384px → 576 tokens                           │
-│   InternViT-6B @ 448px  → 1024 tokens                          │
+│   SigLIP-SO400M @ 384px → 729 tokens                           │
+│   InternViT @ 448px     → 256 tokens per tile (InternVL2)      │
 │   Qwen2-VL (dynamic)    → 256–1280 tokens                      │
 └───────────────────────────────┬─────────────────────────────────┘
                                 │
@@ -235,8 +234,8 @@ This section walks through the **complete VLM evaluation pipeline** with concret
 │ Step 3: Tokenize text and construct combined input              │
 │                                                                 │
 │ Text tokenization:                                              │
-│   text = "Question: How many traffic lights are visible?\n"     │
-│          "A. 2\nB. 3\nC. 4\nD. 5\nAnswer:"                     │
+│   text = "How many traffic lights are visible?\n"               │
+│          "Please answer directly with a single word or number."  │
 │   text_ids: (1, text_len)        # e.g., (1, 80)              │
 │   text_embeds: (1, 80, 4096)     # after embedding lookup      │
 │                                                                 │
@@ -282,17 +281,17 @@ This section walks through the **complete VLM evaluation pipeline** with concret
 ┌─────────────────────────────────────────────────────────────────┐
 │ Step 5: Extract prediction                                      │
 │                                                                 │
-│ ── Log-Likelihood Mode ──                                       │
+│ ── Log-Likelihood Mode (multiple-choice questions only) ──      │
 │                                                                 │
 │ last_token_logits = logits[0, -1, :]                            │
 │ last_token_logits: (128256,)                                    │
 │                                                                 │
-│ choice_token_ids: (4,)   # token IDs for "A", "B", "C", "D"   │
+│ choice_token_ids: (3,)   # token IDs for the options, A, B, C  │
 │ choice_logits = last_token_logits[choice_token_ids]             │
-│ choice_logits: (4,)      # e.g., tensor([1.2, 4.8, 0.3, -1.1])│
+│ choice_logits: (3,)      # e.g., tensor([1.2, 4.8, 0.3])       │
 │                                                                 │
 │ prediction = argmax(choice_logits)                              │
-│ prediction: scalar (int)  # 0=A, 1=B, 2=C, 3=D                │
+│ prediction: scalar (int)  # 0=A, 1=B, 2=C                      │
 │ # In our example: argmax = 1, so model predicts "B"            │
 │                                                                 │
 │ ── Generation Mode ──                                           │
@@ -301,17 +300,17 @@ This section walks through the **complete VLM evaluation pipeline** with concret
 │   output_ids: (1, gen_len)   # e.g., (1, 5) for "B"           │
 │   decoded_text: str          # e.g., "B" or "The answer is B"  │
 │                                                                 │
-│ Parsed answer: str           # extracted letter from generation │
+│ Parsed answer: str           # normalized letter, word, number  │
 └───────────────────────────────┬─────────────────────────────────┘
                                 │
                                 ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │ Step 6: Compare with ground truth                               │
 │                                                                 │
-│ ground_truth: str             # e.g., "B"                      │
-│ predicted_letter: str         # e.g., "B"                      │
+│ ground_truth: str             # e.g., "3"                      │
+│ predicted: str                # e.g., "3"                      │
 │                                                                 │
-│ correct = (predicted_letter == ground_truth)                    │
+│ correct = (norm(predicted) == norm(ground_truth))               │
 │ correct: bool                 # True or False                   │
 └───────────────────────────────┬─────────────────────────────────┘
                                 │
@@ -337,26 +336,26 @@ Different VLMs produce different numbers of image tokens for RealWorldQA's singl
 
 | Vision Encoder | Input Resolution | Patch Size | Tokens per Image | Example VLMs |
 |---------------|-----------------|------------|-----------------|--------------|
-| CLIP ViT-L/14 | 224×224 | 14 | 256 | LLaVA-1.5 (low-res) |
-| CLIP ViT-L/14 | 336×336 | 14 | 576 | LLaVA-1.5 (high-res) |
-| SigLIP-SO400M | 384×384 | 14 | 729 | PaliGemma |
-| InternViT-6B | 448×448 | 14 | 1024 | InternVL2 |
-| Qwen-VL ViT | Dynamic | 14 | 256–1280 | Qwen-VL, Qwen2-VL |
+| CLIP ViT-L/14 | 224×224 | 14 | 256 | LLaVA (v1) |
+| CLIP ViT-L/14 | 336×336 | 14 | 576 | LLaVA-1.5 |
+| SigLIP-SO400M | 384×384 | 14 | 729 | LLaVA-OneVision |
+| InternViT | 448×448 per tile | 14 | 256 per tile (1,024 patches, merged 4 to 1) | InternVL2 |
+| Qwen2-VL ViT | Dynamic | 14 | 256–1,280 at the suggested limits (patches merged 4 to 1) | Qwen2-VL |
 | CLIP ViT-L/14 (multi-crop) | 336×336 × N crops | 14 | 576 × N | LLaVA-NeXT |
 
-> **Impact on RealWorldQA**: Since each question has exactly 1 image, sequence lengths are manageable even with high-resolution encoders. A model with 1024 tokens/image at 448px will have a total sequence of ~1100 tokens — well within any modern model's context window.
+> **Impact on RealWorldQA**: Since each question has exactly 1 image, sequence lengths are manageable even with high-resolution encoders. A model with 1,024 tokens per image will have a total sequence of ~1100 tokens — well within any modern model's context window.
 
 ### Shape Transformation Summary
 
 | Stage | Shape | Example |
 |-------|-------|---------|
-| Raw image | `(3, H, W)` | `(3, 384, 384)` |
-| ViT patches | `(num_patches, vision_dim)` | `(576, 1152)` |
+| Raw image | `(3, H, W)` | `(3, 336, 336)` |
+| ViT patches | `(num_patches, vision_dim)` | `(576, 1024)` |
 | Projected image tokens | `(1, num_patches, llm_dim)` | `(1, 576, 4096)` |
 | Text tokens | `(1, text_len)` | `(1, 80)` |
 | Combined input | `(1, total_len, llm_dim)` | `(1, 656, 4096)` |
 | Logits | `(1, total_len, vocab_size)` | `(1, 656, 128256)` |
-| Choice logits | `(num_choices,)` | `(4,)` |
+| Choice logits (multiple choice) | `(num_choices,)` | `(3,)` |
 | Prediction | scalar | `1` (= "B") |
 | Final accuracy | scalar | `67.97` |
 
@@ -366,20 +365,17 @@ Different VLMs produce different numbers of image tokens for RealWorldQA's singl
 
 ```
 FUNCTION evaluate_realworldqa(model, processor):
-    dataset ← load("xai-org/RealWorldQA", split="test")
+    dataset ← load("xai-org/RealworldQA", split="test")
     total_correct ← 0
 
     FOR each example IN dataset:
         # Step 1: Extract components
         image ← example["image"]
-        question ← example["question"]
-        choices ← example["choices"]
-        answer ← example["answer"]
+        question ← example["question"]     # options and format instruction included
+        answer ← example["answer"]         # a letter, a word or a number
 
-        # Step 2: Construct prompt
-        prompt ← format_mc_prompt(question, choices)
-        # e.g., "<image>\nQuestion: How many traffic lights?\n
-        #         A. 2\nB. 3\nC. 4\nD. 5\nAnswer:"
+        # Step 2: Construct prompt (the model's chat template places the image)
+        prompt ← apply_chat_template(image, question)
 
         # Step 3: Process inputs (text + image)
         inputs ← processor(
@@ -406,8 +402,7 @@ FUNCTION evaluate_realworldqa(model, processor):
         )
 
         # Step 5: Parse and check
-        prediction ← parse_mc_answer(generated_text)
-        IF prediction == answer:
+        IF normalize(generated_text) == normalize(answer):
             total_correct += 1
     END FOR
 
@@ -417,29 +412,18 @@ FUNCTION evaluate_realworldqa(model, processor):
     RETURN accuracy
 
 
-FUNCTION format_mc_prompt(question, choices):
-    choices_str ← ""
-    FOR i, choice IN enumerate(choices):
-        choices_str += f"{chr(65+i)}. {choice}\n"
-    RETURN f"{question}\n{choices_str}Answer with the letter only:"
-
-
-FUNCTION parse_mc_answer(text):
-    text ← strip(text)
-    # Direct match
-    IF text[0] IN "ABCD":
-        RETURN text[0]
-    # Pattern match
-    match ← regex_search("(?:answer is|answer:)\s*([A-D])", text)
-    IF match:
-        RETURN match.group(1).upper()
-    # Fallback
-    match ← regex_search("[A-D]", text)
-    RETURN match.group(0) IF match ELSE "A"
+FUNCTION normalize(text):
+    text ← lowercase(strip(text))
+    # "The answer is B." → "b."
+    text ← remove_prefix(text, "the answer is" OR "answer:")
+    # First word without punctuation: "b.", "(b)" and "b. the left one" → "b"
+    word ← strip_punctuation(first_word(text))
+    # "three" → "3"
+    RETURN number_word_to_digit(word)
 ```
 
 <img src="{{ '/assets/images/rwqa_eval_loop.svg' | relative_url }}" alt="RealWorldQA Evaluation Loop" class="eval-diagram" />
-<span class="eval-diagram-caption">Figure 1 — RealWorldQA evaluation loop across 765 questions. Each question provides one real-world photo; the VLM processes image + question text and must select from multiple choice options. Final accuracy has a ±3.5% confidence interval at 60% accuracy.</span>
+<span class="eval-diagram-caption">Figure 1 — RealWorldQA evaluation loop across 765 questions. Each question provides one real-world photo; the VLM processes image + question text and answers with a letter, a word or a number. Final accuracy has a ±3.5% confidence interval at 60% accuracy.</span>
 
 ---
 
@@ -450,30 +434,26 @@ FUNCTION parse_mc_answer(text):
 ```python
 import re
 import torch
-from transformers import AutoProcessor, LlavaForConditionalGeneration
+from transformers import AutoProcessor, LlavaNextForConditionalGeneration
 from datasets import load_dataset
 
-CHOICES = ["A", "B", "C", "D"]
-
-
-def format_mc_prompt(question: str, choices: list[str]) -> str:
-    """Format a multiple-choice question as a prompt string."""
-    choices_str = "\n".join(
-        f"{chr(65 + i)}. {opt}" for i, opt in enumerate(choices)
+NUMBERS = {
+    w: str(i) for i, w in enumerate(
+        "zero one two three four five six seven eight nine ten".split()
     )
-    return f"{question}\n{choices_str}\nAnswer with the letter only:"
+}
 
 
-def parse_mc_answer(text: str) -> str:
-    """Extract a single letter answer (A, B, C, D) from generated text."""
-    text = text.strip()
-    if text and text[0] in "ABCD":
-        return text[0]
-    match = re.search(r"(?:answer is|answer:)\s*([A-D])", text, re.IGNORECASE)
-    if match:
-        return match.group(1).upper()
-    match = re.search(r"[A-D]", text)
-    return match.group(0) if match else "A"
+def normalize(text: str) -> str:
+    """Reduce a reply or a key to one comparable word.
+
+    Works for all three answer types: "B. The left one" -> "b",
+    "Yes." -> "yes", "Three" -> "3".
+    """
+    text = text.strip().lower()
+    text = re.sub(r"^(the answer is|answer:)\s*", "", text)
+    word = text.split()[0].strip(".,:;!()\"'") if text else ""
+    return NUMBERS.get(word, word)
 
 
 def evaluate_realworldqa(
@@ -492,31 +472,33 @@ def evaluate_realworldqa(
         Overall accuracy as a percentage.
     """
     processor = AutoProcessor.from_pretrained(model_id)
-    model = LlavaForConditionalGeneration.from_pretrained(
-        model_id, torch_dtype=dtype, device_map=device
+    model = LlavaNextForConditionalGeneration.from_pretrained(
+        model_id, dtype=dtype, device_map=device
     )
     model.eval()
 
-    dataset = load_dataset("xai-org/RealWorldQA", split="test")
+    dataset = load_dataset("xai-org/RealworldQA", split="test")
 
     total_correct = 0
     total_questions = len(dataset)
 
     for i, example in enumerate(dataset):
-        image = example["image"]
-        question = example["question"]
-        choices = example["choices"]
-        answer = example["answer"]
-
-        prompt = format_mc_prompt(question, choices)
+        # The question already holds its options and format instruction
+        prompt = processor.apply_chat_template(
+            [{"role": "user", "content": [
+                {"type": "image"},
+                {"type": "text", "text": example["question"]},
+            ]}],
+            add_generation_prompt=True,
+        )
 
         inputs = processor(
             text=prompt,
-            images=[image],
+            images=[example["image"].convert("RGB")],
             return_tensors="pt",
         ).to(device)
         # inputs.input_ids: (1, seq_len)
-        # inputs.pixel_values: (1, 3, H, W)
+        # inputs.pixel_values: (1, num_crops, 3, 336, 336) for LLaVA-NeXT
 
         with torch.no_grad():
             output_ids = model.generate(
@@ -531,8 +513,7 @@ def evaluate_realworldqa(
             skip_special_tokens=True,
         )
 
-        prediction = parse_mc_answer(generated_text)
-        if prediction == answer:
+        if normalize(generated_text) == normalize(example["answer"]):
             total_correct += 1
 
         if (i + 1) % 100 == 0:
@@ -550,20 +531,21 @@ def evaluate_realworldqa(
 [VLMEvalKit](https://github.com/open-compass/VLMEvalKit) is the primary evaluation framework with native RealWorldQA support:
 
 ```bash
-pip install vlmeval
+git clone https://github.com/open-compass/VLMEvalKit.git
+cd VLMEvalKit && pip install -e .
 
 python run.py \
-    --model llava_v1.6_7b \
+    --model llava_next_mistral_7b \
     --data RealWorldQA \
     --verbose
 
 python run.py \
-    --model internvl2_8b \
+    --model InternVL2-8B \
     --data RealWorldQA \
     --work-dir ./results/
 ```
 
-VLMEvalKit handles model-specific prompt formatting, image preprocessing, and answer parsing automatically for 70+ supported VLMs.
+VLMEvalKit handles model-specific prompt formatting, image preprocessing, and answer parsing automatically for 200+ supported VLMs.
 
 ### Using Direct API Calls (Commercial Models)
 
@@ -579,29 +561,15 @@ from io import BytesIO
 def evaluate_with_api(api_key: str, model: str = "gpt-4o") -> float:
     """Evaluate a commercial VLM via API on RealWorldQA."""
     client = openai.OpenAI(api_key=api_key)
-    dataset = load_dataset("xai-org/RealWorldQA", split="test")
+    dataset = load_dataset("xai-org/RealworldQA", split="test")
 
     total_correct = 0
 
     for example in dataset:
-        image = example["image"]
-        question = example["question"]
-        choices = example["choices"]
-        answer = example["answer"]
-
         # Encode image to base64
         buffer = BytesIO()
-        image.save(buffer, format="PNG")
+        example["image"].save(buffer, format="PNG")
         img_b64 = base64.b64encode(buffer.getvalue()).decode()
-
-        # Format choices
-        choices_str = "\n".join(
-            f"{chr(65+i)}. {c}" for i, c in enumerate(choices)
-        )
-        prompt = (
-            f"{question}\n{choices_str}\n"
-            "Answer with just the letter (A, B, C, or D)."
-        )
 
         response = client.chat.completions.create(
             model=model,
@@ -611,14 +579,15 @@ def evaluate_with_api(api_key: str, model: str = "gpt-4o") -> float:
                     {"type": "image_url", "image_url": {
                         "url": f"data:image/png;base64,{img_b64}"
                     }},
-                    {"type": "text", "text": prompt},
+                    {"type": "text", "text": example["question"]},
                 ],
             }],
             max_tokens=10,
         )
 
-        prediction = parse_mc_answer(response.choices[0].message.content)
-        if prediction == answer:
+        # normalize() is defined in the standalone script above
+        reply = response.choices[0].message.content
+        if normalize(reply) == normalize(example["answer"]):
             total_correct += 1
 
     accuracy = total_correct / len(dataset) * 100
@@ -630,7 +599,7 @@ def evaluate_with_api(api_key: str, model: str = "gpt-4o") -> float:
 
 | Feature | Custom Script | VLMEvalKit | API-Based |
 |---------|--------------|------------|-----------|
-| Model coverage | Single model | 70+ VLMs | API models only |
+| Model coverage | Single model | 200+ VLMs | API models only |
 | Prompt format | Manual | Auto per model | Manual |
 | Answer parsing | Basic | Robust | Basic |
 | Speed | Depends on GPU | Optimized | Rate-limited |
@@ -714,11 +683,9 @@ Focused on practical spatial/perceptual understanding. **Does not cover**:
 
 ### 10. Answer Format Mismatch
 
-RealWorldQA answer options are sometimes numbers, short phrases, or directional terms rather than just A/B/C/D letters. Examples:
-- "How many red cars are there?" → Options: "1", "2", "3", "4"
-- "Is the pedestrian walking toward or away?" → Options: "Toward", "Away", "Can't tell"
+The key is a letter for 438 questions and a word or a number for the other 327: 163 of those are "Yes" or "No", most of the rest are small counts ("0", "1", "2") and colours ("Red", "Green"). A pipeline that extracts only A–D marks all 327 wrong and cannot score above 57%.
 
-Some evaluation pipelines assume all answers are single letters and break when options are words or numbers. Ensure your answer extraction handles non-letter options correctly.
+Ensure your answer extraction handles all three types, and that it treats "three" and "3" as the same answer.
 
 ### 11. Visual Tokenization Failure (Image Not Loaded)
 
@@ -734,9 +701,9 @@ A silent image loading failure can cause 10–20% accuracy degradation without a
 ### 12. Confidence Interval vs. Effect Size
 
 A common mistake with RealWorldQA results is claiming significant differences between models based on small score gaps. Example:
-- Model A: 63.1% (480/765 correct)
+- Model A: 62.7% (480/765 correct)
 - Model B: 61.4% (470/765 correct)
-- Difference: 1.7% (only 10 questions)
+- Difference: 1.3 points (only 10 questions)
 
 With 765 questions, a two-proportion z-test at α=0.05 requires approximately a 4–5% gap to reach statistical significance. **A 1–3% gap on RealWorldQA is statistically indistinguishable.** Use RealWorldQA for rough screening, not fine-grained ranking.
 
@@ -765,10 +732,10 @@ RealWorldQA is simpler to configure than MMMU (only 1 image per question, no few
 | Model | Default Resolution | Tokens per Image | Recommended |
 |-------|-------------------|-----------------|------------|
 | LLaVA-1.5 | 336×336 | 576 | Minimum viable |
-| LLaVA-NeXT | Up to 1344×336 (tiled) | ~2,880 | Good for text-heavy Q |
-| InternVL2-8B | Up to 448×448 | ~1,024 | Good balance |
-| Qwen2-VL | Dynamic (up to 1280px) | ~256–2,048 | Best for details |
-| Phi-3.5-Vision | 336×336 (HD mode) | ~1,024–2,016 | Good |
+| LLaVA-NeXT | Up to 672×672 or 1344×336 (tiled) | ~2,880 | Good for text-heavy Q |
+| InternVL2-8B | 448×448 tiles (dynamic) | 256 per tile | Good balance |
+| Qwen2-VL | Dynamic | 4–16,384 (256–1,280 suggested) | Best for details |
+| Phi-3.5-Vision | 336×336 crops | ~757 at 4 crops | Good |
 
 **Why it matters for RealWorldQA specifically**:
 - **Sign reading questions**: "What does the road sign say?" — requires sufficient resolution to read text. Low-resolution (224px) models fail on text-heavy questions.
@@ -783,16 +750,16 @@ RealWorldQA is simpler to configure than MMMU (only 1 image per question, no few
 
 ### `method` (Log-Likelihood vs. Generation)
 
-**Why it exists**: Two strategies for extracting the model's answer from a multiple-choice prompt.
+**Why it exists**: Two strategies for extracting the model's answer. Log-likelihood covers only the 438 multiple-choice questions, so a full RealWorldQA score needs generation.
 
 **Log-likelihood method**:
-- Compute the logit for tokens A, B, C, D at the last position
-- Answer = argmax(logits[A], logits[B], logits[C], logits[D])
+- Compute the logits of the question's option letters (usually A, B, C) at the last position
+- Answer = argmax over those letters
 - Single forward pass, deterministic, fast
 
 **Generation method**:
 - Autoregressively generate a short response
-- Parse the first letter from the output
+- Normalize the output and compare it with the key
 - Slightly slower, but may work better for instruct-tuned models
 
 **Impact**: For RealWorldQA specifically:
@@ -800,22 +767,22 @@ RealWorldQA is simpler to configure than MMMU (only 1 image per question, no few
 - Generation: better for models trained with instruction-following objectives that produce "The answer is B" style outputs
 - Difference: typically 1–4% between methods for the same model
 
-**Recommendation**: Use generation for instruct models with max_new_tokens=5–10. Use log-likelihood for base models. Report which method was used.
+**Recommendation**: Use generation with max_new_tokens=5–10. If you use log-likelihood for a base model, say that the score covers only the multiple-choice part.
 
 ---
 
 ### `prompt_template`
 
-**Why it exists**: RealWorldQA has no canonical prompt template (unlike MMLU, which has an official format). Each framework and model uses slightly different wording.
+**Why it exists**: Each RealWorldQA question already carries its own options and format instruction, so the standard prompt is the question unchanged. Some frameworks still add wording of their own.
 
 **Common templates**:
 
 ```python
-prompt = f"{question}\nA. {choices[0]}\nB. {choices[1]}\nC. {choices[2]}\nD. {choices[3]}\nAnswer:"
+prompt = question                                             # as published
 
-prompt = f"Look at the image and answer the following question.\n{question}\nA. {choices[0]}\nB. {choices[1]}\nC. {choices[2]}\nD. {choices[3]}\nAnswer:"
+prompt = f"Look at the image and answer the following question.\n{question}"
 
-prompt = f"<image>\nQuestion: {question}\nOptions: A. {choices[0]}, B. {choices[1]}, C. {choices[2]}, D. {choices[3]}\nSelect the best answer."
+prompt = f"{question}\nThink step by step, then give the final answer."   # conflicts with "answer directly"
 ```
 
 **Impact**: Template variations can affect accuracy by 2–5% for instruct models. Base models are typically less sensitive to minor wording changes.
@@ -836,7 +803,7 @@ prompt = f"<image>\nQuestion: {question}\nOptions: A. {choices[0]}, B. {choices[
 | 5–10 | Short answers: "B" or "The answer is B" | Fast |
 | 50–100 | Allow brief explanation before answer | Slower |
 
-**Pitfall**: Setting `max_new_tokens=1` forces a single-token generation. For models that output "The answer is" before the letter, this truncates the response and may produce a non-answer token (e.g., "The"). Use at least 5–10 tokens and parse the first answer letter from the output.
+**Pitfall**: Setting `max_new_tokens=1` forces a single-token generation. For models that output "The answer is" before the letter, this truncates the response and may produce a non-answer token (e.g., "The"). Use at least 5–10 tokens and normalize the output before comparing it.
 
 ---
 
@@ -899,7 +866,7 @@ $$\text{CI}_{95} = \pm 1.96 \times \sqrt{\frac{p(1-p)}{n}}$$
 | Parameter | Effect on Accuracy | Effect on Speed | Recommendation |
 |-----------|------------------|----------------|---------------|
 | `image_resolution` ↑ | +2–8% on detail Q | Slower | Model's native resolution |
-| `method`: log-lik vs generate | ±1–4% | Generate is slower | Log-lik for base, generate for instruct |
+| `method`: log-lik vs generate | ±1–4% | Generate is slower | Generate; log-lik covers only the multiple-choice part |
 | `prompt_template` | ±2–5% | Minimal | Report exact template |
 | `max_new_tokens` (generate) | May truncate | Higher = slower | 5–10 for MC answers |
 | `do_sample=False` | Deterministic | Faster | Always False for eval |
@@ -960,11 +927,12 @@ RealWorldQA is best used alongside other benchmarks for a complete picture of VL
 The primary evaluation framework with native RealWorldQA support:
 
 ```bash
-pip install vlmeval
+git clone https://github.com/open-compass/VLMEvalKit.git
+cd VLMEvalKit && pip install -e .
 python run.py --model <model_name> --data RealWorldQA
 ```
 
-Supports 70+ VLMs and handles model-specific prompt formatting, image preprocessing, and answer parsing. This is the **recommended** framework for running RealWorldQA evaluations.
+Supports 200+ VLMs and handles model-specific prompt formatting, image preprocessing, and answer parsing. This is the **recommended** framework for running RealWorldQA evaluations.
 
 ### OpenCompass
 
@@ -976,7 +944,7 @@ A comprehensive evaluation platform that includes RealWorldQA:
 
 ### Custom Scripts
 
-Given the small dataset size (765 questions) and simple format (1 image, 1 question, multiple choices), RealWorldQA is **straightforward to implement** from scratch. The standalone implementation in the Reference Implementation section above is a complete working example.
+Given the small dataset size (765 questions) and simple format (1 image, 1 question, a one-word answer), RealWorldQA is **straightforward to implement** from scratch. The standalone implementation in the Reference Implementation section above is a complete working example.
 
 ### lm-eval-harness (EleutherAI)
 

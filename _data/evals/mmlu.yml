@@ -114,8 +114,8 @@ vars:
   - ["Q_s", "the test questions of subject s"]
   - ["y_j", "the answer key"]
 metrics:
-  - { n: Accuracy (macro), head: true, d: "Mean of per-subject accuracies — the paper's headline.", r: "0–100% · higher" }
-  - { n: Accuracy (micro), d: "Fraction of all questions correct. What most harnesses print as `acc`.", r: "0–100% · higher" }
+  - { n: Accuracy (macro), head: true, d: "Mean of the 57 per-subject accuracies. Meta's Llama 3 reports quote this one.", r: "0–100% · higher" }
+  - { n: Accuracy (micro), d: "Fraction of all questions correct. What the authors' code and lm-eval-harness print as `acc`.", r: "0–100% · higher" }
   - { n: Per-group accuracy, d: "STEM, humanities, social sciences, other — shows where knowledge is missing.", r: "0–100% · higher" }
 gate:
   intro: There is no official pass mark. The paper estimated what experts in each field would score; label noise sets the effective ceiling.

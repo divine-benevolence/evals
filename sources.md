@@ -1,6 +1,6 @@
 ---
 title: "Sources & Further Reading"
-description: "Every source this guide uses: the Artificial Analysis methodology and evaluation pages behind the verified leaderboards, the papers behind the methods explained on the guide pages, and every paper, repository, dataset and leaderboard cited on the 61 eval cards."
+description: "Every source this guide uses: the Artificial Analysis methodology and evaluation pages behind the verified leaderboards, the papers behind the methods explained on the guide pages, and every paper, repository, dataset and leaderboard cited on the 70 eval cards."
 ---
 {%- assign D = site.data.derived -%}
 

@@ -90,7 +90,7 @@ $$
 
 where $P$ is the number of image tokens (typically hundreds per image) and $T$ is the number of text tokens. The image tokens are produced by a **vision encoder** (e.g., CLIP ViT) and projected into the language model's embedding space.
 
-A text-only model has no mechanism to process image tokens, which is why text-only models score near random (~25%) on MMMU.
+A text-only model never sees the image, so it scores only somewhat above chance (picking a random option gives ~22%, text-only GPT-4 about 34%): some questions can be answered from the text and the options alone. MMMU-Pro removed those.
 
 ### Normalized Accuracy
 
@@ -116,47 +116,47 @@ $$
 |-------|---------|-----------|-------|
 | **Dev** | Few-shot exemplars | 150 (5 per subject) | Used as in-context examples; never evaluated |
 | **Validation** | Development testing | 900 (30 per subject) | Most reported scores use this split |
-| **Test** | Final evaluation | 10,500 | Hidden labels; requires leaderboard submission |
+| **Test** | Final evaluation | 10,500 | Answers released in February 2026; hidden before that |
 | **Total** | — | 11,550 | Across all splits |
 
 ### Subject-Level Detail
 
 All 30 subjects organized by their 6 parent disciplines:
 
-| # | Subject | Discipline | Approx. Questions |
+| # | Subject | Discipline | Questions (all splits) |
 |---|---------|-----------|-------------------|
-| 1 | Art | Art & Design | ~390 |
-| 2 | Art Theory | Art & Design | ~390 |
-| 3 | Design | Art & Design | ~390 |
-| 4 | Music | Art & Design | ~390 |
-| 5 | Accounting | Business | ~390 |
-| 6 | Economics | Business | ~390 |
-| 7 | Finance | Business | ~390 |
-| 8 | Management | Business | ~390 |
-| 9 | Marketing | Business | ~390 |
-| 10 | Biology | Science | ~390 |
-| 11 | Chemistry | Science | ~390 |
-| 12 | Geography | Science | ~390 |
-| 13 | Math | Science | ~390 |
-| 14 | Physics | Science | ~390 |
-| 15 | Basic Medical Science | Health & Medicine | ~390 |
-| 16 | Clinical Medicine | Health & Medicine | ~390 |
-| 17 | Diagnostics & Lab Medicine | Health & Medicine | ~390 |
-| 18 | Pharmacy | Health & Medicine | ~390 |
-| 19 | Public Health | Health & Medicine | ~390 |
-| 20 | History | Humanities & Social Science | ~390 |
-| 21 | Literature | Humanities & Social Science | ~390 |
-| 22 | Psychology | Humanities & Social Science | ~390 |
-| 23 | Sociology | Humanities & Social Science | ~390 |
-| 24 | Agriculture | Tech & Engineering | ~390 |
-| 25 | Architecture & Engineering | Tech & Engineering | ~390 |
-| 26 | Computer Science | Tech & Engineering | ~390 |
-| 27 | Electronics | Tech & Engineering | ~390 |
-| 28 | Energy & Power | Tech & Engineering | ~390 |
-| 29 | Materials | Tech & Engineering | ~390 |
-| 30 | Mechanical Engineering | Tech & Engineering | ~390 |
+| 1 | Art | Art & Design | 266 |
+| 2 | Art Theory | Art & Design | 464 |
+| 3 | Design | Art & Design | 204 |
+| 4 | Music | Art & Design | 369 |
+| 5 | Accounting | Business | 415 |
+| 6 | Economics | Business | 302 |
+| 7 | Finance | Business | 390 |
+| 8 | Management | Business | 280 |
+| 9 | Marketing | Business | 216 |
+| 10 | Biology | Science | 380 |
+| 11 | Chemistry | Science | 638 |
+| 12 | Geography | Science | 600 |
+| 13 | Math | Science | 540 |
+| 14 | Physics | Science | 443 |
+| 15 | Basic Medical Science | Health & Medicine | 361 |
+| 16 | Clinical Medicine | Health & Medicine | 360 |
+| 17 | Diagnostics & Lab Medicine | Health & Medicine | 197 |
+| 18 | Pharmacy | Health & Medicine | 465 |
+| 19 | Public Health | Health & Medicine | 544 |
+| 20 | History | Humanities & Social Science | 313 |
+| 21 | Literature | Humanities & Social Science | 147 |
+| 22 | Psychology | Humanities & Social Science | 340 |
+| 23 | Sociology | Humanities & Social Science | 287 |
+| 24 | Agriculture | Tech & Engineering | 322 |
+| 25 | Architecture & Engineering | Tech & Engineering | 586 |
+| 26 | Computer Science | Tech & Engineering | 406 |
+| 27 | Electronics | Tech & Engineering | 291 |
+| 28 | Energy & Power | Tech & Engineering | 467 |
+| 29 | Materials | Tech & Engineering | 493 |
+| 30 | Mechanical Engineering | Tech & Engineering | 464 |
 
-> **Note**: Questions are approximately evenly distributed across subjects (~30 per subject in validation, ~350 per subject in test), though exact counts vary slightly.
+> **Note**: Dev and validation are balanced (exactly 5 and 30 questions per subject). The test set is not: it holds from 112 questions (literature) to 603 (chemistry).
 
 ### Question Format
 
@@ -228,9 +228,9 @@ print(dataset[0]["image_1"])  # PIL.Image object
 
 **MMMU-Pro** (Yue et al., 2024) is a more challenging extension of MMMU with several key improvements:
 
-- **10 answer choices** (A through J) instead of 4, reducing the random baseline from 25% to 10%
-- **Augmented vision-only questions** — some questions require extracting information that was previously in the text from images, testing genuine visual understanding
-- **Three evaluation settings**: Standard, Vision (text info moved into images), and a combined setting
+- **Text-answerable questions removed** — items that text-only models could solve without the image were filtered out
+- **Up to 10 answer choices** (A through J) instead of 4, reducing the random baseline to about 13%
+- **Two evaluation settings**: Standard, and Vision, where the whole question is embedded in a screenshot or photo; the overall score averages the two
 - Designed to better discriminate among frontier models that score similarly on the original MMMU
 
 <img src="{{ '/assets/images/mmmu_vlm_pipeline.svg' | relative_url }}" alt="MMMU VLM Evaluation Pipeline" class="eval-diagram" />
@@ -338,7 +338,7 @@ This section walks through the **complete VLM evaluation pipeline** with concret
 │ last_token_logits = logits[0, -1, :]                            │
 │ last_token_logits: (128256,)                                    │
 │                                                                 │
-│ choice_token_ids: (4,)  # token IDs for "A", "B", "C", "D"    │
+│ choice_token_ids: (4,)  # token IDs for " A", " B", " C", " D"│
 │ choice_logits = last_token_logits[choice_token_ids]             │
 │ choice_logits: (4,)     # e.g., tensor([1.2, 4.8, 0.3, -1.1]) │
 │                                                                 │
@@ -398,11 +398,11 @@ Different VLMs use different vision encoders, which affects the number of image 
 
 | Vision Encoder | Input Resolution | Patch Size | Tokens per Image | Example VLMs |
 |---------------|-----------------|------------|-----------------|--------------|
-| CLIP ViT-L/14 | 224×224 | 14 | 256 | LLaVA-1.5 |
-| CLIP ViT-L/14 | 336×336 | 14 | 576 | LLaVA-1.5 (high-res) |
-| SigLIP-SO400M | 384×384 | 14 | 729 | PaliGemma |
-| InternViT-6B | 448×448 | 14 | 1024 | InternVL2 |
-| Qwen-VL ViT | Dynamic | 14 | 256–1280 | Qwen-VL, Qwen2-VL |
+| CLIP ViT-L/14 | 224×224 | 14 | 256 | LLaVA (v1) |
+| CLIP ViT-L/14 | 336×336 | 14 | 576 | LLaVA-1.5 |
+| SigLIP-SO400M | 384×384 | 14 | 729 | LLaVA-OneVision |
+| InternViT | 448×448 per tile | 14 | 256 per tile (1,024 patches, merged 4 to 1) | InternVL2 |
+| Qwen2-VL ViT | Dynamic | 14 | 256–1,280 at the suggested limits (patches merged 4 to 1) | Qwen2-VL |
 | CLIP ViT-L/14 (multi-crop) | 336×336 × N crops | 14 | 576 × N | LLaVA-NeXT |
 
 > **Impact on MMMU**: A question with 4 images on a model using 576 tokens/image adds 2,304 image tokens to the sequence. With LLaVA-NeXT's multi-crop (up to 5 crops per image), this could exceed 11,520 image tokens — requiring significant context length and memory.
@@ -455,7 +455,7 @@ FUNCTION evaluate_mmmu(model, processor, split="validation"):
 
             # Parse options for multiple-choice
             IF question_type == "multiple-choice":
-                options ← json.loads(example["options"])
+                options ← ast.literal_eval(example["options"])  # a Python list, stored as text
             END IF
 
             # Step 2: Construct prompt
@@ -578,8 +578,9 @@ FUNCTION fuzzy_match(prediction, ground_truth):
     IF is_numeric(pred_norm) AND is_numeric(gt_norm):
         RETURN abs(float(pred_norm) - float(gt_norm)) < 1e-3
 
-    # Try containment (ground truth appears in prediction)
-    IF gt_norm IN pred_norm:
+    # Try containment (ground truth appears in prediction as whole words,
+    # so that "2" does not match "42")
+    IF gt_norm IN pred_norm AS WHOLE WORDS:
         RETURN True
 
     RETURN False
@@ -592,10 +593,10 @@ FUNCTION fuzzy_match(prediction, ground_truth):
 ### Standalone Implementation
 
 ```python
-import json
+import ast
 import re
 import torch
-from transformers import AutoProcessor, LlavaForConditionalGeneration
+from transformers import AutoProcessor, LlavaNextForConditionalGeneration
 from datasets import load_dataset
 
 SUBJECTS = [
@@ -608,8 +609,6 @@ SUBJECTS = [
     "Music", "Pharmacy", "Physics", "Psychology", "Public_Health",
     "Sociology",
 ]
-
-CHOICES = ["A", "B", "C", "D"]
 
 DISCIPLINES = {
     "Art & Design": ["Art", "Art_Theory", "Design", "Music"],
@@ -654,18 +653,23 @@ def format_open_prompt(question: str) -> str:
 
 
 def parse_mc_answer(text: str) -> str:
-    """Extract a single letter answer (A, B, C, D) from generated text."""
+    """Extract the option letter from generated text ("" if there is none).
+
+    Most questions have four options, some have up to nine (A-I).
+    """
     text = text.strip()
-    # Try direct match first
-    if text and text[0] in "ABCD":
-        return text[0]
-    # Try pattern matching
-    match = re.search(r"(?:answer is|answer:)\s*([A-D])", text, re.IGNORECASE)
+    # The whole reply is a letter, or starts with one: "B", "(B)", "B. Benzene"
+    match = re.match(r"\(?([A-I])(?:[).,:]|\s*$)", text)
+    if match:
+        return match.group(1)
+    # "The answer is B"
+    match = re.search(r"(?:answer is|answer:)\s*\(?([A-I])\b", text, re.IGNORECASE)
     if match:
         return match.group(1).upper()
-    # Fallback: first capital letter A-D found
-    match = re.search(r"[A-D]", text)
-    return match.group(0) if match else "A"
+    # Fallback: last standalone capital letter. "" counts as wrong; the
+    # official script picks a random option instead.
+    letters = re.findall(r"\b([A-I])\b", text)
+    return letters[-1] if letters else ""
 
 
 def fuzzy_match(prediction: str, ground_truth: str) -> bool:
@@ -679,8 +683,8 @@ def fuzzy_match(prediction: str, ground_truth: str) -> bool:
         return abs(float(pred) - float(gt)) < 1e-3
     except ValueError:
         pass
-    # Containment check
-    return gt in pred
+    # Containment check, on whole words so that "2" does not match "42"
+    return re.search(rf"(?<![\w.]){re.escape(gt)}(?![\w.]*\w)", pred) is not None
 
 
 def evaluate_mmmu(
@@ -701,8 +705,8 @@ def evaluate_mmmu(
         Tuple of (overall_accuracy, per_subject_dict, per_discipline_dict).
     """
     processor = AutoProcessor.from_pretrained(model_id)
-    model = LlavaForConditionalGeneration.from_pretrained(
-        model_id, torch_dtype=dtype, device_map=device
+    model = LlavaNextForConditionalGeneration.from_pretrained(
+        model_id, dtype=dtype, device_map=device
     )
     model.eval()
 
@@ -721,20 +725,33 @@ def evaluate_mmmu(
 
             # Build prompt
             if question_type == "multiple-choice":
-                options = json.loads(example["options"])
+                options = ast.literal_eval(example["options"])
                 prompt = format_mc_prompt(example["question"], options)
             else:
                 prompt = format_open_prompt(example["question"])
 
-            # Replace <image_N> placeholders with <image> tags
-            prompt_with_tags = re.sub(
-                r"<image_\d+>", "<image>", prompt
+            # Put each image where the text mentions it ("<image 1>"), in the
+            # model's own chat format. An option can repeat an image.
+            content, used = [], []
+            for part in re.split(r"(<image \d+>)", prompt):
+                tag = re.fullmatch(r"<image (\d+)>", part)
+                if tag:
+                    content.append({"type": "image"})
+                    used.append(example[f"image_{tag.group(1)}"])
+                elif part:
+                    content.append({"type": "text", "text": part})
+            if not used:                       # no placeholder: images first
+                content = [{"type": "image"}] * len(images) + content
+                used = images
+            prompt_with_tags = processor.apply_chat_template(
+                [{"role": "user", "content": content}],
+                add_generation_prompt=True,
             )
 
             # Process inputs
             inputs = processor(
                 text=prompt_with_tags,
-                images=images if images else None,
+                images=[img.convert("RGB") for img in used],
                 return_tensors="pt",
             ).to(device)
             # inputs.input_ids: (1, seq_len)
@@ -792,42 +809,42 @@ The MMMU authors provide an official evaluation toolkit:
 
 ```bash
 git clone https://github.com/MMMU-Benchmark/MMMU.git
-cd MMMU
+cd MMMU/mmmu
 
-pip install -r requirements.txt
+# you wrote one output.json of raw responses per subject: parse and score them
+python main_parse_and_eval.py --path ./example_outputs/llava1.5_13b --subject ALL
 
-python run_eval.py \
-    --model_name llava-v1.6-mistral-7b \
-    --data_path ./data \
-    --split validation \
-    --output_path ./results/
+# or you parsed the answers yourself: score one file of final predictions
+python main_eval_only.py --output_path ./example_outputs/llava1.5_13b/total_val_output.json
 ```
 
-The official toolkit handles:
-1. **Standardized prompt formatting** per model
-2. **Proper image preprocessing** for each VLM architecture
-3. **Answer parsing** with model-specific heuristics
-4. **Leaderboard-compatible output format** for test-set submission
+The toolkit does not run your model for you (it has one example script, for LLaVA-1.5). It provides:
+1. **The prompt format** used in the paper (`configs/llava1.5.yaml`)
+2. **Answer parsing** for multiple-choice and open answers
+3. **Scoring** per subject, per discipline and overall, on the validation set or, with `--answer_path ./answer_dict_test.json`, on the test set
 
 ### Using lm-eval-harness (for Supported VLMs)
 
 ```bash
 pip install "lm-eval[vllm]"
 
-lm_eval --model hf \
+lm_eval --model hf-multimodal \
     --model_args pretrained=llava-hf/llava-v1.6-mistral-7b-hf \
     --tasks mmmu_val \
-    --batch_size 1
+    --batch_size 1 \
+    --apply_chat_template
 
-lm_eval --model vllm \
+lm_eval --model vllm-vlm \
     --model_args pretrained=llava-hf/llava-v1.6-mistral-7b-hf \
     --tasks mmmu_val \
-    --batch_size 1
+    --batch_size 1 \
+    --apply_chat_template
 
-lm_eval --model hf \
+lm_eval --model hf-multimodal \
     --model_args pretrained=llava-hf/llava-v1.6-mistral-7b-hf \
     --tasks mmmu_val_art_and_design,mmmu_val_science \
-    --batch_size 1
+    --batch_size 1 \
+    --apply_chat_template
 ```
 
 > **Note**: VLM support in lm-eval-harness is under active development. Not all models are supported. Check the framework's documentation for the latest list of compatible VLMs.
@@ -837,10 +854,11 @@ lm_eval --model hf \
 [VLMEvalKit](https://github.com/open-compass/VLMEvalKit) is an alternative evaluation framework with broad VLM support:
 
 ```bash
-pip install vlmeval
+git clone https://github.com/open-compass/VLMEvalKit.git
+cd VLMEvalKit && pip install -e .
 
 python run.py \
-    --model llava_v1.6_7b \
+    --model llava_next_mistral_7b \
     --data MMMU_DEV_VAL \
     --verbose
 ```
@@ -852,7 +870,7 @@ python run.py \
 | Model coverage | Targeted | Growing | Broad |
 | Prompt format | Standardized per model | Generic | Model-specific |
 | Answer parsing | Robust | Basic | Robust |
-| Test set submission | Supported | Not supported | Supported |
+| Test set scoring | Supported | Validation only | Supported |
 | Batch evaluation | Limited | Yes | Yes |
 
 ---
@@ -861,7 +879,7 @@ python run.py \
 
 ### 1. VLM-Only Benchmark
 
-**Text-only models score near random.** MMMU questions are meaningless without the accompanying images — a chemistry question about a molecular structure diagram, for example, is unanswerable from text alone. If you run a text-only LLM on MMMU, expect ~25% accuracy (random guessing over 4 choices). Always use a **vision-language model** (VLM).
+**Text-only models score low, but above random.** Most MMMU questions need their images — a chemistry question about a molecular structure diagram, for example, is unanswerable from text alone — but some give the answer away in the text or the options. Random guessing scores ~22%; text-only GPT-4 reached about 34%. That gap is why MMMU-Pro exists. Always use a **vision-language model** (VLM).
 
 ### 2. Image Resolution Matters
 
@@ -884,8 +902,8 @@ The token count per image varies wildly across models:
 |-------------|-----------------|---------------------|
 | LLaVA-1.5 (336px) | 576 | 2,304 |
 | LLaVA-NeXT (5 crops) | ~2,880 | ~11,520 |
-| InternVL2-8B | ~1,024 | ~4,096 |
-| Phi-3.5-Vision | ~768 | ~3,072 |
+| InternVL2-8B | 256 per tile (~1,280 at 4 tiles + thumbnail) | ~5,120 |
+| Phi-3.5-Vision (4 crops) | ~757 | ~3,028 |
 
 More image tokens generally mean better visual understanding but quadratically increase attention computation and linearly increase memory. For MMMU questions with 7 images, this can push total sequence lengths beyond 10,000 tokens.
 
@@ -916,12 +934,14 @@ Parsing free-form generated answers is inherently error-prone:
 
 The official MMMU toolkit uses a carefully designed parsing pipeline; if you roll your own, expect discrepancies.
 
-### 6. Test Set is Hidden
+### 6. Test-Set Answers Are Now Public
 
-The official MMMU test set (10,500 questions) has **hidden labels**. To get test-set scores, you must:
+The answers to the MMMU test set (10,500 questions) were hidden until **12 February 2026**, when the authors [released them](https://github.com/MMMU-Benchmark/MMMU). To get a test-set score today:
 1. Run your model on the test split
 2. Format predictions in the required JSON format
-3. Submit to the [MMMU leaderboard](https://mmmu-benchmark.github.io/#leaderboard)
+3. Score them locally with `main_eval_only.py --answer_path ./answer_dict_test.json`
+
+Public answers can leak into training data, so treat test scores of models trained after that date with more care.
 
 Most reported scores in papers are on the **validation set** (900 questions). When comparing models, make sure you're comparing scores on the **same split** — validation scores are typically 1–3% different from test scores.
 
@@ -943,12 +963,15 @@ Each question requires processing 1–7 images through a vision encoder, then ru
 Some MMMU questions include up to **7 images**, which can push memory usage to extreme levels:
 
 ```
-Single image (576 tokens) → ~6 GB VRAM for 7B model
-4 images (2,304 tokens)   → ~9 GB VRAM for 7B model
-7 images (4,032 tokens)   → ~13 GB VRAM for 7B model
+7B model in BF16: 14 GB of weights, plus a KV cache of 0.5 MB per token
+(32 layers × 32 heads × 128 dims × K and V × 2 bytes, as in Llama 2 7B)
+
+Single image (576 tokens) → +0.3 GB
+4 images (2,304 tokens)   → +1.2 GB
+7 images (4,032 tokens)   → +2.1 GB
 ```
 
-With high-resolution models, these numbers can double or triple. Consider using gradient checkpointing, reduced precision (bfloat16), or skipping problematic multi-image questions during development.
+High-resolution models use several times more tokens per image, and keeping the logits of every position adds another 0.25 MB per token. Always run under `torch.no_grad()`; if memory is still short, use a quantized LLM or a lower image resolution. Skip multi-image questions only while debugging: leaving them out changes the score.
 
 ### 9. Subject Imbalance
 
@@ -970,7 +993,7 @@ Always use the normalization constants from the model's processor/feature-extrac
 
 ### 11. Multi-Image Ordering Matters
 
-When a MMMU question has multiple images, the order in which they are presented to the model affects performance. The standard approach is to present images in the order they appear in the question text (left-to-right, top-to-bottom as labeled `<image 1>`, `<image 2>`, etc.). Incorrect ordering can confuse the model about which image is being referenced.
+When a MMMU question has multiple images, the order in which they are presented to the model affects performance. The standard approach is to present images in the order they appear in the question text (as labeled `<image 1>`, `<image 2>`, etc.). Incorrect ordering can confuse the model about which image is being referenced.
 
 Some questions reference specific images by number: "In Figure 2, what structure is highlighted?" — if images are reordered, the model's answer will be wrong even if it correctly understands both images.
 
@@ -1004,17 +1027,17 @@ MMMU evaluation introduces additional complexity over text-only benchmarks due t
 
 ### `split` (Validation vs. Test)
 
-**Why it exists**: The MMMU test set labels are hidden to prevent overfitting. This forces a separation between development evaluation and leaderboard submission.
+**Why it exists**: The small validation set is for development; the test set is the larger, less noisy measurement. Its answers were hidden until February 2026 to prevent overfitting.
 
-**Values**: `validation` (900 questions, public labels), `test` (10,500 questions, hidden labels)
+**Values**: `validation` (900 questions, public labels), `test` (10,500 questions, answers public since February 2026)
 
 | Split | Questions | Labels | Use Case | Time (7B VLM) |
 |-------|----------|--------|---------|--------------|
 | validation | 900 | Public | Development, paper comparisons | 2–4 hours |
 | dev | 150 | Public | Few-shot examples (5/subject) | N/A |
-| test | 10,500 | Hidden | Official leaderboard submission | 24–48 hours |
+| test | 10,500 | Public since Feb 2026 | Final, less noisy score | 24–48 hours |
 
-**Why validation ≠ test scores**: The validation set has 30 questions per subject; the test set has 350. Validation scores have higher variance (±3% per subject) and may not reflect test set difficulty distribution perfectly. Typical gap: 1–3% between validation and test scores.
+**Why validation ≠ test scores**: The validation set has 30 questions per subject; the test set has 112 to 603. Validation scores have higher variance (one question is 3.3 points of a subject's score) and may not reflect test set difficulty distribution perfectly. Typical gap: 1–3% between validation and test scores.
 
 **Pitfall**: Most papers report validation scores. A model with 55% validation accuracy might have 53% or 57% test accuracy. Do not claim "X% on MMMU" without specifying the split. When comparing, always use the same split.
 
@@ -1030,9 +1053,9 @@ MMMU evaluation introduces additional complexity over text-only benchmarks due t
 |-------|-------------------|-------------|-----------|
 | LLaVA-1.5 | 336×336 | 576 | Limited |
 | LLaVA-NeXT | 336×336 + 4 crops | ~2,880 | Via `num_tiles` |
-| InternVL2 | 448×448 (dynamic) | ~1,024 | Via `max_num_patches` |
-| Qwen2-VL | Dynamic | ~256–4,096 | Via `min/max_pixels` |
-| Phi-3.5-Vision | 336×336 | 1,024 | Limited |
+| InternVL2 | 448×448 tiles (dynamic) | 256 per tile | Via `max_num` (tiles) |
+| Qwen2-VL | Dynamic | 4–16,384 (256–1,280 suggested) | Via `min/max_pixels` |
+| Phi-3.5-Vision | 336×336 crops | ~757 at 4 crops | Via `num_crops` |
 
 **Effect on MMMU accuracy**:
 - Low resolution (224px): misses small text in diagrams, fine molecular structures → significant accuracy drop on STEM questions
@@ -1067,11 +1090,11 @@ MMMU evaluation introduces additional complexity over text-only benchmarks due t
 
 **Why it exists**: MMMU contains two question types that require completely different evaluation methods.
 
-**Values**: `multiple_choice` (~92% of questions), `open` (~8% of questions), `all` (both)
+**Values**: `multiple-choice` (~94% of questions), `open` (~6% of questions), `all` (both)
 
 | Type | Evaluation Method | Answer Format | Parsing Required |
 |------|-----------------|--------------|-----------------|
-| Multiple Choice | Log-likelihood or generate | Single letter A–D | Minimal |
+| Multiple Choice | Log-likelihood or generate | Single letter (A–D, up to I) | Minimal |
 | Open-Ended | Generate | Free text (e.g., "42 meters") | Complex |
 
 **Impact on accuracy**:
@@ -1094,7 +1117,7 @@ MMMU evaluation introduces additional complexity over text-only benchmarks due t
 | 20–50 | Adequate for most open answers | Standard |
 | 256+ | Allows chain-of-thought reasoning | Significantly slower |
 
-**For multiple-choice questions**, this parameter is irrelevant (you read logits, not generated text).
+**For multiple-choice questions** scored by log-likelihood, this parameter is irrelevant (you read logits, not generated text). If you generate, a chat model needs only a few tokens, a reasoning model thousands.
 
 **Pitfall**: Setting `max_new_tokens=1` for open-ended questions truncates all answers to a single token, severely penalizing models that explain before answering. Set to at least 10–50 for open-ended.
 
@@ -1223,17 +1246,18 @@ The official evaluation toolkit from the MMMU authors:
 
 - **Repository**: [github.com/MMMU-Benchmark/MMMU](https://github.com/MMMU-Benchmark/MMMU)
 - **Leaderboard**: [mmmu-benchmark.github.io](https://mmmu-benchmark.github.io/)
-- **Handles**: Standardized prompt formatting, answer parsing, leaderboard submission
+- **Handles**: Prompt format, answer parsing, scoring on validation and test
 
 ### lm-eval-harness (EleutherAI)
 
 The community-standard evaluation framework with growing VLM support:
 
 ```bash
-lm_eval --model hf \
+lm_eval --model hf-multimodal \
     --model_args pretrained=<vlm_model_name> \
     --tasks mmmu_val \
-    --batch_size 1
+    --batch_size 1 \
+    --apply_chat_template
 ```
 
 > **Note**: VLM support is still maturing. Not all models are compatible.
@@ -1243,11 +1267,12 @@ lm_eval --model hf \
 A dedicated VLM evaluation framework with broad model coverage:
 
 ```bash
-pip install vlmeval
+git clone https://github.com/open-compass/VLMEvalKit.git
+cd VLMEvalKit && pip install -e .
 python run.py --model <model_name> --data MMMU_DEV_VAL
 ```
 
-Supports 70+ VLMs and 20+ multimodal benchmarks including MMMU, MMMU-Pro, MathVista, and others.
+Supports 200+ VLMs and 70+ multimodal benchmarks including MMMU, MMMU-Pro, MathVista, and others.
 
 ### OpenCompass
 

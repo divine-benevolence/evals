@@ -16,7 +16,7 @@ status_s: Near ceiling · MMMU-Pro took over (AA)
 powers: [see, reason]
 measures: Expert-level reasoning over images
 format: Multiple choice (mostly 4 options) + some open answers
-items: "900 validation · 10,500 test (hidden) · 11.5k total"
+items: "900 validation · 10,500 test · 11.5k total"
 metric: Accuracy (micro, validation)
 metric_s: acc (val)
 gate_s: "76–89% = human experts"
@@ -48,7 +48,7 @@ defs:
     s: "<image 1> placeholders"
     d: Questions mark where each image belongs with placeholders like `<image 1>`. The harness replaces them with the image tokens in that position.
   - t: Validation vs test split
-    d: Validation (900 questions) has public answers and is what almost every paper reports. Test (10,500) answers are hidden; scores need a submission to the organisers.
+    d: Validation (900 questions) has public answers and is what almost every paper reports. Test (10,500) answers were hidden until February 2026, when the authors released them; before that, scores needed a submission.
   - t: Open-ended items
     d: About 6% of questions need a typed answer (a number or word) instead of a letter; the official script normalises and matches them.
   - t: Random / frequent-choice baseline
@@ -56,7 +56,7 @@ defs:
 stats:
   - { v: "11,550", l: "questions in total" }
   - { v: "900", l: "validation (30 per subject)" }
-  - { v: "10,500", l: "test (answers hidden)" }
+  - { v: "10,500", l: "test (answers public since Feb 2026)" }
   - { v: "30 / 183", l: "subjects / subfields" }
   - { v: "30", l: "image types" }
   - { v: "~94%", l: "multiple choice; ~6% open answer" }
@@ -100,7 +100,7 @@ vars:
   - ["\\mathrm{parse}", "letter extraction (random option if none found) or open-answer normalisation"]
 metrics:
   - { n: Accuracy (val), head: true, d: "Micro-average over 900 validation questions.", r: "0–100% · higher" }
-  - { n: Accuracy (test), d: "On the hidden 10.5k test set via the organisers; rarer, more reliable.", r: "0–100% · higher" }
+  - { n: Accuracy (test), d: "On the 10.5k test set, whose answers were hidden until February 2026; rarer, less noisy.", r: "0–100% · higher" }
   - { n: Per-discipline accuracy, d: "Six numbers; Art & Design is easiest, Tech & Engineering and Science hardest.", r: "0–100% · higher" }
 gate:
   pass: "**Item:** the parsed letter (or normalised open answer) matches the key. **Model:** in the human-expert band of **76–89%**, with the median expert at 82.6%."

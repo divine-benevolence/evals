@@ -89,7 +89,7 @@ For a concrete model like LLaMA-3-8B (vocab size 128,256):
 | WikiText-2 | 2.09M | 217K | 245K | 720 | 33K |
 | WikiText-103 | 103.2M | 217K | 245K | 28,595 | 267K |
 
-> **Note**: WikiText-2 and WikiText-103 share the **same** validation and test sets. WikiText-103 simply has a much larger training set (more Wikipedia articles). For evaluation purposes, both give the same PPL when using the test split.
+> **Note**: The token counts are words, as the paper counts them. A subword tokenizer splits the same test text into more pieces: 289,076 tokens with Llama 3.1, 341,468 with Llama 2. WikiText-2 and WikiText-103 share the **same** validation and test sets. WikiText-103 simply has a much larger training set (more Wikipedia articles). For evaluation purposes, both give the same PPL when using the test split.
 
 ### Dataset Variants
 
@@ -102,7 +102,7 @@ There are four configurations available on Hugging Face:
 | `wikitext-2-v1` | Word-level tokenized | Pre-tokenized with `<unk>` for rare words. **Not recommended for modern models.** |
 | `wikitext-103-v1` | Word-level tokenized | Same as above, larger training set. |
 
-**Always use the "raw" versions** (`wikitext-2-raw-v1` or `wikitext-103-raw-v1`) for modern subword tokenizers (BPE, SentencePiece, Unigram). The word-level "v1" versions replace rare tokens with `<unk>`, which modern BPE tokenizers do not produce — leading to artificially deflated perplexity because the model never has to predict rare words.
+**Always use the "raw" versions** (`wikitext-2-raw-v1` or `wikitext-103-raw-v1`) for modern subword tokenizers (BPE, SentencePiece, Unigram). The word-level "v1" versions replace rare tokens with `<unk>`, which modern BPE tokenizers do not produce — so the scores are not comparable: the rare words the model should have to predict are gone, and it reads the literal string `<unk>` instead.
 
 ### Qualitative Characteristics
 
@@ -119,13 +119,13 @@ WikiText articles are long-form Wikipedia articles that preserve:
 ```python
 from datasets import load_dataset
 
-dataset = load_dataset("wikitext", "wikitext-2-raw-v1", split="test")
+dataset = load_dataset("Salesforce/wikitext", "wikitext-2-raw-v1", split="test")
 
 print(dataset[0])  # {'text': ''}
-print(dataset[1])  # {'text': ' = Valkyria Chronicles III = \n'}
+print(dataset[1])  # {'text': ' = Robert Boulter = \n'}
 ```
 
-> **Hugging Face dataset identifier**: `wikitext` with configs `wikitext-2-raw-v1`, `wikitext-103-raw-v1`, `wikitext-2-v1`, `wikitext-103-v1`.
+> **Hugging Face dataset identifier**: `Salesforce/wikitext` with configs `wikitext-2-raw-v1`, `wikitext-103-raw-v1`, `wikitext-2-v1`, `wikitext-103-v1`.
 
 ---
 
@@ -135,10 +135,10 @@ This section walks through the **complete evaluation pipeline** with concrete te
 
 ```
 Step 1: Load text
-  raw_text: str  # e.g., len = 287,646 characters for WikiText-2 test
+  raw_text: str  # len = 1,294,336 characters for WikiText-2 test, joined with "\n\n"
 
 Step 2: Tokenize
-  input_ids: (1, total_tokens)  # e.g., (1, 245000) — but too long for one forward pass
+  input_ids: (1, total_tokens)  # (1, 289076) with Llama 3.1 — too long for one forward pass
 
 Step 3: Chunk into windows
   For stride-based evaluation with max_length=2048, stride=2048:
@@ -180,7 +180,7 @@ Step 6: Aggregate across all chunks
 
 ### Shape Transformation Walkthrough
 
-**Step 1 → 2 (Tokenization)**: The raw text string is converted to integer token IDs via the model's tokenizer. A string of ~288K characters becomes ~245K token IDs (the ratio depends on the tokenizer — LLaMA-3's BPE averages ~1.17 characters per token for English Wikipedia text). The result is a 1D tensor of shape `(1, T)` where `T` ≈ 245,000.
+**Step 1 → 2 (Tokenization)**: The raw text string is converted to integer token IDs via the model's tokenizer. The test string of ~1.29M characters becomes ~289K token IDs with Llama 3.1, about 4.5 characters per token; Llama 2's smaller vocabulary needs ~341K. The result is a tensor of shape `(1, T)` where `T` ≈ 289,000.
 
 **Step 2 → 3 (Chunking)**: The full sequence is too long for a single forward pass (most models have a max context of 2048–8192 tokens, and even if they support longer contexts, memory is a constraint). We split the sequence into overlapping or non-overlapping windows of size `max_length`. Each chunk has shape `(1, max_length)` except possibly the last chunk which may be shorter.
 
@@ -237,8 +237,9 @@ function compute_wikitext_perplexity(model, tokenizer, dataset, max_length, stri
             # outputs.logits: (1, chunk_len, vocab_size)
             neg_log_likelihood = outputs.loss
         
-        # Accumulate: loss × number of valid (non-masked) tokens
-        num_valid = (target_chunk != -100).sum()
+        # Accumulate: loss × number of predicted tokens. The model shifts the
+        # labels by one, so the first position of a window is never predicted.
+        num_valid = (target_chunk[:, 1:] != -100).sum()
         total_nll += neg_log_likelihood * num_valid
         total_tokens += num_valid
         
@@ -252,7 +253,7 @@ function compute_wikitext_perplexity(model, tokenizer, dataset, max_length, stri
     return ppl
 ```
 
-> **Why the overlap masking matters**: When `stride < max_length`, the beginning of each window overlaps with the end of the previous window. Without masking, those overlapping tokens would be counted twice — once with less context (at the start of the previous window) and once with more context (at the start of the current window). The masking ensures each token is evaluated exactly once, and specifically with the *maximum available* context.
+> **Why the overlap masking matters**: When `stride < max_length`, the beginning of each window overlaps with the end of the previous window. Without masking, those overlapping tokens would be counted twice — once with plenty of context (at the end of the previous window) and once with little or none (at the start of the current window). The masking ensures each token is evaluated exactly once, and that every token after the first window has at least `max_length - stride` tokens of context.
 
 <img src="{{ '/assets/images/ppl_sliding_window.svg' | relative_url }}" alt="PPL Sliding Window Evaluation Strategy" class="eval-diagram" />
 <span class="eval-diagram-caption">Figure 1 — Sliding window evaluation: stride controls overlap between windows. Only new (non-overlapping) tokens contribute to the NLL sum. The orange window is Window 1; cyan is Window 2 showing the overlap region (context only) and new evaluated tokens.</span>
@@ -266,6 +267,7 @@ function compute_wikitext_perplexity(model, tokenizer, dataset, max_length, stri
 This implementation is based on the [official HuggingFace perplexity guide](https://huggingface.co/docs/transformers/perplexity):
 
 ```python
+import math
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from datasets import load_dataset
@@ -273,7 +275,7 @@ from datasets import load_dataset
 
 def compute_perplexity(
     model_id: str = "meta-llama/Llama-3.1-8B",
-    dataset_name: str = "wikitext",
+    dataset_name: str = "Salesforce/wikitext",
     dataset_config: str = "wikitext-2-raw-v1",
     split: str = "test",
     max_length: int = 2048,
@@ -290,7 +292,7 @@ def compute_perplexity(
     # Load model and tokenizer
     tokenizer = AutoTokenizer.from_pretrained(model_id)
     model = AutoModelForCausalLM.from_pretrained(
-        model_id, torch_dtype=dtype, device_map=device
+        model_id, dtype=dtype, device_map=device
     )
     model.eval()
 
@@ -303,7 +305,8 @@ def compute_perplexity(
     seq_len = input_ids.size(1)
     print(f"Total tokens: {seq_len}")
 
-    nlls = []
+    nll_sum = 0.0
+    n_tokens = 0
     prev_end_loc = 0
 
     for begin_loc in range(0, seq_len, stride):
@@ -320,14 +323,16 @@ def compute_perplexity(
             # outputs.logits: (1, chunk_len, vocab_size)
             neg_log_likelihood = outputs.loss
 
-        nlls.append(neg_log_likelihood * trg_len)
+        # The labels are shifted by one inside the model, so count the shifted ones
+        n_valid = (target_ids[:, 1:] != -100).sum().item()
+        nll_sum += neg_log_likelihood.item() * n_valid
+        n_tokens += n_valid
 
         prev_end_loc = end_loc
         if end_loc == seq_len:
             break
 
-    ppl = torch.exp(torch.stack(nlls).sum() / end_loc)
-    return ppl.item()
+    return math.exp(nll_sum / n_tokens)
 
 
 if __name__ == "__main__":
@@ -347,7 +352,7 @@ lm_eval --model hf \
     --output_path results/
 ```
 
-This runs the `wikitext` task group, which evaluates word-level and byte-level perplexity on WikiText. The output includes `word_perplexity` and `byte_perplexity` metrics.
+This runs the `wikitext` task, which scores each article separately and reports `word_perplexity`, `byte_perplexity` and `bits_per_byte`. None of the three depends on the tokenizer, so none of them matches the per-token PPL computed above.
 
 > **Tip**: For reproducible comparisons, always pin the `lm-eval` version and report the exact command used. Different versions may use slightly different stride or preprocessing settings.
 
@@ -384,7 +389,7 @@ This is the most critical section for understanding perplexity evaluation. Subtl
 </div>
 </div>
 
-**Quantitative Impact**: Using `stride = max_length` gives PPL approximately 0.5–1.0 higher than `stride = 1` on WikiText-2 for 7B-class models. A stride of 512 with `max_length = 2048` is a widely used practical compromise.
+**Quantitative Impact**: Using `stride = max_length` gives PPL approximately 0.5–1.0 higher than `stride = 1` on WikiText-2 for 7B-class models. The gap is larger for small windows: Hugging Face measures 19.44 for GPT-2 Large with no overlap (1,024 tokens) and 16.44 with a stride of 512. A stride of 512 with `max_length = 2048` is a widely used practical compromise.
 
 | Strategy | Stride | Forward Passes (T=100K, max_len=2048) | PPL Accuracy | Speed |
 |----------|--------|----------------------------------------|-------------|-------|
@@ -403,7 +408,7 @@ This is the most critical section for understanding perplexity evaluation. Subtl
 ### 3. Sequence Length (seq_len / max_length)
 
 - The `max_length` parameter **must** be ≤ the model's maximum context length (positional encoding range).
-- Using `max_length` > model's trained context → **positional encoding errors**, producing garbage results (nonsensical logits).
+- Using `max_length` > model's trained context: a model with learned position embeddings (GPT-2) raises an index error, and one with RoPE runs but its predictions get **worse** beyond the length it was trained on.
 - Using `max_length` < model's context → the model **cannot leverage its full context window**, which **will inflate PPL** because predictions have less conditioning information.
 - Common choices: 1024 (GPT-2), 2048, 4096, 8192 (modern models).
 - **Critical for fair comparisons**: always use the **same** `max_length` and `stride` when comparing models. Using `max_length=4096` for one model and `max_length=2048` for another is an apples-to-oranges comparison.
@@ -411,10 +416,10 @@ This is the most critical section for understanding perplexity evaluation. Subtl
 
 ### 4. Speed of Execution
 
-- **WikiText-2 test set**: ~245K tokens — a relatively small dataset by modern standards.
-- With `max_length=2048, stride=2048`: approximately 120 forward passes. Takes **30–60 seconds** on a single A100 for a 7B model.
-- With `max_length=2048, stride=512`: approximately 480 forward passes. Takes **2–4 minutes** on a single A100 for a 7B model.
-- WikiText-103 test set is the **same** as WikiText-2 test set (~245K tokens), so evaluation speed is identical.
+- **WikiText-2 test set**: ~245K words, ~289K Llama 3.1 tokens — a relatively small dataset by modern standards.
+- With `max_length=2048, stride=2048`: approximately 142 forward passes. Takes **30–60 seconds** on a single A100 for a 7B model.
+- With `max_length=2048, stride=512`: approximately 562 forward passes. Takes **2–4 minutes** on a single A100 for a 7B model.
+- WikiText-103 test set is the **same** as WikiText-2 test set, so evaluation speed is identical.
 - This is one of the **fastest** evals to run — considerably faster than MMLU (~14K questions requiring few-shot prompts), HumanEval (164 code generation problems), or MMMU (multimodal reasoning).
 - **Bottleneck**: purely GPU compute in prefill mode. No generation overhead, no sampling, no multi-turn interaction.
 
@@ -450,7 +455,7 @@ This is the most critical section for understanding perplexity evaluation. Subtl
   </div>
   <div class="diagram-card yellow">
     <div class="card-title">Float Precision</div>
-    <div class="card-desc">FP16 vs BF16 vs FP32 can affect PPL by ~0.01–0.1 due to numerical precision differences in softmax and log computations.</div>
+    <div class="card-desc">FP16 vs BF16 vs FP32 can affect PPL by ~0.01–0.05 due to numerical precision differences in softmax and log computations.</div>
   </div>
   <div class="diagram-card green">
     <div class="card-title">Batch Size</div>
@@ -459,11 +464,11 @@ This is the most critical section for understanding perplexity evaluation. Subtl
 </div>
 </div>
 
-**Tokenizer dependence in detail**: Consider two models — Model A with a 32K BPE vocabulary and Model B with a 128K BPE vocabulary. For the same WikiText-2 test text, Model A might tokenize it into 260K tokens while Model B produces 230K tokens. Even if both models achieve the same bits-per-character, their per-token PPL values will differ because they are averaging over a different number of (differently-sized) tokens. To make a truly fair comparison, use **bits-per-byte** or **bits-per-character** instead of raw PPL.
+**Tokenizer dependence in detail**: Consider two models — Model A with a 32K BPE vocabulary and Model B with a 128K BPE vocabulary. For the same WikiText-2 test text, Model A might tokenize it into 341K tokens (Llama 2) while Model B produces 289K tokens (Llama 3.1). Even if both models achieve the same bits-per-character, their per-token PPL values will differ because they are averaging over a different number of (differently-sized) tokens. To make a truly fair comparison, use **bits-per-byte** or **bits-per-character** instead of raw PPL.
 
 **Empty lines**: The WikiText dataset contains many empty lines (separating sections and articles). These tokenize to just a newline character. Whether you join examples with `"\n\n"` or `""` or strip empty lines can shift the token count by several hundred, leading to small but measurable PPL differences.
 
-**BOS token**: LLaMA tokenizers prepend `<s>` (token ID 1) by default. GPT-2 tokenizers do not add a BOS token. This single-token difference changes the denominator of the PPL calculation and slightly alters the conditioning for the first real token.
+**BOS token**: Llama 2 tokenizers prepend `<s>` (token ID 1) by default, and Llama 3 tokenizers `<|begin_of_text|>` (token ID 128000). GPT-2 tokenizers do not add a BOS token. This single-token difference changes the denominator of the PPL calculation and slightly alters the conditioning for the first real token.
 
 **Float precision**: The softmax operation is numerically sensitive. BF16 has less mantissa precision than FP32, which can cause slight differences in the probability distribution and therefore in the log-likelihood computation. For rigorous comparisons, use the same dtype across all models.
 
@@ -537,10 +542,10 @@ This section explains every configurable parameter in PPL evaluation: **why it e
 | 512 | Higher PPL (less context) | Fastest | Legacy GPT-2 style comparisons |
 | 1024 | Moderate | Fast | GPT-2 max (1024 is its limit) |
 | 2048 | Good | Standard | Most 7B–13B models, published comparisons |
-| 4096 | Better | Slower per chunk | LLaMA-2, Mistral (4096 trained context) |
+| 4096 | Better | Slower per chunk | LLaMA-2 (4096 trained context) |
 | 8192 | Best (if model supports) | Slowest per chunk | LLaMA-3 (8192 base context) |
 
-**Critical rule**: `max_length` must **never** exceed the model's trained context length. Exceeding it causes positional encoding to produce meaningless embeddings, resulting in garbage logits and inflated PPL.
+**Critical rule**: `max_length` must **never** exceed the model's trained context length. Learned position embeddings do not exist past it (an index error), and rotary ones reach positions the model never saw, which inflates PPL.
 
 **Why context matters**: With more tokens as context, the model can better predict each next token. Moving from 512→2048 typically improves PPL by 1–3 points for 7B models. Beyond 4096, improvements are marginal (~0.1–0.3 PPL) because most predictive signal is in the recent few hundred tokens.
 
@@ -558,7 +563,7 @@ This section explains every configurable parameter in PPL evaluation: **why it e
 |--------|---------|---------------------------------------------|--------------|-------|
 | 1 | 2047 tokens | ~100,000 | Gold standard | Extremely slow |
 | 256 | 1792 tokens | ~390 | Near-perfect | Slow |
-| 512 | 1536 tokens | ~195 | Very good | Moderate (standard) |
+| 512 | 1536 tokens | ~195 | Very good | Moderate |
 | 1024 | 1024 tokens | ~98 | Good | Fast |
 | 2048 (= max_length) | 0 (none) | ~49 | Slightly inflated | Fastest |
 
@@ -566,7 +571,7 @@ This section explains every configurable parameter in PPL evaluation: **why it e
 
 **Pitfall**: Many older papers and blog posts report results with `stride=max_length` (non-overlapping) without disclosing this. If you compare your `stride=512` result against a published `stride=2048` result, your model will appear to score lower — not because it's worse, but because you gave it more context.
 
-**Recommendation**: Use `stride=512` with `max_length=2048` for standard published results. Match whatever setting your comparison baseline used.
+**Recommendation**: Match whatever setting your comparison baseline used. Quantization papers (GPTQ, AWQ and most that followed) report non-overlapping 2048-token windows; for a number of your own, `stride=512` with `max_length=2048` is closer to the gold standard.
 
 ---
 
@@ -578,8 +583,8 @@ This section explains every configurable parameter in PPL evaluation: **why it e
 
 | dtype | PPL Impact | Memory | Speed | Recommended |
 |-------|-----------|--------|-------|-------------|
-| float32 | Baseline (most precise) | 4× fp16 | Slowest | Reference runs, small models |
-| float16 | ±0.01–0.05 vs fp32 | 2× fp16 (baseline) | ~2× faster | Legacy; NaN risk on some ops |
+| float32 | Baseline (most precise) | 2× fp16 | Slowest | Reference runs, small models |
+| float16 | ±0.01–0.05 vs fp32 | Baseline | ~2× faster | Legacy; NaN risk on some ops |
 | bfloat16 | ±0.01–0.05 vs fp32 | Same as fp16 | ~2× faster | **Recommended** for modern GPUs |
 
 **Why dtype affects PPL**: The softmax and log operations are numerically sensitive. Lower precision can cause slight differences in which tokens have the highest probability, especially when multiple tokens have very similar logits. The effect is small but measurable (~0.01–0.05 PPL).
@@ -615,11 +620,11 @@ This section explains every configurable parameter in PPL evaluation: **why it e
 - `wikitext-103-v1` — word-level, larger training set (103M tokens)
 - `wikitext-103-raw-v1` — raw, larger training set
 
-**Impact**: Word-level versions tokenize text with a 33K word vocabulary and insert `<unk>` tokens for rare words. Modern BPE/SentencePiece tokenizers never produce `<unk>` (every sequence of bytes is representable). This means word-level configs introduce artificial unknowns that modern models have never seen in training, inflating PPL.
+**Impact**: Word-level versions tokenize text with a 33K word vocabulary and insert `<unk>` tokens for rare words. Modern BPE/SentencePiece tokenizers never produce `<unk>` (every sequence of bytes is representable). A modern model reads `<unk>` as a few ordinary characters, so the score mixes how well it predicts text with how well it predicts that marker, and compares with nothing else.
 
 **Rule**: Always use `wikitext-2-raw-v1` or `wikitext-103-raw-v1` for modern models (LLaMA, Mistral, GPT-NeoX, etc.).
 
-**Note**: The test split of WikiText-2 and WikiText-103 is the **same** (~245K tokens). Training sets differ dramatically (2M vs 103M), but for evaluation purposes, both variants test on identical text.
+**Note**: The test split of WikiText-2 and WikiText-103 is the **same** (~245K words). Training sets differ dramatically (2M vs 103M), but for evaluation purposes, both variants test on identical text.
 
 ---
 
@@ -633,7 +638,7 @@ This section explains every configurable parameter in PPL evaluation: **why it e
 - With BOS prepended to every chunk: the model's first prediction in each window is conditioned on `<bos>`, giving it an artificial "fresh start" signal. This slightly deflates per-window PPL but is inconsistent with the sliding-window intent.
 - Without BOS: the model treats each chunk as a continuation of text, which is the correct interpretation for PPL evaluation.
 
-**Recommendation**: Set `add_special_tokens=False` when encoding chunks. Only add BOS to the very first chunk if desired. This is what HuggingFace's official PPL evaluation guide does.
+**Recommendation**: Tokenize the whole text once and slice the IDs, as HuggingFace's official PPL guide and the code above do: BOS then appears at most once, at the very start. If you encode chunk by chunk instead, set `add_special_tokens=False`.
 
 ---
 
@@ -655,7 +660,7 @@ This section explains every configurable parameter in PPL evaluation: **why it e
   </div>
   <div class="diagram-card accent">
     <div class="card-title">stride = max_length / 4</div>
-    <div class="card-desc">Overlapping. Moderate speed (~195 passes). Very accurate PPL. The standard choice for published results.</div>
+    <div class="card-desc">Overlapping. Moderate speed (~195 passes). Very accurate PPL. A good default for your own measurements.</div>
   </div>
   <div class="diagram-card purple">
     <div class="card-title">stride = 1</div>
@@ -720,7 +725,7 @@ This section explains every configurable parameter in PPL evaluation: **why it e
 
 ## Common Eval Sources
 
-- **[lm-eval-harness](https://github.com/EleutherAI/lm-evaluation-harness)** (EleutherAI): `lm_eval --tasks wikitext` — the most widely adopted standardized evaluation framework. Supports word-level and byte-level perplexity. Used by the Open LLM Leaderboard.
-- **[HuggingFace evaluate](https://huggingface.co/docs/evaluate/)**: `evaluate.load("perplexity")` — a simpler, more Pythonic API for quick perplexity measurement. Wraps the same sliding-window logic.
+- **[lm-eval-harness](https://github.com/EleutherAI/lm-evaluation-harness)** (EleutherAI): `lm_eval --tasks wikitext` — the most widely adopted standardized evaluation framework. Supports word-level and byte-level perplexity.
+- **[HuggingFace evaluate](https://huggingface.co/docs/evaluate/)**: `evaluate.load("perplexity")` — a simpler, more Pythonic API for quick perplexity measurement. It scores each input string on its own and truncates long ones; it does not slide a window, so do not pass it the whole test set as one string.
 - **Custom scripts**: Using HuggingFace Transformers directly (as shown in the [Reference Implementation](#reference-implementation) section above). Offers the most control over stride, max_length, and preprocessing.
-- **[Open LLM Leaderboard](https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard)**: The original v1 leaderboard included perplexity-based metrics. The v2 leaderboard dropped perplexity in favor of harder reasoning benchmarks (MMLU-Pro, GPQA, etc.), but many model cards still report WikiText PPL from v1.
+- **[Open LLM Leaderboard](https://huggingface.co/spaces/open-llm-leaderboard/open_llm_leaderboard)**: Neither version reported perplexity: v1 averaged six task benchmarks (ARC, HellaSwag, MMLU, TruthfulQA, Winogrande, GSM8K) and v2 moved to harder ones (MMLU-Pro, GPQA, etc.). For WikiText numbers, look in quantization papers and model reports.

@@ -17,7 +17,7 @@
   <!-- Background -->
   <rect width="940" height="360" fill="#111111" rx="8"/>
   <text x="470" y="30" font-family="sans-serif" font-size="15" fill="#e8e8e8" text-anchor="middle" font-weight="600">MMMU — Vision-Language Model Evaluation Pipeline</text>
-  <text x="470" y="48" font-family="sans-serif" font-size="11" fill="#999999" text-anchor="middle" font-weight="normal">Example: InternVL2-8B, 1 image, 1 question, 4 choices</text>
+  <text x="470" y="48" font-family="sans-serif" font-size="11" fill="#999999" text-anchor="middle" font-weight="normal">Example: a ViT-L/14 VLM at 448 px, 1 image, 1 question, 4 choices</text>
   <rect x="30" y="70" width="90" height="90" fill="#222222" stroke="#06b6d4" stroke-width="2" rx="6" opacity="1"/>
   <text x="75" y="108" font-family="sans-serif" font-size="13" fill="#06b6d4" text-anchor="middle" font-weight="600">📷 Image</text>
   <text x="75" y="125" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">e.g. 448×448</text>
@@ -28,12 +28,12 @@
   <text x="212" y="108" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">patch_size=14</text>
   <text x="212" y="122" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">(448/14)² = 1024</text>
   <text x="212" y="136" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">patches/image</text>
-  <text x="212" y="150" font-family="monospace" font-size="10" fill="#06b6d4" text-anchor="middle" font-weight="normal">→ (1,1024,1152)</text>
+  <text x="212" y="150" font-family="monospace" font-size="10" fill="#06b6d4" text-anchor="middle" font-weight="normal">→ (1,1024,1024)</text>
   <line x1="269" y1="115" x2="302" y2="115" stroke="#a855f7" stroke-width="2" marker-end="url(#arrow-accent)"/>
   <rect x="304" y="70" width="110" height="90" fill="#222222" stroke="#14b8a6" stroke-width="1.5" rx="5" opacity="1"/>
   <text x="359" y="92" font-family="sans-serif" font-size="12" fill="#14b8a6" text-anchor="middle" font-weight="600">MLP Projection</text>
   <text x="359" y="108" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">vision_dim → llm_dim</text>
-  <text x="359" y="122" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">1152 → 4096</text>
+  <text x="359" y="122" font-family="monospace" font-size="10" fill="#e8e8e8" text-anchor="middle" font-weight="normal">1024 → 4096</text>
   <text x="359" y="136" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">image tokens:</text>
   <text x="359" y="150" font-family="monospace" font-size="10" fill="#14b8a6" text-anchor="middle" font-weight="normal">(1, 1024, 4096)</text>
   <rect x="30" y="200" width="90" height="70" fill="#222222" stroke="#22c55e" stroke-width="2" rx="6" opacity="1"/>
@@ -66,6 +66,6 @@
   <text x="788" y="156" font-family="monospace" font-size="10" fill="#999999" text-anchor="middle" font-weight="normal">(or generate text)</text>
   <rect x="30" y="302" width="880" height="48" fill="#f9731610" stroke="#f9731644" stroke-width="1" rx="5" opacity="1"/>
   <text x="40" y="318" font-family="sans-serif" font-size="11" fill="#f97316" text-anchor="start" font-weight="normal">⚠  Memory note: 1 image @ 448px → 1024 image tokens. Question with 7 images → up to 7168 image tokens.</text>
-  <text x="40" y="336" font-family="sans-serif" font-size="10" fill="#999999" text-anchor="start" font-weight="normal">     At bfloat16: 7168 tokens × 4096 dim × 2 bytes ≈ 58 MB of KV cache per layer — memory pressure is real for long MMMU questions.</text>
+  <text x="40" y="336" font-family="sans-serif" font-size="10" fill="#999999" text-anchor="start" font-weight="normal">     At bfloat16: 7168 tokens × 4096 dim × 2 (K and V) × 2 bytes ≈ 117 MB of KV cache per layer — memory pressure is real for long MMMU questions.</text>
 
 </svg>
